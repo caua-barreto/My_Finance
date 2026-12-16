@@ -1,4 +1,4 @@
-# MyFinance
+# MyFinance ( IA analisando suas Finanças )
 
 Aplicação web para controle de finanças pessoais e investimentos.
 
@@ -81,3 +81,6 @@ MyFinance/
 2. **Facilitar os lançamentos:** importar prints de extrato com IA, com revisão antes de salvar, e arquivos CSV/OFX.
 3. **Analisar os gastos:** relatórios financeiros gerados por IA.
 4. **Acompanhar metas:** comparar os objetivos declarados com os gastos reais.
+
+___________________________
+*Desenvolvido por **Cauã de Freitas Barreto** — Junior Software Engineer· [GitHub](https://github.com/caua-barreto) · [LinkedIn](https://www.linkedin.com/in/caua-fbarreto-)*
