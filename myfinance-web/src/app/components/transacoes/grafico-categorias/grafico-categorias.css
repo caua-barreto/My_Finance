@@ -1,0 +1,245 @@
+/* O próprio componente é o cartão */
+:host {
+  display: block;
+  padding: 1rem 1.25rem 1.25rem;
+  border: 1px solid var(--cor-verde-escuro);
+  border-radius: var(--raio);
+  background: var(--cor-painel);
+}
+
+.cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--cor-texto);
+}
+
+.vazio,
+.dica {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.875rem;
+}
+
+.vazio {
+  padding: 2rem 0;
+  text-align: center;
+}
+
+.dica {
+  margin-top: 0.875rem;
+}
+
+/* Reset dos botões usados como linhas clicáveis */
+button.linha,
+button.item-legenda {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ================= BARRAS ================= */
+
+.barras {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+/* nome | barra | valor */
+.linha {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) 1fr 6.5rem;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 6px;
+  transition: opacity 0.2s, background 0.2s;
+}
+
+.linha:hover {
+  background: color-mix(in srgb, var(--cor-verde-escuro) 45%, transparent);
+}
+
+.nome {
+  overflow: hidden;
+  color: var(--cor-texto);
+  font-size: 0.9375rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trilho {
+  height: 0.875rem;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--cor-verde-escuro) 55%, transparent);
+  overflow: hidden;
+}
+
+.barra {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--cor-verde);
+  transition: width 0.35s ease, background 0.2s;
+}
+
+.valor {
+  color: var(--cor-texto);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Com uma categoria escolhida: ela acende e as outras apagam */
+.com-selecao .linha:not(.ativa) {
+  opacity: 0.4;
+}
+
+.com-selecao .linha:not(.ativa):hover {
+  opacity: 0.75;
+}
+
+.linha.ativa .barra,
+.linha:hover .barra {
+  background: var(--cor-destaque);
+}
+
+.linha.ativa .nome,
+.linha.ativa .valor {
+  color: var(--cor-destaque);
+  font-weight: 600;
+}
+
+/* ================= PIZZA ================= */
+
+.pizza-area {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem 2.5rem;
+}
+
+/* A máscara abre o furo do meio e transforma a pizza em rosca */
+.pizza {
+  position: relative;
+  flex: none;
+  width: 13rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.pizza::after {
+  content: '';
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  background: var(--cor-painel);
+}
+
+.centro {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+}
+
+.centro strong {
+  color: var(--cor-texto);
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.centro span {
+  color: var(--cor-texto-suave);
+  font-size: 0.8125rem;
+}
+
+.legenda {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 15rem;
+}
+
+.item-legenda {
+  display: grid;
+  grid-template-columns: 0.75rem 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 6px;
+}
+
+.item-legenda:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--cor-verde-escuro) 45%, transparent);
+}
+
+.item-legenda:disabled {
+  cursor: default;
+}
+
+.item-legenda.apagada {
+  opacity: 0.4;
+}
+
+.item-legenda.ativa .nome,
+.item-legenda.ativa .valor {
+  color: var(--cor-destaque);
+  font-weight: 600;
+}
+
+.cor {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+}
+
+/* ================= TELAS PEQUENAS ================= */
+
+@media (max-width: 560px) {
+  .linha {
+    grid-template-columns: 1fr auto;
+  }
+
+  /* a barra desce para a linha de baixo, ocupando a largura toda */
+  .trilho {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .pizza {
+    margin: 0 auto;
+  }
+}
+
+/* Quem pediu menos movimento no sistema não vê as animações */
+@media (prefers-reduced-motion: reduce) {
+  .linha,
+  .barra {
+    transition: none;
+  }
+}

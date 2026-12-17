@@ -1,1 +1,72 @@
-/* You can add global styles to this file, and also import other style files */
+/* =====================================================================
+   ESTILOS GLOBAIS
+   Valem para o app inteiro. Os estilos de cada componente ficam no .css dele.
+   ===================================================================== */
+
+/* ---------- Paleta (use sempre var(--cor-...) nos componentes) ---------- */
+:root {
+  --cor-fundo: #0d0e10;        /* fundo da página */
+  --cor-painel: #101714;       /* cartões, um pouco acima do fundo */
+  --cor-verde-escuro: #0c3b2e; /* bordas e divisórias */
+  --cor-verde: #0f7a62;        /* barras, elementos ativos */
+  --cor-destaque: #28c39d;     /* seleção, valores em destaque */
+  --cor-texto: #cfeee6;        /* texto principal */
+  --cor-texto-suave: #8fb3a9;  /* rótulos e texto secundário */
+  --raio: 10px;                /* arredondamento dos cartões */
+}
+
+body {
+  margin: 0;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  color-scheme: dark; /* deixa escuros os controles nativos (select, calendário) */
+  font-family: system-ui, sans-serif;
+}
+
+/* ---------- Foco visível para quem navega pelo teclado ---------- */
+:focus-visible {
+  outline: 2px solid var(--cor-destaque);
+  outline-offset: 2px;
+}
+
+/* ---------- Texto só para leitores de tela ---------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Alternador de duas ou mais opções (R$ | %, Barras | Pizza) ----------
+   Uso: <div class="alternador"><button aria-pressed="true">A</button>...</div> */
+.alternador {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--cor-verde-escuro);
+  border-radius: 8px;
+  background: var(--cor-fundo);
+}
+
+.alternador button {
+  min-width: 3rem;
+  padding: 0.375rem 0.75rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.alternador button:hover {
+  color: var(--cor-texto);
+}
+
+.alternador button[aria-pressed='true'] {
+  background: var(--cor-verde);
+  color: var(--cor-texto);
+  font-weight: 600;
+}

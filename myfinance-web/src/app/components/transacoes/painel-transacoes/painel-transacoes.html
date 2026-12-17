@@ -1,0 +1,40 @@
+<section class="painel">
+  <!-- Título da página e total do período filtrado -->
+  <header class="topo">
+    <h2>{{ titulo() }}</h2>
+    @if (estado() === 'pronto') {
+      <p class="total"><strong>{{ totalFormatado() }}</strong> no período</p>
+    }
+  </header>
+
+  <!-- [(filtros)]: o componente lê e altera o mesmo signal do painel -->
+  <app-filtros-transacoes [(filtros)]="filtros" [meses]="meses()" [categorias]="categorias()" />
+
+  @switch (estado()) {
+    @case ('carregando') {
+      <p class="aviso">Carregando lançamentos…</p>
+    }
+
+    @case ('erro') {
+      <div class="aviso erro" role="alert">
+        <p>Não foi possível carregar os lançamentos. Confira se a API está rodando (<code>dotnet run</code> em MyFinance.API).</p>
+        <button type="button" (click)="carregar()">Tentar de novo</button>
+      </div>
+    }
+
+    @default {
+      <app-grafico-categorias
+        [totais]="porCategoria()"
+        [unidade]="filtros().unidade"
+        [selecionada]="filtros().categoria"
+        (selecionar)="alternarCategoria($event)"
+      />
+
+      <app-tabela-transacoes
+        [transacoes]="paraTabela()"
+        [totalPeriodo]="totalPeriodo()"
+        [unidade]="filtros().unidade"
+      />
+    }
+  }
+</section>

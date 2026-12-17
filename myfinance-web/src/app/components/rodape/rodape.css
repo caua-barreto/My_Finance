@@ -1,0 +1,13 @@
+.rodape {
+  padding: 0.2rem;
+  background: #0d0e10;
+  border-top: 1px solid #0c3b2e;
+  color: #ffffff;
+  text-align: center;
+  font-family: system-ui, sans-serif;
+  font-size: 0.8rem;
+}
+
+.rodape p {
+  margin: 0;
+}

@@ -8,6 +8,11 @@ using MyFinance.API.Features; // classes que viram tabelas
 
 namespace MyFinance.API.Endpoints;
 
+
+
+
+
+
 public static class FinanceEndpoints // lembrando --> static quando não precisa de um new object
 {
     public static void MapFinanceEndpoints(this WebApplication app) // this --> permite chamar app.MapFinanceEndpoints()
@@ -100,5 +105,13 @@ public static class FinanceEndpoints // lembrando --> static quando não precisa
             await db.SaveChangesAsync();
             return Results.Created($"/api/income/{income.Id}", income);
         });
+
+
+        // Indicadores ( Dollar, Selic, IPCA, IGPM)
+
+        // GET /api/indicadores
+        api.MapGet("/indicadores", async (Indicators indicators) =>
+    
+         Results.Ok(await indicators.BuscarAsync()));
     }
 }

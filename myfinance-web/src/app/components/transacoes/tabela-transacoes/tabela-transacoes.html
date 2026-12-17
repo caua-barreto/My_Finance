@@ -1,0 +1,44 @@
+<!-- Busca à esquerda, contagem e total à direita -->
+<div class="barra-superior">
+  <label class="busca">
+    <span class="sr-only">Buscar pelo nome</span>
+    <input type="search" placeholder="Buscar pelo nome" [value]="busca()" (input)="aoBuscar($event)" />
+  </label>
+
+  <p class="resumo">
+    <span>{{ linhas().length }} {{ linhas().length === 1 ? 'lançamento' : 'lançamentos' }}</span>
+    <strong>{{ exibir(totalLinhas(), totalPeriodo(), unidade()) }}</strong>
+  </p>
+</div>
+
+<!-- A rolagem fica aqui dentro, para o cabeçalho continuar visível -->
+<div class="rolagem">
+  <table>
+    <thead>
+      <tr>
+        @for (coluna of colunas; track coluna.id) {
+          <th scope="col" [class.numero]="coluna.id === 'valor'" [attr.aria-sort]="ariaSort(coluna.id)">
+            <button type="button" (click)="ordenarPor(coluna.id)">
+              {{ coluna.rotulo }}<span class="seta" aria-hidden="true">{{ seta(coluna.id) }}</span>
+            </button>
+          </th>
+        }
+      </tr>
+    </thead>
+
+    <tbody>
+      @for (transacao of linhas(); track transacao.id) {
+        <tr>
+          <td class="data">{{ transacao.date | date: 'dd/MM/yy' }}</td>
+          <td class="nome">{{ transacao.description || '—' }}</td>
+          <td><span class="etiqueta">{{ categoriaDe(transacao) }}</span></td>
+          <td class="numero">{{ exibir(transacao.amount, totalPeriodo(), unidade()) }}</td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="4" class="vazio">Nenhum lançamento encontrado. Ajuste o período, a categoria ou a busca.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

@@ -1,0 +1,63 @@
+.barra {
+  --fundo: #0d0e10;
+  --verde-escuro: #0c3b2e;
+  --verde: #0f7a62;
+  --destaque: #28c39d;
+  --claro: #cfeee6;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  background: var(--fundo);
+  border-bottom: 3px solid var(--verde-escuro);
+  font-family: system-ui, sans-serif;
+}
+
+.logo {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--claro);
+}
+
+.logo span {
+  color: var(--destaque);
+}
+
+.menu {
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.box {
+  flex: 1;
+  text-align: center;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--verde-escuro);
+  border-radius: 8px;
+  color: var(--claro);
+  text-decoration: none;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.box:hover {
+  background: var(--verde-escuro);
+  border-color: var(--destaque);
+}
+
+/* aba principal */
+.principal {
+  background: var(--verde);
+  border-color: var(--destaque);
+  font-weight: 600;
+}
+
+.principal:hover {
+  background: var(--verde);
+}

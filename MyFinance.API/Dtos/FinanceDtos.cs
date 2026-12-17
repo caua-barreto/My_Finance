@@ -46,4 +46,4 @@ public record CreateFixedIncomeRequest
 
 
 
-
+public record IndicatorsResponse(decimal Dolar, decimal Selic, decimal Ipca, decimal Igpm);

@@ -10,6 +10,8 @@
 using Microsoft.EntityFrameworkCore;
 using MyFinance.API.Data;
 using MyFinance.API.Endpoints;
+using MyFinance.API.Features;
+
 
 //=====================================
 
@@ -22,6 +24,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddOpenApi(); // openAPI --> gera a documentação dos endpoints
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddHttpClient<Indicators>();
 
     builder.Services.AddCors(options =>
 {

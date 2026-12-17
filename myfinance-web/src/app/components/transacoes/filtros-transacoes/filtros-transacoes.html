@@ -1,0 +1,54 @@
+<div class="filtros">
+  <!-- Período: meses com lançamentos + atalhos -->
+  <label class="campo">
+    <span>Período</span>
+    <select (change)="alterar('periodo', valorDe($event))">
+      @for (mes of meses(); track mes) {
+        <option [value]="mes" [selected]="filtros().periodo === mes">{{ nomeMes(mes) }}</option>
+      }
+      <option value="ultimos-3" [selected]="filtros().periodo === 'ultimos-3'">Últimos 3 meses</option>
+      <option value="tudo" [selected]="filtros().periodo === 'tudo'">Tudo</option>
+      <option value="personalizado" [selected]="filtros().periodo === 'personalizado'">Escolher datas…</option>
+    </select>
+  </label>
+
+  <!-- Datas aparecem só no período personalizado -->
+  @if (filtros().periodo === 'personalizado') {
+    <label class="campo">
+      <span>De</span>
+      <input type="date" [value]="filtros().de" (change)="alterar('de', valorDe($event))" />
+    </label>
+    <label class="campo">
+      <span>Até</span>
+      <input type="date" [value]="filtros().ate" (change)="alterar('ate', valorDe($event))" />
+    </label>
+  }
+
+  <!-- Categoria: valor vazio = todas -->
+  <label class="campo">
+    <span>Categoria</span>
+    <select (change)="alterar('categoria', valorDe($event) || null)">
+      <option value="" [selected]="filtros().categoria === null">Todas</option>
+      @for (categoria of categorias(); track categoria) {
+        <option [value]="categoria" [selected]="filtros().categoria === categoria">{{ categoria }}</option>
+      }
+    </select>
+  </label>
+
+  <!-- Unidade: vale para o gráfico e para a tabela -->
+  <div class="campo unidade">
+    <span id="rotulo-unidade">Mostrar em</span>
+    <div class="alternador" role="group" aria-labelledby="rotulo-unidade">
+      <button
+        type="button"
+        [attr.aria-pressed]="filtros().unidade === 'valor'"
+        (click)="alterar('unidade', 'valor')"
+      >R$</button>
+      <button
+        type="button"
+        [attr.aria-pressed]="filtros().unidade === 'percentual'"
+        (click)="alterar('unidade', 'percentual')"
+      >%</button>
+    </div>
+  </div>
+</div>

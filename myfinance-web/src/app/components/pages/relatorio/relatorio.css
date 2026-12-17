@@ -1,0 +1,35 @@
+.indicadores {
+  display: flex;
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  margin: 1rem auto;
+  /* em telas estreitas, rola de lado em vez de quebrar a linha */
+  overflow-x: auto;
+  background: #0c3b2e;
+  border-radius: 8px;
+  font-family: system-ui, sans-serif;
+}
+
+.item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  white-space: nowrap;
+}
+
+.item + .item {
+  border-left: 1px solid #0f7a62;
+}
+
+.rotulo {
+  color: #28c39d;
+  font-size: 0.875rem;
+}
+
+strong {
+  color: #cfeee6;
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
