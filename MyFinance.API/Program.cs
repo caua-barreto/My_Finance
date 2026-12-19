@@ -11,6 +11,10 @@ using Microsoft.EntityFrameworkCore;
 using MyFinance.API.Data;
 using MyFinance.API.Endpoints;
 using MyFinance.API.Features;
+using MyFinance.API.Ia;
+using MyFinance.API.Ia.Provedores;
+using Microsoft.Extensions.Options;
+using Scalar.AspNetCore;
 
 
 //=====================================
@@ -22,9 +26,41 @@ var builder = WebApplication.CreateBuilder(args); // builder --> prepara a aplic
 // Serviços --> o que a aplicação vai ter disponível pra usar
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
-builder.Services.AddOpenApi(); // openAPI --> gera a documentação dos endpoints
+builder.Services.AddOpenApi(o => o.AddDocumentTransformer<DocumentacaoDaApi>()); // openAPI --> gera a documentação dos endpoints (aparece no /scalar)
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddHttpClient<Indicators>();
+
+// ---------- IA ----------
+// Configuração e prompts ficam na raiz do repositório, fora das pastas dos projetos:
+//   configs.json        → modelo, temperatura, limites (seções DeepSeek, Analise, Conversa)
+//   system_prompt.json  → texto dos prompts (seção SystemPrompt)
+// Os dois são relidos quando mudam. A chave vem de user-secrets ou de DeepSeek__ApiKey.
+var raiz = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, ".."));
+builder.Configuration
+    .AddJsonFile(Path.Combine(raiz, "configs.json"), optional: false, reloadOnChange: true)
+    .AddJsonFile(Path.Combine(raiz, "system_prompt.json"), optional: false, reloadOnChange: true);
+if (builder.Environment.IsDevelopment())
+    builder.Configuration.AddUserSecrets<Program>(optional: true); // de novo, para a chave vencer os arquivos acima
+builder.Configuration.AddEnvironmentVariables();
+
+builder.Services.AddOptions<DeepSeekOpcoes>().BindConfiguration(DeepSeekOpcoes.Secao).ValidateOnStart();
+builder.Services.AddOptions<AnaliseOpcoes>().BindConfiguration(AnaliseOpcoes.Secao).ValidateOnStart();
+builder.Services.AddOptions<ConversaOpcoes>().BindConfiguration(ConversaOpcoes.Secao).ValidateOnStart();
+builder.Services.AddOptions<SystemPromptOpcoes>().BindConfiguration(SystemPromptOpcoes.Secao).ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<DeepSeekOpcoes>, ValidarDeepSeek>();
+builder.Services.AddSingleton<IValidateOptions<AnaliseOpcoes>, ValidarAnalise>();
+builder.Services.AddSingleton<IValidateOptions<ConversaOpcoes>, ValidarConversa>();
+builder.Services.AddSingleton<IValidateOptions<SystemPromptOpcoes>, ValidarSystemPrompt>();
+
+// O timeout de cada chamada vem do configs.json; o do HttpClient fica desligado.
+builder.Services.AddHttpClient<IProvedorIA, DeepSeekProvedor>(http => http.Timeout = Timeout.InfiniteTimeSpan);
+builder.Services.AddSingleton(sp =>
+    new LimiteDeChamadas(sp.GetRequiredService<IOptions<DeepSeekOpcoes>>().Value.ChamadasSimultaneas));
+builder.Services.AddSingleton<ChamadasEmAndamento>();
+builder.Services.AddSingleton<MyFinance.API.Ia.Especialistas.Especialistas>();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<AnalistaIA>();
 
     builder.Services.AddCors(options =>
 {
@@ -48,6 +84,9 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment()) // só enquanto estou desenvolvendo
 {
     app.MapOpenApi(); // publica a documentação em /openapi/v1.json
+
+    // Interface para ver e testar as rotas: http://localhost:5036/scalar
+    app.MapScalarApiReference(opcoes => opcoes.WithTitle("MyFinance API"));
 }
 
 app.UseHttpsRedirection(); // quem chamar por HTTP é mandado pro HTTPS
@@ -55,5 +94,6 @@ app.UseHttpsRedirection(); // quem chamar por HTTP é mandado pro HTTPS
 app.UseCors("AngularDev");
 
 app.MapFinanceEndpoints();
+app.MapIaEndpoints();
 
 app.Run();

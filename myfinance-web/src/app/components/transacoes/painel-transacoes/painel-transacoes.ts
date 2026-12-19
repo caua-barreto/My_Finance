@@ -59,8 +59,8 @@ export class PainelTransacoes {
   protected readonly estado = signal<Estado>('carregando');
   /** O que veio da API (ou dos dados de exemplo). */
   private readonly base = signal<Transacao[]>([]);
-  /** Base + lançamentos adicionados à mão neste navegador. */
-  private readonly todas = computed(() => [...this.base(), ...this.service.locais()]);
+  /** Base + lançamentos criados nesta sessão. */
+  private readonly todas = computed(() => this.service.juntar(this.base()));
 
   /** Mensagem curta de confirmação ("Despesa adicionada"). */
   protected readonly aviso = signal('');

@@ -3,7 +3,7 @@
 
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { INDICADORES_DE_EXEMPLO, USAR_DADOS_DE_EXEMPLO } from './exemplo';
+import { INDICADORES_DE_EXEMPLO, INDICADORES_FIXOS } from './exemplo';
 import { Indicadores } from './modelos';
 
 const ROTA_INDICADORES = 'http://localhost:5036/api/indicadores';
@@ -16,7 +16,7 @@ export class IndicadoresService {
   readonly valores = signal<Indicadores | null>(null);
 
   constructor() {
-    if (USAR_DADOS_DE_EXEMPLO) {
+    if (INDICADORES_FIXOS) {
       this.valores.set(INDICADORES_DE_EXEMPLO);
       return;
     }

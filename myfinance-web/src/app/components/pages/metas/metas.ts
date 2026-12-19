@@ -62,7 +62,7 @@ export class Metas {
   protected readonly contexto = computed<ContextoFinanceiro | null>(() => {
     const base = this.lancamentos();
     if (!base) return null;
-    const medias = mediasMensais([...base, ...this.transacoes.locais()], chaveMes(new Date()));
+    const medias = mediasMensais(this.transacoes.juntar(base), chaveMes(new Date()));
     return {
       periodo: 'os últimos 3 meses',
       metas: metasNoContexto(this.metas()),

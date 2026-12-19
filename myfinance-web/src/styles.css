@@ -203,6 +203,11 @@ select.campo-texto {
   border-color: var(--cor-verde-forte);
 }
 
+.botao:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 .botao.secundario {
   background: var(--cor-superficie);
   border-color: var(--cor-borda);

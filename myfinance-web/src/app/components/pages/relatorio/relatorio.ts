@@ -44,7 +44,7 @@ export class Relatorio {
   private readonly base = signal<Transacao[] | null>(null);
   private readonly todas = computed(() => {
     const base = this.base();
-    return base ? [...base, ...this.transacoes.locais()] : null;
+    return base ? this.transacoes.juntar(base) : null;
   });
 
   /** Tudo o que a IA precisa para falar do mês. */

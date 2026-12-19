@@ -1,0 +1,37 @@
+{
+  "_comentarios": [
+    "Configuração da IA do MyFinance. A API relê este arquivo sozinha quando ele muda (exceto ChamadasSimultaneas, que pede reiniciar).",
+    "A chave de API NÃO fica aqui: use  dotnet user-secrets set \"DeepSeek:ApiKey\" \"<sua chave>\"  dentro de MyFinance.API.",
+    "DeepSeek.Modelo: 'deepseek-flash' (rápido e barato) ou 'deepseek-v4-pro'. Confira os nomes em api-docs.deepseek.com.",
+    "DeepSeek.Temperatura (0 a 2): só vale com Pensar = false; o DeepSeek ignora no modo de raciocínio.",
+    "DeepSeek.EsforcoRaciocinio ('low', 'high' ou 'max'): só vale com Pensar = true.",
+    "DeepSeek.ChamadasSimultaneas: quantas chamadas ao modelo podem rodar ao mesmo tempo; as demais esperam a vez.",
+    "Analise.CacheMinutos: por quanto tempo uma análise com os mesmos dados é reaproveitada sem chamar o modelo.",
+    "Analise.TentativasExtras: quantas vezes tentar de novo quando o modelo devolve JSON inválido.",
+    "Analise.ResumoUsaEspecialistas: true = o Resumo lê as análises de Receitas, Despesas, Metas e Investimentos (até 5 chamadas no primeiro Resumo do dia; 1 se as abas já estão em cache). false = 1 chamada só.",
+    "Analise.MaxDestaquesParaResumo: quantas frases cada área entrega ao Resumo."
+  ],
+  "DeepSeek": {
+    "BaseUrl": "https://api.deepseek.com",
+    "Modelo": "deepseek-flash",
+    "MaxTokens": 2000,
+    "Temperatura": 0.4,
+    "Pensar": false,
+    "EsforcoRaciocinio": "high",
+    "TimeoutSegundos": 60,
+    "ChamadasSimultaneas": 3
+  },
+  "Analise": {
+    "CacheMinutos": 60,
+    "TentativasExtras": 1,
+    "MaxParagrafos": 6,
+    "MaxInsights": 4,
+    "MaxSugestoesDeMetas": 3,
+    "ResumoUsaEspecialistas": true,
+    "MaxDestaquesParaResumo": 4
+  },
+  "Conversa": {
+    "MensagensDeHistorico": 12,
+    "TamanhoMaximoDaPergunta": 1000
+  }
+}

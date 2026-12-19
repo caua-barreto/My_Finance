@@ -48,7 +48,8 @@ export class BlocoAnalise {
 
   // ---------- Estado ----------
   protected readonly gerando = signal(false);
-  protected readonly erro = signal(false);
+  /** Mensagem do último erro ao gerar a análise ('' = sem erro). */
+  protected readonly erro = signal('');
   protected readonly respondendo = signal(false);
   protected readonly simulada = this.analista.simulada;
 
@@ -90,15 +91,14 @@ export class BlocoAnalise {
     if (!ctx || this.gerando()) return;
 
     this.gerando.set(true);
-    this.erro.set(false);
+    this.erro.set('');
     this.analista.analisar(this.secao(), ctx).subscribe({
       next: (analise) => {
         this.analista.salvarAnalise(this.secao(), analise, ctx);
         this.gerando.set(false);
       },
       error: (falha) => {
-        console.error('Falha ao gerar análise', falha);
-        this.erro.set(true);
+        this.erro.set(mensagemDeErro(falha, 'Não foi possível gerar a análise.'));
         this.gerando.set(false);
       },
     });
@@ -121,8 +121,11 @@ export class BlocoAnalise {
 
     this.analista.perguntar(this.secao(), ctx, historico, pergunta).subscribe({
       next: (resposta) => this.analista.adicionarMensagem(this.secao(), 'ia', resposta),
-      error: () =>
-        this.analista.adicionarMensagem(this.secao(), 'ia', 'Não consegui responder agora. Tente de novo em instantes.'),
+      error: (falha) => {
+        this.analista.adicionarMensagem(this.secao(), 'ia', mensagemDeErro(falha, 'Não consegui responder agora. Tente de novo em instantes.'));
+        this.respondendo.set(false);
+        this.rolarParaFim();
+      },
       complete: () => {
         this.respondendo.set(false);
         this.rolarParaFim();
@@ -141,4 +144,16 @@ export class BlocoAnalise {
       if (el) el.scrollTop = el.scrollHeight;
     });
   }
+}
+
+/**
+ * Texto para mostrar quando a chamada à IA falha.
+ * A API manda { mensagem } pronta (ex.: "A IA não está configurada no servidor").
+ * Status 0 = a API nem respondeu.
+ */
+function mensagemDeErro(falha: unknown, padrao: string): string {
+  const resposta = falha as { status?: number; error?: { mensagem?: unknown } } | null;
+  if (resposta?.status === 0) return 'Não foi possível falar com a API. Verifique se ela está rodando.';
+  const mensagem = resposta?.error?.mensagem;
+  return typeof mensagem === 'string' && mensagem ? mensagem : padrao;
 }

@@ -44,7 +44,7 @@
   <div class="corpo" [class.atualizando]="gerando() && analise()" aria-live="polite" [attr.aria-busy]="gerando()">
     @if (erro()) {
       <div class="erro" role="alert">
-        <p>Não foi possível gerar a análise.</p>
+        <p>{{ erro() }}</p>
         <button type="button" class="botao secundario pequeno" (click)="gerar()">Tentar de novo</button>
       </div>
     } @else if (paragrafos().length) {

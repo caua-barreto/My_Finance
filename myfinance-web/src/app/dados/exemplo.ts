@@ -2,17 +2,24 @@
 // DADOS DE EXEMPLO
 //
 // Usados enquanto o frontend é desenvolvido sem a API.
-// Para voltar a usar a API, troque USAR_DADOS_DE_EXEMPLO para false.
-// Para usar a IA real (quando a rota existir), troque USAR_IA_SIMULADA para false.
+// Cada parte do app tem a sua chave: true usa os dados daqui, false usa a API.
+// Investimentos ainda usam sempre o exemplo (o backend não tem cotações).
 // =====================================================================
 
 import { Transacao } from '../components/transacoes/transacao.model';
 import { Ativo, Indicadores, Meta } from './modelos';
 
-export const USAR_DADOS_DE_EXEMPLO = true;
+/** Transações de exemplo em vez de GET/POST /api/transactions. */
+export const TRANSACOES_DE_EXEMPLO = false;
 
-/** Com true, as análises e o chat vêm de ia/ia.simulada.ts, sem chamar nenhum modelo. */
-export const USAR_IA_SIMULADA = true;
+/** Indicadores de exemplo em vez de GET /api/indicadores. */
+export const INDICADORES_FIXOS = false;
+
+/**
+ * Com true, as análises e o chat vêm de ia/ia.simulada.ts, sem chamar nenhum modelo.
+ * Com false, vêm do backend (/api/ia), que usa o DeepSeek.
+ */
+export const USAR_IA_SIMULADA = false;
 
 /** Lançamentos que se repetem todo mês: [descrição, categoria, valor, dia, tipo]. */
 const MENSAIS: [string, string, number, number, 1 | 2][] = [

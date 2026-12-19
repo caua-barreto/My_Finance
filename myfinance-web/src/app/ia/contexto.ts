@@ -4,6 +4,11 @@
 // O "retrato" dos dados que a IA recebe para analisar uma aba.
 // Cada página monta só as partes que importam para ela.
 // Este objeto é exatamente o corpo que será enviado para a API de IA.
+//
+// Fan-in do Resumo: o backend separa o contexto do Resumo em um contexto
+// por área (MyFinance.API/Ia/DivisorDeContexto.cs) e reaproveita o cache
+// das abas. Para isso os textos de período precisam bater com o backend:
+//   metas.ts → 'os últimos 3 meses'   ·   investimentos.ts → 'a carteira atual'
 // =====================================================================
 
 import { Ativo, Indicadores, Meta } from '../dados/modelos';

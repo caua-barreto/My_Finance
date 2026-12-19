@@ -33,6 +33,7 @@ export class AdicionarTransacao {
   protected readonly modo = signal<'manual' | 'extrato'>('manual');
   protected readonly categoriaNova = signal(false);
   protected readonly erro = signal('');
+  protected readonly salvando = signal(false);
 
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
   private readonly formulario = viewChild<ElementRef<HTMLFormElement>>('formulario');
@@ -50,6 +51,7 @@ export class AdicionarTransacao {
     this.modo.set('manual');
     this.categoriaNova.set(false);
     this.erro.set('');
+    this.salvando.set(false);
     this.formulario()?.nativeElement.reset();
     this.dialogo().nativeElement.showModal();
   }
@@ -84,15 +86,28 @@ export class AdicionarTransacao {
     if (!descricao) return this.erro.set('Informe uma descrição.');
     if (!(valor > 0)) return this.erro.set('Informe um valor maior que zero.');
     if (!categoria) return this.erro.set('Escolha ou crie uma categoria.');
+    if (this.salvando()) return;
 
-    const transacao = this.service.adicionar({
-      description: descricao,
-      amount: Math.round(valor * 100) / 100,
-      date: `${data}T12:00:00`,
-      type: CODIGO_API[this.tipo()],
-      category: categoria,
-    });
-    this.adicionada.emit(transacao);
-    this.fechar();
+    this.erro.set('');
+    this.salvando.set(true);
+    this.service
+      .adicionar({
+        description: descricao,
+        amount: Math.round(valor * 100) / 100,
+        date: `${data}T12:00:00`,
+        type: CODIGO_API[this.tipo()],
+        category: categoria,
+      })
+      .subscribe({
+        next: (transacao) => {
+          this.salvando.set(false);
+          this.adicionada.emit(transacao);
+          this.fechar();
+        },
+        error: () => {
+          this.salvando.set(false);
+          this.erro.set('Não foi possível salvar. Verifique se a API está rodando e tente de novo.');
+        },
+      });
   }
 }

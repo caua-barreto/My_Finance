@@ -62,7 +62,7 @@
 
       <div class="acoes largo">
         <button type="button" class="botao secundario" (click)="fechar()">Cancelar</button>
-        <button type="submit" class="botao">Adicionar {{ tipo() }}</button>
+        <button type="submit" class="botao" [disabled]="salvando()">{{ salvando() ? 'Salvando…' : 'Adicionar ' + tipo() }}</button>
       </div>
     </form>
   </div>
