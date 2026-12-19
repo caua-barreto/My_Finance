@@ -1,18 +1,31 @@
 <header class="barra">
-  <h1 class="logo" text_aling = "centered" >MyFinance <span>HUB</span></h1>
+  <div class="conteudo">
+    <a class="logo" routerLink="/relatorio" aria-label="MyFinance, ir para o resumo">
+      <span class="marca" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+          <path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14Z" fill="currentColor" />
+          <path d="M5 19 13 11" stroke="#fff" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </span>
+      MyFinance
+    </a>
 
-  <nav class="menu">
-    <a class="box" routerLink="/metas" routerLinkActive="principal">Metas</a>
-    <a class="box" routerLink="/receitas" routerLinkActive="principal">Receitas</a>
-    <a class="box" routerLink="/relatorio" routerLinkActive="principal">Relatório</a>
-    <a class="box" routerLink="/despesas" routerLinkActive="principal">Despesas</a>
-    <a class="box" routerLink="/investimentos" routerLinkActive="principal">Investimentos</a>
-  </nav>
-
-
-
+    <!-- No celular este menu vira uma barra fixa no rodapé da tela -->
+    <nav class="menu" aria-label="Seções">
+      @for (aba of abas; track aba.rota) {
+        <a
+          class="aba"
+          [routerLink]="aba.rota"
+          routerLinkActive="ativa"
+          ariaCurrentWhenActive="page"
+        >
+          <svg class="icone" viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
+            <path [attr.d]="aba.icone" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="nome-longo">{{ aba.nome }}</span>
+          <span class="nome-curto">{{ aba.curto ?? aba.nome }}</span>
+        </a>
+      }
+    </nav>
+  </div>
 </header>
-
-
-
-

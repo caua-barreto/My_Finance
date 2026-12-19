@@ -1,1 +1,77 @@
-<p>investimentos works!</p>
+<section class="pagina">
+  <header class="pagina-topo">
+    <div>
+      <h1>Patrimônio investido</h1>
+      <strong class="valor-destaque">{{ formatarReais(patrimonio()) }}</strong>
+    </div>
+    <p class="ganho" [class.perda]="ganho() < 0">
+      <strong class="num">{{ sinal(rentabilidade()) }}</strong>
+      <span>{{ formatarReais(ganho()) }} sobre {{ formatarReais(investido()) }} aplicados</span>
+    </p>
+  </header>
+
+  <!-- ===== Alocação ===== -->
+  <section class="alocacao" aria-labelledby="titulo-alocacao">
+    <h2 id="titulo-alocacao" class="sr-only">Alocação por classe</h2>
+
+    <div class="barra-alocacao" aria-hidden="true">
+      @for (c of classes(); track c.classe) {
+        <span
+          [style.flex-grow]="c.percentual"
+          [style.background]="c.cor"
+          [class.apagada]="classeEscolhida() !== null && classeEscolhida() !== c.classe"
+        ></span>
+      }
+    </div>
+
+    <ul class="classes">
+      @for (c of classes(); track c.classe) {
+        <li>
+          <button
+            type="button"
+            class="classe"
+            [class.ativa]="classeEscolhida() === c.classe"
+            [attr.aria-pressed]="classeEscolhida() === c.classe"
+            (click)="escolher(c.classe)"
+          >
+            <span class="ponto" [style.background]="c.cor"></span>
+            <span class="classe-nome">{{ c.classe }}</span>
+            <span class="classe-pct num">{{ c.percentual.toFixed(0) }}%</span>
+            <span class="classe-valor num">{{ formatarReais(c.valor) }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <!-- ===== Análise da IA ===== -->
+  <app-bloco-analise secao="investimentos" titulo="Análise da sua carteira" [contexto]="contexto()" />
+
+  <!-- ===== Ativos ===== -->
+  <section class="superficie ativos">
+    <div class="ativos-topo">
+      <h2>{{ classeEscolhida() ?? 'Todos os ativos' }}</h2>
+      @if (classeEscolhida()) {
+        <button type="button" class="botao secundario pequeno" (click)="classeEscolhida.set(null)">Mostrar todos</button>
+      }
+    </div>
+
+    <ul class="lista">
+      @for (a of lista(); track a.nome) {
+        <li>
+          <span class="marcador" [style.background]="corDa(a.classe)" aria-hidden="true"></span>
+          <span class="ativo">
+            <span class="ativo-nome">{{ a.nome }}</span>
+            <small>{{ a.classe }}</small>
+          </span>
+          <span class="valores">
+            <span class="num">{{ formatarReais(a.atual) }}</span>
+            <small class="num" [class.positivo]="rendimento(a) >= 0" [class.negativo]="rendimento(a) < 0">
+              {{ sinal(rendimento(a)) }}
+            </small>
+          </span>
+        </li>
+      }
+    </ul>
+  </section>
+</section>

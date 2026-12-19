@@ -1,51 +1,48 @@
-/* O próprio componente é o cartão */
+/* O próprio componente é o painel */
 :host {
   display: block;
-  padding: 1rem 1.25rem 1.25rem;
-  border: 1px solid var(--cor-verde-escuro);
-  border-radius: var(--raio);
-  background: var(--cor-painel);
+  padding: 1.25rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-grande);
+  background: var(--cor-superficie);
 }
 
 .cabecalho {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.75rem;
   margin-bottom: 1rem;
 }
 
-h3 {
-  margin: 0;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  color: var(--cor-texto);
+h2 {
+  font-size: 1rem;
 }
 
 .vazio,
 .dica {
-  margin: 0;
   color: var(--cor-texto-suave);
   font-size: 0.875rem;
 }
 
 .vazio {
-  padding: 2rem 0;
+  padding: 2.5rem 0;
   text-align: center;
 }
 
 .dica {
-  margin-top: 0.875rem;
+  margin-top: 1rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--cor-borda);
 }
 
-/* Reset dos botões usados como linhas clicáveis */
+/* Botões usados como linhas clicáveis */
 button.linha,
 button.item-legenda {
   width: 100%;
   border: 0;
   background: none;
-  color: inherit;
-  font: inherit;
   text-align: left;
   cursor: pointer;
 }
@@ -61,71 +58,88 @@ ul {
 .barras {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.125rem;
 }
 
-/* nome | barra | valor */
+/* nome e valor na linha de cima, barra embaixo */
 .linha {
   display: grid;
-  grid-template-columns: minmax(7rem, 11rem) 1fr 6.5rem;
-  align-items: center;
-  gap: 0.875rem;
-  padding: 0.375rem 0.5rem;
-  border-radius: 6px;
+  grid-template-columns: 1fr auto;
+  gap: 0.375rem 1rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: var(--raio);
   transition: opacity 0.2s, background 0.2s;
 }
 
 .linha:hover {
-  background: color-mix(in srgb, var(--cor-verde-escuro) 45%, transparent);
+  background: var(--cor-fundo);
 }
 
 .nome {
   overflow: hidden;
-  color: var(--cor-texto);
   font-size: 0.9375rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .trilho {
-  height: 0.875rem;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--cor-verde-escuro) 55%, transparent);
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--cor-fundo);
   overflow: hidden;
 }
 
 .barra {
   display: block;
   height: 100%;
-  border-radius: 4px;
-  background: var(--cor-verde);
+  border-radius: inherit;
+  background: var(--cor-menta);
   transition: width 0.35s ease, background 0.2s;
 }
 
+.linha .valor {
+  grid-column: 2;
+  grid-row: 1;
+}
+
 .valor {
-  color: var(--cor-texto);
   font-variant-numeric: tabular-nums;
+  font-weight: 500;
   text-align: right;
   white-space: nowrap;
 }
 
+/* a maior categoria em verde forte; as demais em menta */
+.barras li:first-child .barra,
+.linha.ativa .barra,
+.linha:hover .barra {
+  background: var(--cor-verde);
+}
+
 /* Com uma categoria escolhida: ela acende e as outras apagam */
 .com-selecao .linha:not(.ativa) {
-  opacity: 0.4;
+  opacity: 0.45;
+}
+
+.com-selecao .linha:not(.ativa) .barra {
+  background: var(--cor-menta);
 }
 
 .com-selecao .linha:not(.ativa):hover {
-  opacity: 0.75;
+  opacity: 0.8;
 }
 
-.linha.ativa .barra,
-.linha:hover .barra {
-  background: var(--cor-destaque);
+.linha.ativa {
+  background: var(--cor-broto);
 }
 
 .linha.ativa .nome,
-.linha.ativa .valor {
-  color: var(--cor-destaque);
+.linha.ativa .valor,
+.item-legenda.ativa .nome,
+.item-legenda.ativa .valor {
+  color: var(--cor-verde-forte);
   font-weight: 600;
 }
 
@@ -135,14 +149,15 @@ ul {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 1.5rem 2.5rem;
+  justify-content: center;
+  gap: 1.5rem 2rem;
 }
 
 /* A máscara abre o furo do meio e transforma a pizza em rosca */
 .pizza {
   position: relative;
   flex: none;
-  width: 13rem;
+  width: 12rem;
   aspect-ratio: 1;
   border-radius: 50%;
 }
@@ -150,9 +165,9 @@ ul {
 .pizza::after {
   content: '';
   position: absolute;
-  inset: 22%;
+  inset: 16%;
   border-radius: 50%;
-  background: var(--cor-painel);
+  background: var(--cor-superficie);
 }
 
 .centro {
@@ -163,12 +178,11 @@ ul {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.125rem;
 }
 
 .centro strong {
-  color: var(--cor-texto);
   font-size: 1.0625rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -181,21 +195,21 @@ ul {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.25rem;
-  min-width: 15rem;
+  gap: 0.125rem;
+  min-width: 14rem;
 }
 
 .item-legenda {
   display: grid;
-  grid-template-columns: 0.75rem 1fr auto;
+  grid-template-columns: 0.625rem 1fr auto;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.375rem 0.5rem;
-  border-radius: 6px;
+  padding: 0.5rem 0.625rem;
+  border-radius: var(--raio);
 }
 
 .item-legenda:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--cor-verde-escuro) 45%, transparent);
+  background: var(--cor-fundo);
 }
 
 .item-legenda:disabled {
@@ -203,43 +217,21 @@ ul {
 }
 
 .item-legenda.apagada {
-  opacity: 0.4;
-}
-
-.item-legenda.ativa .nome,
-.item-legenda.ativa .valor {
-  color: var(--cor-destaque);
-  font-weight: 600;
+  opacity: 0.45;
 }
 
 .cor {
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 3px;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
 }
 
-/* ================= TELAS PEQUENAS ================= */
-
-@media (max-width: 560px) {
-  .linha {
-    grid-template-columns: 1fr auto;
+@media (max-width: 640px) {
+  :host {
+    padding: 1rem;
   }
 
-  /* a barra desce para a linha de baixo, ocupando a largura toda */
-  .trilho {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-
-  .pizza {
-    margin: 0 auto;
-  }
-}
-
-/* Quem pediu menos movimento no sistema não vê as animações */
-@media (prefers-reduced-motion: reduce) {
-  .linha,
-  .barra {
-    transition: none;
+  .legenda {
+    min-width: 100%;
   }
 }

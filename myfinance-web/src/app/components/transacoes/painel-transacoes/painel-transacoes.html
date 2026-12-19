@@ -1,10 +1,31 @@
-<section class="painel">
+<section class="pagina">
   <!-- Título da página e total do período filtrado -->
-  <header class="topo">
-    <h2>{{ titulo() }}</h2>
-    @if (estado() === 'pronto') {
-      <p class="total"><strong>{{ totalFormatado() }}</strong> no período</p>
-    }
+  <header class="pagina-topo">
+    <div>
+      <h1>{{ titulo() }} {{ descricaoPeriodo() }}</h1>
+      @if (estado() === 'pronto') {
+        <strong class="valor-destaque" [class.receita]="tipo() === 'receita'">{{ totalFormatado() }}</strong>
+      } @else {
+        <span class="valor-destaque esqueleto" aria-hidden="true"></span>
+      }
+    </div>
+
+    <div class="lado">
+      @if (estado() === 'pronto') {
+        <p class="contagem">
+          {{ noPeriodo().length }} {{ noPeriodo().length === 1 ? 'lançamento' : 'lançamentos' }}
+          em {{ porCategoria().length }} {{ porCategoria().length === 1 ? 'categoria' : 'categorias' }}
+        </p>
+      }
+      @if (permiteAdicionar()) {
+        <button type="button" class="botao" (click)="dialogo.abrir()" [disabled]="estado() !== 'pronto'">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          Adicionar {{ tipo() }}
+        </button>
+      }
+    </div>
   </header>
 
   <!-- [(filtros)]: o componente lê e altera o mesmo signal do painel -->
@@ -12,29 +33,45 @@
 
   @switch (estado()) {
     @case ('carregando') {
-      <p class="aviso">Carregando lançamentos…</p>
+      <div class="superficie bloco-carregando" aria-busy="true">
+        <span class="sr-only">Carregando lançamentos</span>
+      </div>
     }
 
     @case ('erro') {
-      <div class="aviso erro" role="alert">
+      <div class="superficie aviso" role="alert">
         <p>Não foi possível carregar os lançamentos. Confira se a API está rodando (<code>dotnet run</code> em MyFinance.API).</p>
-        <button type="button" (click)="carregar()">Tentar de novo</button>
+        <button type="button" class="botao secundario" (click)="carregar()">Tentar de novo</button>
       </div>
     }
 
     @default {
-      <app-grafico-categorias
-        [totais]="porCategoria()"
-        [unidade]="filtros().unidade"
-        [selecionada]="filtros().categoria"
-        (selecionar)="alternarCategoria($event)"
-      />
+      <!-- Análise da IA sobre o período filtrado -->
+      <app-bloco-analise [secao]="secao()" [titulo]="'Análise das ' + titulo().toLowerCase()" [contexto]="contexto()" />
 
-      <app-tabela-transacoes
-        [transacoes]="paraTabela()"
-        [totalPeriodo]="totalPeriodo()"
-        [unidade]="filtros().unidade"
-      />
+      <div class="grade">
+        <app-grafico-categorias
+          [totais]="porCategoria()"
+          [unidade]="filtros().unidade"
+          [selecionada]="filtros().categoria"
+          (selecionar)="alternarCategoria($event)"
+        />
+
+        <app-tabela-transacoes
+          [transacoes]="paraTabela()"
+          [totalPeriodo]="totalPeriodo()"
+          [unidade]="filtros().unidade"
+        />
+      </div>
     }
   }
 </section>
+
+<app-adicionar-transacao #dialogo [tipo]="tipo()" [categorias]="categorias()" (adicionada)="aoAdicionar($event)" />
+
+<!-- Confirmação rápida depois de adicionar -->
+<div class="toast" role="status" aria-live="polite">
+  @if (aviso()) {
+    <p>{{ aviso() }}</p>
+  }
+</div>

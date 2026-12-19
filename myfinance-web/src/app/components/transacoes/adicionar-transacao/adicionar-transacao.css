@@ -1,0 +1,167 @@
+.dialogo {
+  width: min(34rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 0;
+  border-radius: var(--raio-grande);
+  background: var(--cor-superficie);
+  color: var(--cor-tinta);
+}
+
+.dialogo::backdrop {
+  background: rgb(20 40 29 / 0.35);
+  backdrop-filter: blur(2px);
+}
+
+.dialogo[open] {
+  animation: entrar 0.18s ease-out;
+}
+
+@keyframes entrar {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.conteudo {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.5rem;
+}
+
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+.fechar {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--cor-texto-suave);
+  cursor: pointer;
+}
+
+.fechar:hover {
+  background: var(--cor-fundo);
+  color: var(--cor-tinta);
+}
+
+/* ---------- Manual / Extrato ---------- */
+.modos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.625rem;
+}
+
+.modo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+  background: var(--cor-superficie);
+  text-align: left;
+  cursor: pointer;
+}
+
+.modo strong {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+}
+
+.modo > span {
+  color: var(--cor-texto-suave);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.modo[aria-checked='true'] {
+  border-color: var(--cor-verde);
+  background: var(--cor-broto);
+}
+
+.modo:disabled {
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.modo:disabled strong {
+  color: var(--cor-texto-suave);
+}
+
+.em-breve {
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--cor-fundo);
+  color: var(--cor-texto-suave);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+/* ---------- Formulário ---------- */
+.formulario {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.875rem;
+}
+
+.largo {
+  grid-column: 1 / -1;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.erro {
+  color: var(--cor-alerta);
+  font-size: 0.875rem;
+}
+
+.acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+/* ---------- Celular: o diálogo sobe de baixo ---------- */
+@media (max-width: 640px) {
+  .dialogo {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    border-radius: var(--raio-grande) var(--raio-grande) 0 0;
+  }
+
+  .conteudo {
+    padding: 1.25rem 1rem calc(1.25rem + env(safe-area-inset-bottom));
+  }
+
+  .modos,
+  .formulario {
+    grid-template-columns: 1fr;
+  }
+
+  .acoes .botao {
+    flex: 1;
+  }
+}

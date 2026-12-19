@@ -1,63 +1,154 @@
 .barra {
-  --fundo: #0d0e10;
-  --verde-escuro: #0c3b2e;
-  --verde: #0f7a62;
-  --destaque: #28c39d;
-  --claro: #cfeee6;
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem 1.5rem;
-  background: var(--fundo);
-  border-bottom: 3px solid var(--verde-escuro);
-  font-family: system-ui, sans-serif;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: color-mix(in srgb, var(--cor-fundo) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--cor-borda);
 }
 
+.conteudo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  max-width: var(--largura);
+  margin: 0 auto;
+  padding: 0.75rem 1.5rem;
+}
+
+/* ---------- Logo ---------- */
 .logo {
-  margin: 0;
-  font-size: 1.5rem;
-  line-height: 1;
-  white-space: nowrap;
-  color: var(--claro);
-}
-
-.logo span {
-  color: var(--destaque);
-}
-
-.menu {
-  align-self: stretch;
-  display: flex;
-  flex-wrap: wrap;
+  display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
-}
-
-.box {
-  flex: 1;
-  text-align: center;
-  padding: 0.6rem 1rem;
-  border: 1px solid var(--verde-escuro);
-  border-radius: 8px;
-  color: var(--claro);
+  gap: 0.625rem;
+  color: var(--cor-tinta);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   text-decoration: none;
-  transition: background 0.2s, border-color 0.2s;
 }
 
-.box:hover {
-  background: var(--verde-escuro);
-  border-color: var(--destaque);
+.marca {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 10px;
+  background: var(--cor-verde);
+  color: var(--cor-menta);
 }
 
-/* aba principal */
-.principal {
-  background: var(--verde);
-  border-color: var(--destaque);
+/* ---------- Abas (desktop) ---------- */
+.menu {
+  display: flex;
+  gap: 0.25rem;
+  padding: 4px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  background: var(--cor-superficie);
+}
+
+.aba {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  color: var(--cor-texto-suave);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+}
+
+.aba:hover {
+  color: var(--cor-tinta);
+  background: var(--cor-fundo);
+}
+
+.aba.ativa {
+  background: var(--cor-broto);
+  color: var(--cor-verde-forte);
   font-weight: 600;
 }
 
-.principal:hover {
-  background: var(--verde);
+/* o ícone e o nome curto só aparecem na barra do celular */
+.nome-curto {
+  display: none;
+}
+
+.icone {
+  display: none;
+}
+
+/* ---------- Celular: abas viram barra fixa embaixo ---------- */
+@media (max-width: 760px) {
+  /* backdrop-filter prenderia a barra fixa dentro do cabeçalho */
+  .barra {
+    backdrop-filter: none;
+    background: var(--cor-fundo);
+  }
+
+  .nome-longo {
+    display: none;
+  }
+
+  .nome-curto {
+    display: inline;
+  }
+
+  .conteudo {
+    padding: 0.75rem 1rem;
+  }
+
+  .menu {
+    position: fixed;
+    inset: auto 0 0 0;
+    justify-content: space-around;
+    gap: 0;
+    padding: 0.375rem 0.25rem calc(0.375rem + env(safe-area-inset-bottom));
+    border: 0;
+    border-top: 1px solid var(--cor-borda);
+    border-radius: 0;
+    background: var(--cor-superficie);
+  }
+
+  .aba {
+    flex: 1;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+    padding: 0.375rem 0.25rem;
+    border-radius: var(--raio);
+    font-size: 0.6875rem;
+  }
+
+  .aba span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .aba:hover {
+    background: none;
+  }
+
+  .aba.ativa {
+    background: none;
+    color: var(--cor-verde);
+  }
+
+  .aba.ativa .icone {
+    background: var(--cor-broto);
+  }
+
+  .icone {
+    display: block;
+    width: 3rem;
+    height: 1.75rem;
+    padding: 0.2rem 0;
+    border-radius: 999px;
+    transition: background 0.15s;
+  }
 }

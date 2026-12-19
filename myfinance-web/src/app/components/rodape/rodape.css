@@ -1,13 +1,16 @@
 .rodape {
-  padding: 0.2rem;
-  background: #0d0e10;
-  border-top: 1px solid #0c3b2e;
-  color: #ffffff;
-  text-align: center;
-  font-family: system-ui, sans-serif;
-  font-size: 0.8rem;
+  max-width: var(--largura);
+  margin: 0 auto;
+  padding: 1.5rem;
+  border-top: 1px solid var(--cor-borda);
+  color: var(--cor-texto-suave);
+  font-size: 0.8125rem;
 }
 
-.rodape p {
-  margin: 0;
+/* espaço para a barra de abas fixa do celular */
+@media (max-width: 760px) {
+  .rodape {
+    padding: 1.25rem 1rem calc(5.5rem + env(safe-area-inset-bottom));
+    text-align: center;
+  }
 }

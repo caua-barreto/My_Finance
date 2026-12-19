@@ -1,0 +1,104 @@
+<section class="bloco" [class.destaque]="destaque()" [attr.aria-labelledby]="idTitulo()">
+  <!-- ===== Cabeçalho: título, quando foi gerada, gerar de novo ===== -->
+  <header class="topo">
+    <span class="marca" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+        <path d="M12 3c.4 3.9 2.1 5.6 6 6-3.9.4-5.6 2.1-6 6-.4-3.9-2.1-5.6-6-6 3.9-.4 5.6-2.1 6-6Z" fill="currentColor" />
+        <path d="M18.5 15c.2 1.7.8 2.3 2.5 2.5-1.7.2-2.3.8-2.5 2.5-.2-1.7-.8-2.3-2.5-2.5 1.7-.2 2.3-.8 2.5-2.5Z" fill="currentColor" />
+      </svg>
+    </span>
+
+    <div class="titulos">
+      <h2 [id]="idTitulo()">{{ titulo() }}</h2>
+      <p class="meta">
+        @if (gerando()) {
+          Analisando seus dados…
+        } @else if (analise(); as a) {
+          Gerada em {{ a.geradaEm | date: 'dd/MM, HH:mm' }}
+        } @else {
+          Aguardando os dados
+        }
+        @if (simulada) {
+          <span class="selo" title="As respostas vêm de regras locais, sem um modelo de IA de verdade">IA simulada</span>
+        }
+      </p>
+    </div>
+
+    <button type="button" class="acao" (click)="gerar()" [disabled]="gerando() || !contexto()">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+        <path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4.5h-4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      Gerar de novo
+    </button>
+  </header>
+
+  <!-- ===== Dados mudaram desde a análise ===== -->
+  @if (desatualizada() && !gerando()) {
+    <div class="aviso-dados">
+      <p>Os dados mudaram desde esta análise.</p>
+      <button type="button" class="botao pequeno" (click)="gerar()">Atualizar análise</button>
+    </div>
+  }
+
+  <!-- ===== Texto da análise ===== -->
+  <div class="corpo" [class.atualizando]="gerando() && analise()" aria-live="polite" [attr.aria-busy]="gerando()">
+    @if (erro()) {
+      <div class="erro" role="alert">
+        <p>Não foi possível gerar a análise.</p>
+        <button type="button" class="botao secundario pequeno" (click)="gerar()">Tentar de novo</button>
+      </div>
+    } @else if (paragrafos().length) {
+      @for (p of paragrafos(); track $index) {
+        <p>@for (s of p; track $index) {@if (s.forte) {<strong>{{ s.texto }}</strong>} @else {<ng-container>{{ s.texto }}</ng-container>}}</p>
+      }
+    } @else {
+      <div class="esqueleto" aria-hidden="true">
+        <span></span><span></span><span></span><span class="curta"></span>
+      </div>
+    }
+  </div>
+
+  <!-- Conteúdo extra da página (ex.: metas sugeridas) -->
+  <ng-content />
+
+  <!-- ===== Conversa ===== -->
+  <div class="conversa">
+    @if (mensagens().length) {
+      <ol class="mensagens" #lista aria-label="Conversa">
+        @for (m of mensagens(); track m.em + $index) {
+          <li [class]="m.autor">
+            <span class="sr-only">{{ m.autor === 'voce' ? 'Você:' : 'IA:' }}</span>
+            {{ m.texto }}
+          </li>
+        }
+        @if (respondendo()) {
+          <li class="ia digitando" aria-label="A IA está escrevendo"><span></span><span></span><span></span></li>
+        }
+      </ol>
+      <button type="button" class="limpar" (click)="limpar()" [disabled]="respondendo()">Limpar conversa</button>
+    } @else {
+      <div class="prontas" role="group" aria-label="Perguntas sugeridas">
+        @for (q of perguntasProntas(); track q) {
+          <button type="button" (click)="perguntar(q)" [disabled]="!contexto()">{{ q }}</button>
+        }
+      </div>
+    }
+
+    <form class="perguntar" (submit)="$event.preventDefault(); enviar(campo)">
+      <label class="sr-only" [for]="idTitulo() + '-pergunta'">Pergunte sobre {{ titulo() }}</label>
+      <input
+        #campo
+        class="campo-texto"
+        [id]="idTitulo() + '-pergunta'"
+        placeholder="Pergunte sobre isso"
+        autocomplete="off"
+        [disabled]="!contexto()"
+      />
+      <button type="submit" class="enviar" aria-label="Enviar pergunta" [disabled]="respondendo() || !contexto()">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+          <path d="M5 12h13m0 0-5-5m5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+    </form>
+  </div>
+</section>

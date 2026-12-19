@@ -1,31 +1,86 @@
 /* =====================================================================
    ESTILOS GLOBAIS
-   Valem para o app inteiro. Os estilos de cada componente ficam no .css dele.
+   Tokens (cores, espaços, raios) e peças reaproveitadas pelo app inteiro.
+   Os estilos de cada componente ficam no .css dele e usam var(--...).
    ===================================================================== */
 
-/* ---------- Paleta (use sempre var(--cor-...) nos componentes) ---------- */
+/* ---------- Tokens ---------- */
 :root {
-  --cor-fundo: #0d0e10;        /* fundo da página */
-  --cor-painel: #101714;       /* cartões, um pouco acima do fundo */
-  --cor-verde-escuro: #0c3b2e; /* bordas e divisórias */
-  --cor-verde: #0f7a62;        /* barras, elementos ativos */
-  --cor-destaque: #28c39d;     /* seleção, valores em destaque */
-  --cor-texto: #cfeee6;        /* texto principal */
-  --cor-texto-suave: #8fb3a9;  /* rótulos e texto secundário */
-  --raio: 10px;                /* arredondamento dos cartões */
+  /* cores */
+  --cor-fundo: #f5f8f4;         /* fundo da página: branco com um toque de folha */
+  --cor-superficie: #ffffff;    /* painéis e listas */
+  --cor-tinta: #14281d;         /* texto principal (verde-floresta profundo) */
+  --cor-texto-suave: #5b6b61;   /* rótulos e texto secundário */
+  --cor-borda: #e2e9e3;         /* bordas e divisórias */
+  --cor-verde: #1f7a4d;         /* ação, barras, item ativo */
+  --cor-verde-forte: #165c3a;   /* hover do verde */
+  --cor-broto: #ddf1e4;         /* fundos suaves de destaque */
+  --cor-menta: #a9dcbd;         /* barras secundárias */
+  --cor-alerta: #b3261e;        /* saldo negativo, erros */
+
+  /* forma */
+  --raio-grande: 20px;          /* painéis */
+  --raio: 12px;                 /* blocos internos */
+  --raio-pequeno: 8px;          /* campos */
+
+  /* tipografia */
+  --fonte: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* largura máxima do conteúdo */
+  --largura: 72rem;
+
+  /* nomes antigos, mantidos para não quebrar nada */
+  --cor-texto: var(--cor-tinta);
+  --cor-destaque: var(--cor-verde);
+  --cor-painel: var(--cor-superficie);
+  --cor-verde-escuro: var(--cor-borda);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
   background: var(--cor-fundo);
-  color: var(--cor-texto);
-  color-scheme: dark; /* deixa escuros os controles nativos (select, calendário) */
-  font-family: system-ui, sans-serif;
+  color: var(--cor-tinta);
+  color-scheme: light;
+  font-family: var(--fonte);
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+p {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
 }
 
 /* ---------- Foco visível para quem navega pelo teclado ---------- */
 :focus-visible {
-  outline: 2px solid var(--cor-destaque);
+  outline: 2px solid var(--cor-verde);
   outline-offset: 2px;
 }
 
@@ -39,34 +94,188 @@ body {
   white-space: nowrap;
 }
 
+/* ---------- Página: coluna central usada por todas as abas ---------- */
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: var(--largura);
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3rem;
+}
+
+/* Cabeçalho da página: título + valor de destaque */
+.pagina-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
+.pagina-topo h1 {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--cor-texto-suave);
+}
+
+/* O número grande: a peça mais marcante de cada página */
+.valor-destaque {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: clamp(2.25rem, 6vw, 3.5rem);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-tinta);
+}
+
+/* ---------- Superfície: painel branco com borda fina ---------- */
+.superficie {
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-grande);
+  background: var(--cor-superficie);
+}
+
+/* ---------- Números alinhados ---------- */
+.num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- Campos de formulário ---------- */
+.campo-texto {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-pequeno);
+  background: var(--cor-superficie);
+  color: var(--cor-tinta);
+  transition: border-color 0.15s;
+}
+
+.campo-texto:hover {
+  border-color: var(--cor-menta);
+}
+
+.campo-texto:focus-visible {
+  outline: 0;
+  border-color: var(--cor-verde);
+  box-shadow: 0 0 0 3px var(--cor-broto);
+}
+
+.campo-texto::placeholder {
+  color: var(--cor-texto-suave);
+  opacity: 0.8;
+}
+
+select.campo-texto {
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath stroke='%235b6b61' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6' d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  cursor: pointer;
+}
+
+/* ---------- Botões ---------- */
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.5rem 1.125rem;
+  border: 1px solid var(--cor-verde);
+  border-radius: 999px;
+  background: var(--cor-verde);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.botao:hover {
+  background: var(--cor-verde-forte);
+  border-color: var(--cor-verde-forte);
+}
+
+.botao.secundario {
+  background: var(--cor-superficie);
+  border-color: var(--cor-borda);
+  color: var(--cor-tinta);
+}
+
+.botao.secundario:hover {
+  border-color: var(--cor-verde);
+  color: var(--cor-verde);
+}
+
 /* ---------- Alternador de duas ou mais opções (R$ | %, Barras | Pizza) ----------
    Uso: <div class="alternador"><button aria-pressed="true">A</button>...</div> */
 .alternador {
   display: inline-flex;
   padding: 3px;
-  border: 1px solid var(--cor-verde-escuro);
-  border-radius: 8px;
+  border-radius: 999px;
   background: var(--cor-fundo);
+  border: 1px solid var(--cor-borda);
 }
 
 .alternador button {
   min-width: 3rem;
-  padding: 0.375rem 0.75rem;
+  padding: 0.3rem 0.875rem;
   border: 0;
-  border-radius: 6px;
+  border-radius: 999px;
   background: none;
   color: var(--cor-texto-suave);
-  font: inherit;
   font-size: 0.875rem;
+  font-weight: 500;
   cursor: pointer;
+  transition: background 0.15s, color 0.15s;
 }
 
 .alternador button:hover {
-  color: var(--cor-texto);
+  color: var(--cor-tinta);
 }
 
 .alternador button[aria-pressed='true'] {
-  background: var(--cor-verde);
-  color: var(--cor-texto);
+  background: var(--cor-superficie);
+  color: var(--cor-verde);
   font-weight: 600;
+  box-shadow: 0 1px 2px rgb(20 40 29 / 0.08);
+}
+
+/* ---------- Barra de progresso fina (metas, alocação) ---------- */
+.progresso {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--cor-broto);
+  overflow: hidden;
+}
+
+.progresso > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cor-verde);
+  transition: width 0.4s ease;
+}
+
+/* ---------- Telas pequenas ---------- */
+@media (max-width: 640px) {
+  .pagina {
+    padding: 1.25rem 1rem 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

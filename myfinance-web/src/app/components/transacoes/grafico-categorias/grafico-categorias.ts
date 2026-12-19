@@ -25,7 +25,7 @@ interface Fatia extends TotalCategoria {
 const MAX_FATIAS = 5;
 
 /** Cores da pizza, tiradas da paleta do app (a última é para "Outros"). */
-const CORES_PIZZA = ['#28c39d', '#0f7a62', '#cfeee6', '#6fd3b8', '#1f5c4b', '#4b5552'];
+const CORES_PIZZA = ['#1f7a4d', '#56b483', '#a9dcbd', '#0f4d30', '#86c9a3', '#d3ddd6'];
 
 @Component({
   selector: 'app-grafico-categorias',
@@ -90,12 +90,12 @@ export class GraficoCategorias {
     const partes = this.fatias().map((fatia) => {
       const fim = inicio + fatia.percentual;
       const apagada = escolhida && fatia.categoria !== escolhida;
-      const cor = apagada ? `color-mix(in srgb, ${fatia.cor} 25%, #0d0e10)` : fatia.cor;
+      const cor = apagada ? `color-mix(in srgb, ${fatia.cor} 22%, #ffffff)` : fatia.cor;
       const trecho = `${cor} ${inicio}% ${fim}%`;
       inicio = fim;
       return trecho;
     });
 
-    return partes.length ? `conic-gradient(${partes.join(', ')})` : 'var(--cor-verde-escuro)';
+    return partes.length ? `conic-gradient(${partes.join(', ')})` : 'var(--cor-broto)';
   });
 }

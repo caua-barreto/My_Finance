@@ -2,7 +2,7 @@
 <div class="barra-superior">
   <label class="busca">
     <span class="sr-only">Buscar pelo nome</span>
-    <input type="search" placeholder="Buscar pelo nome" [value]="busca()" (input)="aoBuscar($event)" />
+    <input class="campo-texto" type="search" placeholder="Buscar pelo nome" [value]="busca()" (input)="aoBuscar($event)" />
   </label>
 
   <p class="resumo">
@@ -31,7 +31,7 @@
         <tr>
           <td class="data">{{ transacao.date | date: 'dd/MM/yy' }}</td>
           <td class="nome">{{ transacao.description || '—' }}</td>
-          <td><span class="etiqueta">{{ categoriaDe(transacao) }}</span></td>
+          <td class="cat"><span class="etiqueta">{{ categoriaDe(transacao) }}</span></td>
           <td class="numero">{{ exibir(transacao.amount, totalPeriodo(), unidade()) }}</td>
         </tr>
       } @empty {

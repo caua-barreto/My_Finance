@@ -1,33 +1,90 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+// =====================================================================
+// RESUMO (aba principal)
+//
+// Indicadores no topo, a análise da IA sobre o mês inteiro (receitas,
+// despesas, metas e investimentos) e os insights curtos que ela destacou.
+// =====================================================================
 
-const ROTA_INDICADORES = 'http://localhost:5036/api/indicadores';
-
-// mesmo formato que a API devolve
-interface Indicadores {
-  dolar: number;
-  selic: number;
-  ipca: number;
-  igpm: number;
-}
+import { Component, computed, inject, signal } from '@angular/core';
+import { CarteiraService } from '../../../dados/carteira.service';
+import { IndicadoresService } from '../../../dados/indicadores.service';
+import { MetasService } from '../../../dados/metas.service';
+import { AnalistaService } from '../../../ia/analista.service';
+import { BlocoAnalise } from '../../../ia/bloco-analise/bloco-analise';
+import {
+  ContextoFinanceiro,
+  andamentoDoMes,
+  carteiraNoContexto,
+  doMes,
+  mediasMensais,
+  metasNoContexto,
+  resumirTransacoes,
+} from '../../../ia/contexto';
+import { Transacao } from '../../transacoes/transacao.model';
+import { chaveMes, deslocarMes, nomeMes } from '../../transacoes/transacoes.calculos';
+import { TransacoesService } from '../../transacoes/transacoes.service';
 
 @Component({
-  imports: [DatePipe, DecimalPipe],
+  imports: [BlocoAnalise],
   selector: 'app-relatorio',
   styleUrl: './relatorio.css',
   templateUrl: './relatorio.html',
 })
 export class Relatorio {
-  private readonly http = inject(HttpClient);
+  private readonly transacoes = inject(TransacoesService);
+  private readonly metas = inject(MetasService);
+  private readonly carteira = inject(CarteiraService);
+  private readonly analista = inject(AnalistaService);
+  protected readonly indicadores = inject(IndicadoresService).valores;
 
-  protected readonly hoje = new Date();
-  protected readonly indicadores = signal<Indicadores | null>(null);
+  private readonly hoje = new Date();
+  private readonly mes = chaveMes(this.hoje);
+  protected readonly dataDeHoje = this.hoje.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
+
+  private readonly base = signal<Transacao[] | null>(null);
+  private readonly todas = computed(() => {
+    const base = this.base();
+    return base ? [...base, ...this.transacoes.locais()] : null;
+  });
+
+  /** Tudo o que a IA precisa para falar do mês. */
+  protected readonly contexto = computed<ContextoFinanceiro | null>(() => {
+    const todas = this.todas();
+    if (!todas) return null;
+
+    const anterior = deslocarMes(this.mes, -1);
+    const medias = mediasMensais(todas, this.mes);
+    const c = this.carteira;
+
+    return {
+      periodo: nomeMes(this.mes),
+      mesEmAndamento: andamentoDoMes(this.mes, this.hoje),
+      receitas: resumirTransacoes(doMes(todas, this.mes, 'receita'), doMes(todas, anterior, 'receita')),
+      despesas: resumirTransacoes(doMes(todas, this.mes, 'despesa'), doMes(todas, anterior, 'despesa')),
+      sobraMediaMensal: medias.sobra,
+      despesaMediaMensal: medias.despesa,
+      metas: metasNoContexto(this.metas.metas()),
+      perfil: this.metas.perfil(),
+      carteira: carteiraNoContexto(c.ativos(), c.classes(), c.patrimonio(), c.investido(), c.rentabilidade()),
+      indicadores: this.indicadores(),
+    };
+  });
+
+  /** Insights da última análise do Resumo. */
+  protected readonly insights = computed(() => this.analista.analises().resumo?.analise.insights ?? []);
 
   constructor() {
-    this.http.get<Indicadores>(ROTA_INDICADORES).subscribe({
-      next: (resposta) => this.indicadores.set(resposta),
-      error: (erro) => console.error('Falha ao buscar indicadores', erro),
+    this.transacoes.listar().subscribe({
+      next: (lista) => this.base.set(lista),
+      error: (erro) => {
+        console.error('Falha ao buscar transações', erro);
+        this.base.set([]);
+      },
     });
+  }
+
+  /** Número com duas casas no padrão brasileiro. */
+  protected decimal(valor: number): string {
+    return valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 }

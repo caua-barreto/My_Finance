@@ -1,69 +1,107 @@
-/* Coluna central da página: filtros, gráfico e tabela, um abaixo do outro */
-.painel {
+/* receitas ganham o verde no número grande; despesas ficam na cor da tinta */
+.valor-destaque.receita {
+  color: var(--cor-verde);
+}
+
+.contagem {
+  color: var(--cor-texto-suave);
+  font-size: 0.9375rem;
+}
+
+/* Gráfico e tabela: um abaixo do outro, lado a lado em telas largas */
+.grade {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (min-width: 1080px) {
+  .grade {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+
+/* ---------- Carregando ---------- */
+.esqueleto {
+  width: 14rem;
+  max-width: 70vw;
+  height: 1em;
+  border-radius: var(--raio-pequeno);
+  background: var(--cor-broto);
+  animation: pulsar 1.2s ease-in-out infinite alternate;
+}
+
+.bloco-carregando {
+  min-height: 20rem;
+  animation: pulsar 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes pulsar {
+  from { opacity: 1; }
+  to { opacity: 0.55; }
+}
+
+/* ---------- Erro ---------- */
+.aviso {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 1rem;
-  max-width: 72rem;
-  margin: 1.5rem auto 2.5rem;
-  padding: 0 1.5rem;
+  padding: 1.5rem;
+  color: var(--cor-texto-suave);
 }
 
-/* Título à esquerda, total à direita (quebra para baixo em telas estreitas) */
-.topo {
+.aviso code {
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  background: var(--cor-fundo);
+  color: var(--cor-tinta);
+  font-size: 0.875em;
+}
+
+/* ---------- Lado direito do topo: contagem + botão de adicionar ---------- */
+.lado {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem 1.25rem;
 }
 
-.topo h2 {
-  margin: 0;
-  font-size: 1.75rem;
-  font-weight: 600;
-  color: var(--cor-texto);
+/* ---------- Confirmação depois de adicionar ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  z-index: 20;
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 
-.total {
-  margin: 0;
-  color: var(--cor-texto-suave);
+.toast p {
+  padding: 0.625rem 1.125rem;
+  border-radius: 999px;
+  background: var(--cor-tinta);
+  color: #fff;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  animation: subir 0.2s ease-out;
 }
 
-.total strong {
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: var(--cor-destaque);
-  font-variant-numeric: tabular-nums;
+@keyframes subir {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
 }
 
-/* Mensagens de carregando / erro */
-.aviso {
-  margin: 0;
-  padding: 1.5rem;
-  border: 1px dashed var(--cor-verde-escuro);
-  border-radius: var(--raio);
-  color: var(--cor-texto-suave);
-  text-align: center;
+@media (max-width: 760px) {
+  .toast {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  }
 }
 
-.aviso.erro {
-  border-style: solid;
-}
-
-.aviso.erro p {
-  margin: 0 0 1rem;
-}
-
-.aviso button {
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--cor-verde);
-  border-radius: 6px;
-  background: var(--cor-verde-escuro);
-  color: var(--cor-texto);
-  font: inherit;
-  cursor: pointer;
-}
-
-.aviso button:hover {
-  background: var(--cor-verde);
+@media (max-width: 640px) {
+  .lado {
+    justify-content: space-between;
+    width: 100%;
+  }
 }

@@ -1,26 +1,44 @@
-<section class="indicadores">
-  <div class="item">
-    <span class="rotulo">Data</span>
-    <strong>{{ hoje | date: 'dd/MM/yy' }}</strong>
+<section class="pagina">
+  <h1 class="sr-only">Resumo</h1>
+
+  <!-- ===== Indicadores ===== -->
+  <div class="indicadores">
+    <p class="data">{{ dataDeHoje }}</p>
+    @if (indicadores(); as ind) {
+      <dl>
+        <div><dt>Dólar</dt><dd class="num">R$ {{ decimal(ind.dolar) }}</dd></div>
+        <div><dt>Selic</dt><dd class="num">{{ decimal(ind.selic) }}%</dd></div>
+        <div><dt>IPCA</dt><dd class="num">{{ decimal(ind.ipca) }}%</dd></div>
+        <div><dt>IGP-M</dt><dd class="num">{{ decimal(ind.igpm) }}%</dd></div>
+      </dl>
+    } @else {
+      <p class="sem-indicadores">Indicadores indisponíveis no momento.</p>
+    }
   </div>
 
-  <div class="item">
-    <span class="rotulo">Dólar</span>
-    <strong>{{ indicadores() ? 'R$ ' + (indicadores()!.dolar | number: '1.2-2') : '—' }}</strong>
-  </div>
+  <!-- ===== Análise do mês ===== -->
+  <app-bloco-analise secao="resumo" titulo="Como está seu mês" [contexto]="contexto()" [destaque]="true" />
 
-  <div class="item">
-    <span class="rotulo">Selic</span>
-    <strong>{{ indicadores() ? (indicadores()!.selic | number: '1.2-2') + '%' : '—' }}</strong>
-  </div>
-
-  <div class="item">
-    <span class="rotulo">IPCA</span>
-    <strong>{{ indicadores() ? (indicadores()!.ipca | number: '1.2-2') + '%' : '—' }}</strong>
-  </div>
-
-  <div class="item">
-    <span class="rotulo">IGPM</span>
-    <strong>{{ indicadores() ? (indicadores()!.igpm | number: '1.2-2') + '%' : '—' }}</strong>
-  </div>
+  <!-- ===== Insights ===== -->
+  @if (insights().length) {
+    <section aria-labelledby="titulo-insights">
+      <h2 id="titulo-insights" class="titulo-secao">Em destaque</h2>
+      <ul class="insights">
+        @for (i of insights(); track i.titulo) {
+          <li [class]="i.tom">
+            <span class="icone" aria-hidden="true">
+              @switch (i.tom) {
+                @case ('alerta') { ! }
+                @case ('positivo') { ✓ }
+                @default { i }
+              }
+            </span>
+            <span class="sr-only">{{ i.tom === 'alerta' ? 'Atenção:' : i.tom === 'positivo' ? 'Boa notícia:' : 'Sugestão:' }}</span>
+            <strong>{{ i.titulo }}</strong>
+            <p>{{ i.texto }}</p>
+          </li>
+        }
+      </ul>
+    </section>
+  }
 </section>

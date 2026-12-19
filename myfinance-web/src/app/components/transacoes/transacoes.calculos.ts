@@ -17,6 +17,12 @@ export function chaveMes(data: Date): string {
   return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}`;
 }
 
+/** Soma (ou subtrai) meses de uma chave 'AAAA-MM'. Ex.: ('2026-01', -1) → '2025-12'. */
+export function deslocarMes(chave: string, quantos: number): string {
+  const [ano, mes] = chave.split('-').map(Number);
+  return chaveMes(new Date(ano, mes - 1 + quantos, 1));
+}
+
 /** Chave 'AAAA-MM' → nome curto, ex.: '2026-12' vira 'dez/26'. */
 export function nomeMes(chave: string): string {
   const [ano, mes] = chave.split('-');
