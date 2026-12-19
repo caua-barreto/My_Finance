@@ -68,7 +68,7 @@ ul {
   gap: 0.375rem 1rem;
   padding: 0.5rem 0.625rem;
   border-radius: var(--raio);
-  transition: opacity 0.2s, background 0.2s;
+  transition: opacity var(--movimento) var(--curva), background var(--movimento) var(--curva-cor);
 }
 
 .linha:hover {
@@ -96,7 +96,7 @@ ul {
   height: 100%;
   border-radius: inherit;
   background: var(--cor-menta);
-  transition: width 0.35s ease, background 0.2s;
+  transition: width var(--movimento-lento) var(--curva), background var(--movimento) var(--curva-cor);
 }
 
 .linha .valor {

@@ -60,7 +60,7 @@ public record MetaSugerida(string Nome, decimal Alvo, string Prazo, string Motiv
 /// especialista do Resumo (fan-in). O frontend ignora esse campo.
 /// </summary>
 public record Analise(
-    List<string> Paragrafos,
+    List<string> Topicos,
     DateTime GeradaEm,
     List<Insight> Insights,
     List<MetaSugerida> SugestoesDeMetas,

@@ -54,7 +54,7 @@ public class Especialistas(IOptionsMonitor<SystemPromptOpcoes> prompts)
                 continue;
             }
             // Sem destaques (modelo não preencheu): usa o primeiro parágrafo.
-            var destaques = analise.ParaOResumo is { Count: > 0 } d ? d : analise.Paragrafos.Take(1).ToList();
+            var destaques = analise.ParaOResumo is { Count: > 0 } d ? d : analise.Topicos.Take(1).ToList();
             linhas.Add($"{nome}:");
             linhas.AddRange(destaques.Select(x => $"- {x}"));
         }

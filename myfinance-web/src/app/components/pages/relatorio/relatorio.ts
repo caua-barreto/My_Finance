@@ -11,6 +11,7 @@ import { IndicadoresService } from '../../../dados/indicadores.service';
 import { MetasService } from '../../../dados/metas.service';
 import { AnalistaService } from '../../../ia/analista.service';
 import { BlocoAnalise } from '../../../ia/bloco-analise/bloco-analise';
+import { TextoIa } from '../../../ia/texto-ia/texto-ia';
 import {
   ContextoFinanceiro,
   andamentoDoMes,
@@ -25,7 +26,7 @@ import { chaveMes, deslocarMes, nomeMes } from '../../transacoes/transacoes.calc
 import { TransacoesService } from '../../transacoes/transacoes.service';
 
 @Component({
-  imports: [BlocoAnalise],
+  imports: [BlocoAnalise, TextoIa],
   selector: 'app-relatorio',
   styleUrl: './relatorio.css',
   templateUrl: './relatorio.html',

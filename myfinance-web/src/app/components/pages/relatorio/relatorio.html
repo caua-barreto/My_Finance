@@ -34,8 +34,8 @@
               }
             </span>
             <span class="sr-only">{{ i.tom === 'alerta' ? 'Atenção:' : i.tom === 'positivo' ? 'Boa notícia:' : 'Sugestão:' }}</span>
-            <strong>{{ i.titulo }}</strong>
-            <p>{{ i.texto }}</p>
+            <strong><app-texto-ia [texto]="i.titulo" [emLinha]="true" /></strong>
+            <p><app-texto-ia [texto]="i.texto" [emLinha]="true" /></p>
           </li>
         }
       </ul>

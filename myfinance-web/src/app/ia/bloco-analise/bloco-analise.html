@@ -47,10 +47,12 @@
         <p>{{ erro() }}</p>
         <button type="button" class="botao secundario pequeno" (click)="gerar()">Tentar de novo</button>
       </div>
-    } @else if (paragrafos().length) {
-      @for (p of paragrafos(); track $index) {
-        <p>@for (s of p; track $index) {@if (s.forte) {<strong>{{ s.texto }}</strong>} @else {<ng-container>{{ s.texto }}</ng-container>}}</p>
-      }
+    } @else if (topicos().length) {
+      <ul class="topicos">
+        @for (t of topicos(); track $index) {
+          <li><app-texto-ia [texto]="t" [emLinha]="true" /></li>
+        }
+      </ul>
     } @else {
       <div class="esqueleto" aria-hidden="true">
         <span></span><span></span><span></span><span class="curta"></span>
@@ -68,7 +70,11 @@
         @for (m of mensagens(); track m.em + $index) {
           <li [class]="m.autor">
             <span class="sr-only">{{ m.autor === 'voce' ? 'Você:' : 'IA:' }}</span>
-            {{ m.texto }}
+            @if (m.autor === 'ia') {
+              <app-texto-ia [texto]="m.texto" />
+            } @else {
+              {{ m.texto }}
+            }
           </li>
         }
         @if (respondendo()) {

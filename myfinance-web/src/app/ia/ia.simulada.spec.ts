@@ -40,14 +40,14 @@ describe('IA simulada', () => {
   };
 
   it('aponta a maior categoria e a maior alta nas despesas', () => {
-    const texto = analisarSimulado('despesas', ctx, hoje).paragrafos.join(' ');
+    const texto = analisarSimulado('despesas', ctx, hoje).topicos.join(' ');
     expect(texto).toContain('**Moradia**');
     expect(texto).toContain('A maior alta foi em **Lazer**');
   });
 
   it('não diz que os gastos "caíram" quando o mês ainda está no meio', () => {
     const parcial = { ...ctx, mesEmAndamento: { dia: 10, diasNoMes: 31 }, despesas: resumirTransacoes([dezembro[1]], novembro) };
-    const texto = analisarSimulado('despesas', parcial, hoje).paragrafos.join(' ');
+    const texto = analisarSimulado('despesas', parcial, hoje).topicos.join(' ');
     expect(texto).toContain('a comparação é parcial');
     expect(texto).not.toContain('caíram');
   });
@@ -59,7 +59,7 @@ describe('IA simulada', () => {
 
   it('avisa quando não há despesas', () => {
     const vazio = analisarSimulado('despesas', { periodo: 'jan/27', despesas: resumirTransacoes([], null) }, hoje);
-    expect(vazio.paragrafos[0]).toContain('Não há despesas em jan/27');
+    expect(vazio.topicos[0]).toContain('Não há despesas em jan/27');
   });
 
   it('sugere reserva quando não existe e respeita metas já criadas', () => {

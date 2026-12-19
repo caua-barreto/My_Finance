@@ -2,6 +2,8 @@
   position: sticky;
   top: 0;
   z-index: 10;
+  /* nome próprio: a barra fica parada enquanto a página troca */
+  view-transition-name: barra;
   background: color-mix(in srgb, var(--cor-fundo) 88%, transparent);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--cor-borda);
@@ -34,9 +36,13 @@
   place-items: center;
   width: 2rem;
   height: 2rem;
-  border-radius: 10px;
-  background: var(--cor-verde);
-  color: var(--cor-menta);
+  flex: none;
+}
+
+.marca svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 /* ---------- Abas (desktop) ---------- */
@@ -59,7 +65,7 @@
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
-  transition: background 0.15s, color 0.15s;
+  transition: background var(--movimento) var(--curva-cor), color var(--movimento-rapido) var(--curva-cor);
 }
 
 .aba:hover {
@@ -103,6 +109,7 @@
   }
 
   .menu {
+    view-transition-name: menu-abas;
     position: fixed;
     inset: auto 0 0 0;
     justify-content: space-around;
@@ -149,6 +156,6 @@
     height: 1.75rem;
     padding: 0.2rem 0;
     border-radius: 999px;
-    transition: background 0.15s;
+    transition: background var(--movimento) var(--curva-cor), color var(--movimento-rapido) var(--curva-cor);
   }
 }

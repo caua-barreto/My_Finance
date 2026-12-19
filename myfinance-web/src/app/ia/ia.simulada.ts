@@ -266,15 +266,15 @@ function analisarInvestimentos(ctx: ContextoFinanceiro): string[] {
   return texto;
 }
 
-function analisarResumo(ctx: ContextoFinanceiro): { paragrafos: string[]; insights: Insight[] } {
-  const paragrafos: string[] = [];
+function analisarResumo(ctx: ContextoFinanceiro): { topicos: string[]; insights: Insight[] } {
+  const topicos: string[] = [];
   const insights: Insight[] = [];
   const entrou = ctx.receitas?.total ?? 0;
   const saiu = ctx.despesas?.total ?? 0;
   const sobra = entrou - saiu;
   const taxa = entrou ? (sobra / entrou) * 100 : 0;
 
-  paragrafos.push(
+  topicos.push(
     entrou || saiu
       ? `${ctx.mesEmAndamento ? `Até o dia ${ctx.mesEmAndamento.dia}, em` : 'Em'} ${ctx.periodo} entraram **${r(entrou)}** e saíram **${r(saiu)}**. ` +
           (sobra >= 0
@@ -304,14 +304,14 @@ function analisarResumo(ctx: ContextoFinanceiro): { paragrafos: string[]; insigh
         texto: `De ${r(alta.de)} para ${r(alta.para)}${ctx.mesEmAndamento ? ', com o mês ainda em andamento' : ' no mês'}.`,
       });
     }
-    paragrafos.push(frase);
+    topicos.push(frase);
   }
 
   if (ctx.metas?.length) {
     const apertada = metaMaisApertada(ctx.metas);
     const guardado = ctx.metas.reduce((s, m) => s + m.guardado, 0);
     const alvo = ctx.metas.reduce((s, m) => s + m.alvo, 0);
-    paragrafos.push(
+    topicos.push(
       `Nas metas, você já tem ${r(guardado)} de ${r(alvo)}.` +
         (apertada ? ` Para manter **${apertada.nome}** no prazo, separe ${r(apertada.porMes)} por mês.` : ''),
     );
@@ -322,7 +322,7 @@ function analisarResumo(ctx: ContextoFinanceiro): { paragrafos: string[]; insigh
 
   if (ctx.carteira) {
     const c = ctx.carteira;
-    paragrafos.push(`Seus investimentos somam ${r(c.patrimonio)} e rendem ${pct(c.rentabilidade, 1)} no total.`);
+    topicos.push(`Seus investimentos somam ${r(c.patrimonio)} e rendem ${pct(c.rentabilidade, 1)} no total.`);
     const negativos = c.ativos.filter((a) => a.rendimento < 0);
     insights.push(
       negativos.length
@@ -331,21 +331,21 @@ function analisarResumo(ctx: ContextoFinanceiro): { paragrafos: string[]; insigh
     );
   }
 
-  return { paragrafos, insights: insights.slice(0, 4) };
+  return { topicos, insights: insights.slice(0, 4) };
 }
 
 /** Gera a análise completa de uma seção. */
 export function analisarSimulado(secao: Secao, ctx: ContextoFinanceiro, agora = new Date()): Analise {
-  const base: Analise = { paragrafos: [], geradaEm: agora.toISOString(), insights: [], sugestoesDeMetas: [] };
+  const base: Analise = { topicos: [], geradaEm: agora.toISOString(), insights: [], sugestoesDeMetas: [] };
   switch (secao) {
     case 'despesas':
-      return { ...base, paragrafos: analisarDespesas(ctx) };
+      return { ...base, topicos: analisarDespesas(ctx) };
     case 'receitas':
-      return { ...base, paragrafos: analisarReceitas(ctx) };
+      return { ...base, topicos: analisarReceitas(ctx) };
     case 'metas':
-      return { ...base, paragrafos: analisarMetas(ctx), sugestoesDeMetas: sugerirMetas(ctx, agora) };
+      return { ...base, topicos: analisarMetas(ctx), sugestoesDeMetas: sugerirMetas(ctx, agora) };
     case 'investimentos':
-      return { ...base, paragrafos: analisarInvestimentos(ctx) };
+      return { ...base, topicos: analisarInvestimentos(ctx) };
     case 'resumo':
       return { ...base, ...analisarResumo(ctx) };
   }

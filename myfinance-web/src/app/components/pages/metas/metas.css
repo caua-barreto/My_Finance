@@ -218,6 +218,7 @@ h3 {
   padding: 0.625rem 0.75rem;
   border-radius: var(--raio);
   background: #fbe9e7;
+  animation: surgir var(--movimento) var(--curva);
 }
 
 .confirmar span {
@@ -248,7 +249,7 @@ h3 {
   color: var(--cor-verde-forte);
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background var(--movimento-rapido) var(--curva-cor), border-color var(--movimento-rapido) var(--curva-cor), color var(--movimento-rapido) var(--curva-cor);
 }
 
 .adicionar:hover {
@@ -307,4 +308,15 @@ h3 {
   .sugestao-acoes .botao {
     flex: 1;
   }
+}
+
+/* ---------- Movimento ---------- */
+.sugestoes li,
+.form-nova,
+.salvo {
+  animation: surgir var(--movimento) var(--curva);
+}
+
+.meta {
+  transition: border-color var(--movimento-rapido) var(--curva-cor);
 }

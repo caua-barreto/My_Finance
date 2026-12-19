@@ -42,7 +42,7 @@
               <div class="sugestao-texto">
                 <strong>{{ s.nome }}</strong>
                 <span class="num">{{ formatarReais(s.alvo) }} até {{ nomePrazo(s.prazo) }}, cerca de {{ formatarReais(porMes({ alvo: s.alvo, guardado: 0, prazo: s.prazo })) }} por mês</span>
-                <small>{{ s.motivo }}</small>
+                <small><app-texto-ia [texto]="s.motivo" [emLinha]="true" /></small>
               </div>
               <div class="sugestao-acoes">
                 <button type="button" class="botao secundario pequeno" (click)="descartar(s)">Descartar</button>

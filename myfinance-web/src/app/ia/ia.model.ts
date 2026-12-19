@@ -25,11 +25,12 @@ export interface MetaSugerida {
 
 /**
  * Resultado de uma análise.
- * Os parágrafos podem marcar trechos em **negrito**; o bloco de análise
+ * Os tópicos podem marcar trechos em **negrito**; o bloco de análise
  * transforma isso em <strong> sem usar innerHTML.
  */
 export interface Analise {
-  paragrafos: string[];
+  /** 3 a 5 tópicos curtos, cada um no formato '**Rótulo:** frase'. */
+  topicos: string[];
   geradaEm: string; // ISO
   insights: Insight[];
   sugestoesDeMetas: MetaSugerida[];
@@ -50,8 +51,41 @@ export interface Segmento {
 
 /** 'Gastou **R$ 10** em lazer' → [{Gastou }, {R$ 10, forte}, { em lazer}] */
 export function segmentar(paragrafo: string): Segmento[] {
-  return paragrafo
-    .split('**')
-    .map((texto, i) => ({ texto, forte: i % 2 === 1 }))
-    .filter((s) => s.texto.length > 0);
+  const partes = paragrafo.split('**');
+  // "**" sem par: mostra o texto sem negrito, em vez de asteriscos soltos.
+  if (partes.length % 2 === 0) return paragrafo ? [{ texto: partes.join(''), forte: false }] : [];
+  return partes.map((texto, i) => ({ texto, forte: i % 2 === 1 })).filter((s) => s.texto.length > 0);
 }
+
+/**
+ * Análises salvas no formato antigo (com "paragrafos") não têm "topicos":
+ * são tratadas como inexistentes e geradas de novo.
+ */
+export function analiseValida(analise: unknown): analise is Analise {
+  return Array.isArray((analise as Analise | null)?.topicos);
+}
+
+/** Um bloco de texto da IA: parágrafo comum ou lista (linhas que começam com "- "). */
+export type BlocoDeTexto = { tipo: 'paragrafo'; trechos: Segmento[] } | { tipo: 'lista'; itens: Segmento[][] };
+
+/**
+ * Divide um texto da IA em parágrafos e listas, já com o negrito separado.
+ * 'Veja:\n- **A** 10\n- B' → [parágrafo "Veja:", lista [A 10, B]]
+ */
+export function blocosDeTexto(texto: string): BlocoDeTexto[] {
+  const blocos: BlocoDeTexto[] = [];
+  for (const linha of texto.split('\n')) {
+    const limpa = linha.trim();
+    if (!limpa) continue;
+    const item = /^[-•*]\s+(.*)$/.exec(limpa);
+    const anterior = blocos.at(-1);
+    if (item) {
+      if (anterior?.tipo === 'lista') anterior.itens.push(segmentar(item[1]));
+      else blocos.push({ tipo: 'lista', itens: [segmentar(item[1])] });
+    } else {
+      blocos.push({ tipo: 'paragrafo', trechos: segmentar(limpa) });
+    }
+  }
+  return blocos;
+}
+

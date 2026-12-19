@@ -18,7 +18,8 @@ import { DatePipe } from '@angular/common';
 import { Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { AnalistaService, chaveDoContexto } from '../analista.service';
 import { ContextoFinanceiro } from '../contexto';
-import { Secao, segmentar } from '../ia.model';
+import { Secao, analiseValida } from '../ia.model';
+import { TextoIa } from '../texto-ia/texto-ia';
 
 /** Perguntas prontas, mostradas enquanto a conversa está vazia. */
 const PERGUNTAS: Record<Secao, string[]> = {
@@ -31,7 +32,7 @@ const PERGUNTAS: Record<Secao, string[]> = {
 
 @Component({
   selector: 'app-bloco-analise',
-  imports: [DatePipe],
+  imports: [DatePipe, TextoIa],
   templateUrl: './bloco-analise.html',
   styleUrl: './bloco-analise.css',
 })
@@ -56,11 +57,15 @@ export class BlocoAnalise {
   private readonly lista = viewChild<ElementRef<HTMLElement>>('lista');
 
   // ---------- Derivados ----------
-  private readonly salva = computed(() => this.analista.analises()[this.secao()]);
+  /** Análise salva desta seção; uma no formato antigo (sem tópicos) conta como inexistente. */
+  private readonly salva = computed(() => {
+    const salva = this.analista.analises()[this.secao()];
+    return salva && analiseValida(salva.analise) ? salva : undefined;
+  });
   protected readonly analise = computed(() => this.salva()?.analise ?? null);
 
-  /** Parágrafos já divididos em trechos normais e em negrito. */
-  protected readonly paragrafos = computed(() => this.analise()?.paragrafos.map(segmentar) ?? []);
+  /** Tópicos da análise ('**Rótulo:** frase'). */
+  protected readonly topicos = computed(() => this.analise()?.topicos ?? []);
 
   /** Os dados mudaram desde a última análise? */
   protected readonly desatualizada = computed(() => {

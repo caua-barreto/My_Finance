@@ -21,9 +21,9 @@ public class DeepSeekOpcoes
 
     public string BaseUrl { get; set; } = "https://api.deepseek.com";
     public string Modelo { get; set; } = "deepseek-flash";
-    public int MaxTokens { get; set; } = 2000;
+    public int MaxTokens { get; set; } = 1200;
     /// <summary>0 a 2. Só vale com Pensar = false.</summary>
-    public double Temperatura { get; set; } = 0.4;
+    public double Temperatura { get; set; } = 0.2;
     /// <summary>Modo de raciocínio do DeepSeek. Desligado: mais rápido e barato.</summary>
     public bool Pensar { get; set; }
     /// <summary>low, high ou max. Só vale com Pensar = true.</summary>
@@ -41,7 +41,7 @@ public class AnaliseOpcoes
 
     public int CacheMinutos { get; set; } = 60;
     public int TentativasExtras { get; set; } = 1;
-    public int MaxParagrafos { get; set; } = 6;
+    public int MaxTopicos { get; set; } = 5;
     public int MaxInsights { get; set; } = 4;
     public int MaxSugestoesDeMetas { get; set; } = 3;
     /// <summary>true: o Resumo lê as análises das 4 áreas (fan-in). false: 1 chamada só.</summary>
@@ -106,7 +106,7 @@ public class ValidarAnalise : IValidateOptions<AnaliseOpcoes>
         var erros = new List<string>();
         if (o.CacheMinutos < 0) erros.Add("Analise.CacheMinutos não pode ser negativo (0 desliga o cache).");
         if (o.TentativasExtras < 0) erros.Add("Analise.TentativasExtras não pode ser negativo.");
-        if (o.MaxParagrafos <= 0) erros.Add("Analise.MaxParagrafos precisa ser maior que zero.");
+        if (o.MaxTopicos <= 0) erros.Add("Analise.MaxTopicos precisa ser maior que zero.");
         if (o.MaxInsights < 0) erros.Add("Analise.MaxInsights não pode ser negativo.");
         if (o.MaxSugestoesDeMetas < 0) erros.Add("Analise.MaxSugestoesDeMetas não pode ser negativo.");
         if (o.MaxDestaquesParaResumo < 0) erros.Add("Analise.MaxDestaquesParaResumo não pode ser negativo.");

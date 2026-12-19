@@ -162,7 +162,7 @@ public class ChamadasIguaisTests
         var b = Configuracoes.CriarAnalista(provedor, compartilhadas, cache: cache).AnalisarAsync("despesas", Ctx, CancellationToken.None);
 
         await EsperarAte(() => provedor.Chamadas >= 1);
-        provedor.Resposta.SetResult("""{ "paragrafos": ["Uma vez só."] }""");
+        provedor.Resposta.SetResult("""{ "topicos": ["Uma vez só."] }""");
         var resultados = await Task.WhenAll(a, b);
 
         Assert.Equal(1, provedor.Chamadas);
@@ -182,10 +182,10 @@ public class ChamadasIguaisTests
             Configuracoes.CriarAnalista(falha, compartilhadas, cache: cache).AnalisarAsync("despesas", Ctx, CancellationToken.None));
 
         var ok = new ProvedorSegurado();
-        ok.Resposta.SetResult("""{ "paragrafos": ["Voltou."] }""");
+        ok.Resposta.SetResult("""{ "topicos": ["Voltou."] }""");
         var analise = await Configuracoes.CriarAnalista(ok, compartilhadas, cache: cache).AnalisarAsync("despesas", Ctx, CancellationToken.None);
 
-        Assert.Equal("Voltou.", analise.Paragrafos[0]);
+        Assert.Equal("Voltou.", analise.Topicos[0]);
         Assert.Equal(1, ok.Chamadas);
     }
 
@@ -204,8 +204,8 @@ public class ChamadasIguaisTests
         cancelar.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => desistente);
 
-        provedor.Resposta.SetResult("""{ "paragrafos": ["Chegou."] }""");
-        Assert.Equal("Chegou.", (await paciente).Paragrafos[0]);
+        provedor.Resposta.SetResult("""{ "topicos": ["Chegou."] }""");
+        Assert.Equal("Chegou.", (await paciente).Topicos[0]);
         Assert.Equal(1, provedor.Chamadas);
     }
 

@@ -36,7 +36,7 @@
 .barra-alocacao span {
   flex-basis: 0;
   border-radius: 999px;
-  transition: opacity 0.2s;
+  transition: opacity var(--movimento) var(--curva);
 }
 
 .barra-alocacao .apagada {
@@ -64,7 +64,7 @@
   background: var(--cor-superficie);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color var(--movimento-rapido) var(--curva-cor), background var(--movimento-rapido) var(--curva-cor);
 }
 
 .classe:hover {

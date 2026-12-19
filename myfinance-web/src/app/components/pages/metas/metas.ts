@@ -14,6 +14,7 @@ import { Meta } from '../../../dados/modelos';
 import { daquiAMeses } from '../../../dados/exemplo';
 import { AnalistaService } from '../../../ia/analista.service';
 import { BlocoAnalise } from '../../../ia/bloco-analise/bloco-analise';
+import { TextoIa } from '../../../ia/texto-ia/texto-ia';
 import { ContextoFinanceiro, mediasMensais, mesesAte, metasNoContexto } from '../../../ia/contexto';
 import { MetaSugerida } from '../../../ia/ia.model';
 import { Transacao } from '../../transacoes/transacao.model';
@@ -24,7 +25,7 @@ const NOMES_MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'se
 
 @Component({
   selector: 'app-metas',
-  imports: [BlocoAnalise],
+  imports: [BlocoAnalise, TextoIa],
   styleUrl: './metas.css',
   templateUrl: './metas.html',
 })

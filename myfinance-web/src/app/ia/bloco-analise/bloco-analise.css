@@ -86,6 +86,7 @@ h2 {
   background: var(--cor-broto);
   color: var(--cor-verde-forte);
   font-size: 0.9375rem;
+  animation: surgir var(--movimento) var(--curva);
 }
 
 .botao.pequeno {
@@ -102,7 +103,7 @@ h2 {
   max-width: 68ch;
   font-size: 1.0625rem;
   line-height: 1.65;
-  transition: opacity 0.2s;
+  transition: opacity var(--movimento) var(--curva);
 }
 
 .destaque .corpo {
@@ -113,6 +114,32 @@ h2 {
 .corpo strong {
   font-weight: 600;
   color: var(--cor-verde-forte);
+}
+
+/* Tópicos da análise: um ponto por linha, rótulo em negrito */
+.topicos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.topicos li {
+  position: relative;
+  padding-left: 1.125rem;
+}
+
+.topicos li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.7em;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: var(--cor-menta);
 }
 
 .corpo.atualizando {
@@ -178,9 +205,11 @@ h2 {
   border-radius: 16px;
   font-size: 0.9375rem;
   line-height: 1.5;
+  animation: surgir var(--movimento) var(--curva);
 }
 
 .mensagens .voce {
+  transform-origin: bottom right;
   align-self: flex-end;
   border-bottom-right-radius: 4px;
   background: var(--cor-verde);
@@ -239,7 +268,7 @@ h2 {
   color: var(--cor-verde-forte);
   font-size: 0.875rem;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color var(--movimento-rapido) var(--curva-cor), background var(--movimento-rapido) var(--curva-cor), transform var(--movimento-rapido) var(--curva);
 }
 
 .prontas button:hover:not(:disabled) {
@@ -269,7 +298,7 @@ h2 {
   background: var(--cor-verde);
   color: #fff;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background var(--movimento-rapido) var(--curva-cor), transform var(--movimento-rapido) var(--curva);
 }
 
 .enviar:hover:not(:disabled) {
@@ -301,4 +330,25 @@ h2 {
   .destaque .corpo {
     font-size: 1rem;
   }
+}
+
+/* ---------- Movimento ----------
+   Os tópicos entram um após o outro quando a análise chega. */
+.topicos li {
+  animation: surgir var(--movimento) var(--curva) both;
+}
+.topicos li:nth-child(2) { animation-delay: 50ms; }
+.topicos li:nth-child(3) { animation-delay: 100ms; }
+.topicos li:nth-child(4) { animation-delay: 150ms; }
+.topicos li:nth-child(5) { animation-delay: 200ms; }
+
+.erro,
+.esqueleto {
+  animation: aparecer var(--movimento) var(--curva);
+}
+
+.enviar:active:not(:disabled),
+.prontas button:active:not(:disabled),
+.acao:active:not(:disabled) {
+  transform: scale(0.96);
 }

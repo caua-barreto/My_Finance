@@ -26,6 +26,15 @@
   /* tipografia */
   --fonte: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
+  /* movimento: durações e curva usadas em todo o app */
+  --movimento-rapido: 220ms;    /* hover, foco, cor */
+  --movimento: 380ms;           /* entradas e trocas de conteúdo */
+  --movimento-lento: 700ms;     /* barras que crescem */
+  /* ease-out cúbico: começa sem tranco e desacelera de forma contínua */
+  --curva: cubic-bezier(0.33, 1, 0.68, 1);
+  /* ease-in-out: para cores que vão e voltam (hover), sem "estalo" na saída */
+  --curva-cor: cubic-bezier(0.4, 0, 0.2, 1);
+
   /* largura máxima do conteúdo */
   --largura: 72rem;
 
@@ -154,7 +163,8 @@ textarea {
   border-radius: var(--raio-pequeno);
   background: var(--cor-superficie);
   color: var(--cor-tinta);
-  transition: border-color 0.15s;
+  transition: border-color var(--movimento-rapido) var(--curva),
+    box-shadow var(--movimento-rapido) var(--curva);
 }
 
 .campo-texto:hover {
@@ -195,7 +205,15 @@ select.campo-texto {
   color: #fff;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background-color var(--movimento-rapido) var(--curva-cor),
+    border-color var(--movimento-rapido) var(--curva-cor),
+    color var(--movimento-rapido) var(--curva-cor),
+    opacity var(--movimento-rapido) var(--curva-cor),
+    transform var(--movimento-rapido) var(--curva);
+}
+
+.botao:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .botao:hover {
@@ -239,7 +257,9 @@ select.campo-texto {
   font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: background var(--movimento) var(--curva),
+    color var(--movimento-rapido) var(--curva),
+    box-shadow var(--movimento) var(--curva);
 }
 
 .alternador button:hover {
@@ -266,7 +286,54 @@ select.campo-texto {
   height: 100%;
   border-radius: inherit;
   background: var(--cor-verde);
-  transition: width 0.4s ease;
+  transition: width var(--movimento-lento) var(--curva);
+}
+
+/* ---------- Movimento compartilhado ----------
+   Botões, links e campos: o foco do teclado aparece com suavidade. */
+a,
+button,
+summary {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: var(--movimento-rapido);
+  transition-timing-function: var(--curva-cor);
+}
+
+/* Entrada usada por blocos que aparecem depois de uma ação
+   (tópicos da análise, mensagens do chat, avisos). */
+@keyframes surgir {
+  from { opacity: 0; transform: translate3d(0, 4px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes aparecer {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Troca de aba: a página nova entra por cima da antiga (View Transitions). */
+/* Crossfade contínuo: a antiga some enquanto a nova já entra, sem tela vazia
+   no meio. Só opacity e transform, que a GPU anima sem recalcular layout. */
+::view-transition-old(root) {
+  animation: var(--movimento-rapido) var(--curva-cor) both sumir-pagina;
+}
+
+::view-transition-new(root) {
+  animation: var(--movimento) var(--curva) both entrar-pagina;
+}
+
+/* barra do topo e menu do celular ficam parados durante a troca */
+::view-transition-group(barra),
+::view-transition-group(menu-abas) {
+  animation: none;
+}
+
+@keyframes sumir-pagina {
+  to { opacity: 0; }
+}
+
+@keyframes entrar-pagina {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
 }
 
 /* ---------- Telas pequenas ---------- */
@@ -282,5 +349,12 @@ select.campo-texto {
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

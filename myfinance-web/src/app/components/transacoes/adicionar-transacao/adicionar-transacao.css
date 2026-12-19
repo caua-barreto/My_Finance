@@ -11,10 +11,11 @@
 .dialogo::backdrop {
   background: rgb(20 40 29 / 0.35);
   backdrop-filter: blur(2px);
+  animation: aparecer var(--movimento) var(--curva);
 }
 
 .dialogo[open] {
-  animation: entrar 0.18s ease-out;
+  animation: entrar var(--movimento) var(--curva);
 }
 
 @keyframes entrar {

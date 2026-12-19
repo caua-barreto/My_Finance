@@ -109,7 +109,7 @@ public class AnalistaIA(
         var cronometro = Stopwatch.StartNew();
         var texto = await provedor.CompletarAsync(mensagens, json: false, ct);
         log.LogInformation("Resposta de conversa em {Secao} gerada em {Ms} ms", secao, cronometro.ElapsedMilliseconds);
-        return texto.Trim();
+        return ValidadorDeAnalise.LimparTexto(texto);
     }
 
     /// <summary>

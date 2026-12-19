@@ -32,8 +32,8 @@ public class ProvedorPorSecao(Func<string, string?> responder) : IProvedorIA
 
     /// <summary>Resposta padrão: cada área devolve um destaque com o próprio nome.</summary>
     public static string? Padrao(string secao) => secao == "resumo"
-        ? """{ "paragrafos": ["Resumo final."], "insights": [{ "tom": "dica", "titulo": "T", "texto": "X" }] }"""
-        : $$"""{ "paragrafos": ["Texto de {{secao}}."], "paraOResumo": ["Destaque de {{secao}}"] }""";
+        ? """{ "topicos": ["Resumo final."], "insights": [{ "tom": "dica", "titulo": "T", "texto": "X" }] }"""
+        : $$"""{ "topicos": ["Texto de {{secao}}."], "paraOResumo": ["Destaque de {{secao}}"] }""";
 }
 
 public class DivisorDeContextoTests
@@ -93,7 +93,7 @@ public class ResumoFanInTests
         var analise = await Criar(provedor, new MemoryCache(new MemoryCacheOptions()))
             .AnalisarAsync("resumo", Resumo, CancellationToken.None);
 
-        Assert.Equal("Resumo final.", analise.Paragrafos[0]);
+        Assert.Equal("Resumo final.", analise.Topicos[0]);
         Assert.Equal(5, provedor.Chamadas.Count);
         foreach (var area in new[] { "receitas", "despesas", "metas", "investimentos", "resumo" })
             Assert.Equal(1, provedor.Quantas(area));
@@ -132,7 +132,7 @@ public class ResumoFanInTests
 
         var parcial = await analista.AnalisarAsync("resumo", Resumo, CancellationToken.None);
 
-        Assert.Equal("Resumo final.", parcial.Paragrafos[0]);
+        Assert.Equal("Resumo final.", parcial.Topicos[0]);
         var mensagem = provedor.Chamadas.Single(c => c.Secao == "resumo").Mensagens[^1].Conteudo;
         Assert.Contains("Investimentos: análise indisponível agora.", mensagem);
 
