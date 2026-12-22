@@ -3,11 +3,14 @@ using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
-using MyFinance.API.Cotacoes;
-using MyFinance.API.Data;
-using MyFinance.API.Features;
+using MyFinance.Application.Portfolio;
+using MyFinance.Application.Portfolio.Dtos;
+using MyFinance.Application.Quotes;
+using MyFinance.Domain.Investments;
+using MyFinance.Infrastructure.Data;
+using MyFinance.Infrastructure.Quotes;
 
-namespace MyFinance.API.Tests;
+namespace MyFinance.Tests;
 
 // ---------------------------------------------------------------------
 // Respostas reais (encurtadas) gravadas da brapi e do Yahoo em 20/12/2026.
@@ -92,7 +95,7 @@ public class TickersTests
     [InlineData("USD", "USDBRL=X")]
     [InlineData("AAPL", "AAPL")]
     public void Monta_o_simbolo_do_Yahoo(string ticker, string esperado) =>
-        Assert.Equal(esperado, Tickers.SimboloYahoo(ticker));
+        Assert.Equal(esperado, YahooFonte.SimboloYahoo(ticker));
 }
 
 public class LeituraDasFontesTests

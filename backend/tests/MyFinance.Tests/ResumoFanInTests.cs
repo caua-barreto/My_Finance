@@ -1,10 +1,12 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using Microsoft.Extensions.Caching.Memory;
-using MyFinance.API.Ia;
-using MyFinance.API.Ia.Provedores;
+using MyFinance.Application.Ai;
+using MyFinance.Application.Ai.Analysis;
+using MyFinance.Application.Ai.Dtos;
+using MyFinance.Application.Ai.Options;
 
-namespace MyFinance.API.Tests;
+namespace MyFinance.Tests;
 
 /// <summary>Provedor falso que responde conforme a seção do prompt de sistema e registra cada chamada.</summary>
 public class ProvedorPorSecao(Func<string, string?> responder) : IProvedorIA

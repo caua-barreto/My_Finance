@@ -3,15 +3,22 @@ using System.Text.Json.Nodes;
 using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using MyFinance.API.Data;
-using MyFinance.API.Features;
-using MyFinance.API.Ia;
-using MyFinance.API.Ia.Provedores;
-using MyFinance.API.Importacao;
-using MyFinance.API.Propostas;
-using Prompts = MyFinance.API.Ia.Especialistas.Especialistas;
+using MyFinance.Application.Ai;
+using MyFinance.Application.Ai.Chat;
+using MyFinance.Application.Ai.Dtos;
+using MyFinance.Application.Ai.Options;
+using MyFinance.Application.Ai.Prompts;
+using MyFinance.Application.Common;
+using MyFinance.Application.Proposals;
+using MyFinance.Application.Proposals.Dtos;
+using MyFinance.Application.StatementImport;
+using MyFinance.Application.StatementImport.Dtos;
+using MyFinance.Application.StatementImport.Readers;
+using MyFinance.Domain.Transactions;
+using MyFinance.Infrastructure.Data;
+using MyFinance.Infrastructure.StatementImport;
 
-namespace MyFinance.API.Tests;
+namespace MyFinance.Tests;
 
 // ---------- apoio ----------
 
@@ -80,6 +87,8 @@ public static class Arquivos
     public static ServicoDeImportacao Servico(AppDbContext db, IProvedorIA? ia = null, IOcr? ocr = null) => new(
         db,
         new ExtratorPorIA(ia ?? new ProvedorRoteirizado("{}") { }, new MonitorFixo<SystemPromptOpcoes>(Configuracoes.Ler<SystemPromptOpcoes>(SystemPromptOpcoes.Secao))),
+        new LeitorDeExcel(),
+        new LeitorDePdf(ocr ?? new OcrFalso()),
         ocr ?? new OcrFalso(),
         new RelogioFixo(),
         NullLogger<ServicoDeImportacao>.Instance);
@@ -179,7 +188,7 @@ public class LeitoresTests
         var memoria = new MemoryStream();
         livro.SaveAs(memoria);
 
-        var linhas = LeitorDeTabela.LinhasDoExcel(memoria.ToArray());
+        var linhas = new LeitorDeExcel().LinhasDoExcel(memoria.ToArray());
         var (linha, mapa) = LeitorDeTabela.Mapear(linhas)!.Value;
         var (lancamentos, _) = LeitorDeTabela.Extrair(linhas, linha, mapa);
 
@@ -198,7 +207,7 @@ public class LeitoresTests
         var memoria = new MemoryStream();
         livro.SaveAs(memoria);
 
-        var linhas = LeitorDeTabela.LinhasDoExcel(memoria.ToArray());
+        var linhas = new LeitorDeExcel().LinhasDoExcel(memoria.ToArray());
         var (linha, mapa) = LeitorDeTabela.Mapear(linhas)!.Value;
         var (lancamentos, _) = LeitorDeTabela.Extrair(linhas, linha, mapa);
 
@@ -439,7 +448,7 @@ public class AgenteDoChatTests
     private static AgenteDoChat Criar(AppDbContext db, IProvedorIA provedor)
     {
         var prompts = new MonitorFixo<SystemPromptOpcoes>(Configuracoes.Ler<SystemPromptOpcoes>(SystemPromptOpcoes.Secao));
-        return new AgenteDoChat(db, provedor, new Prompts(prompts), prompts,
+        return new AgenteDoChat(new ExecutorDeFerramentas(db), provedor, new Especialistas(prompts), prompts,
             new MonitorFixo<ConversaOpcoes>(Configuracoes.Ler<ConversaOpcoes>(ConversaOpcoes.Secao)),
             new RelogioFixo(), NullLogger<AgenteDoChat>.Instance);
     }

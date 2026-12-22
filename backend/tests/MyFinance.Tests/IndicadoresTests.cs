@@ -4,11 +4,12 @@ using System.Net;
 using System.Text;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
-using MyFinance.API.Features;
-using MyFinance.API.Ia;
-using MyFinance.API.Ia.Fatos;
+using MyFinance.Application.Ai.Dtos;
+using MyFinance.Application.Ai.Facts;
+using MyFinance.Application.Indicators.Dtos;
+using MyFinance.Infrastructure.Indicators;
 
-namespace MyFinance.API.Tests;
+namespace MyFinance.Tests;
 
 /// <summary>Responde por trecho da URL e conta as chamadas. Rota fora do mapa = 500.</summary>
 public class HttpFalso(Dictionary<string, string> respostas) : HttpMessageHandler
@@ -43,12 +44,12 @@ public class IndicadoresTests
         ["sgs.189/"] = IgpmDozeMeses,
     });
 
-    private static Indicators Criar(HttpFalso http, IMemoryCache? cache = null) =>
-        new(new HttpClient(http), cache ?? new MemoryCache(new MemoryCacheOptions()), NullLogger<Indicators>.Instance);
+    private static PublicIndicatorsClient Criar(HttpFalso http, IMemoryCache? cache = null) =>
+        new(new HttpClient(http), cache ?? new MemoryCache(new MemoryCacheOptions()), NullLogger<PublicIndicatorsClient>.Instance);
 
     [Fact]
     public void Doze_meses_de_1_por_cento_compoem_12_68() =>
-        Assert.Equal(12.68m, Indicators.Compor(Enumerable.Repeat(1m, 12)));
+        Assert.Equal(12.68m, PublicIndicatorsClient.Compor(Enumerable.Repeat(1m, 12)));
 
     [Fact]
     public async Task Le_o_ipca_de_12_meses_e_compoe_o_igpm()

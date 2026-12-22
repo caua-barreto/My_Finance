@@ -1,10 +1,10 @@
-using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Logging.Abstractions;
-using MyFinance.API.Ia;
-using MyFinance.API.Ia.Fatos;
-using MyFinance.API.Ia.Provedores;
+using MyFinance.Application.Ai;
+using MyFinance.Application.Ai.Analysis;
+using MyFinance.Application.Ai.Dtos;
+using MyFinance.Application.Ai.Facts;
+using MyFinance.Application.Ai.Options;
 
-namespace MyFinance.API.Tests;
+namespace MyFinance.Tests;
 
 public class CalculadoraDeFatosTests
 {

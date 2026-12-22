@@ -1,12 +1,15 @@
 using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
-using MyFinance.API.Ia;
-using MyFinance.API.Ia.Provedores;
-using Prompts = MyFinance.API.Ia.Especialistas.Especialistas;
+using MyFinance.Application.Ai;
+using MyFinance.Application.Ai.Analysis;
+using MyFinance.Application.Ai.Dtos;
+using MyFinance.Application.Ai.Options;
+using MyFinance.Application.Ai.Prompts;
+using MyFinance.Infrastructure.Ai;
 
-namespace MyFinance.API.Tests;
+namespace MyFinance.Tests;
 
 /// <summary>IOptionsMonitor com valor trocável, para os testes.</summary>
 public class MonitorFixo<T>(T valor) : IOptionsMonitor<T>
@@ -51,7 +54,7 @@ public static class Configuracoes
         var opcoesDeAnalise = Ler<AnaliseOpcoes>(AnaliseOpcoes.Secao);
         analise?.Invoke(opcoesDeAnalise);
         return new(provedor,
-            new Prompts(prompt ?? new MonitorFixo<SystemPromptOpcoes>(Ler<SystemPromptOpcoes>(SystemPromptOpcoes.Secao))),
+            new Especialistas(prompt ?? new MonitorFixo<SystemPromptOpcoes>(Ler<SystemPromptOpcoes>(SystemPromptOpcoes.Secao))),
             cache ?? new MemoryCache(new MemoryCacheOptions()),
             emAndamento ?? new ChamadasEmAndamento(),
             new MonitorFixo<AnaliseOpcoes>(opcoesDeAnalise),
@@ -83,7 +86,7 @@ public class ArquivosDeConfiguracaoTests
         var resultado = new ValidarSystemPrompt().Validate(null, p);
 
         Assert.True(resultado.Succeeded, resultado.FailureMessage);
-        Assert.Equal(Prompts.Secoes.OrderBy(s => s), p.Secoes.Keys.OrderBy(s => s));
+        Assert.Equal(Especialistas.Secoes.OrderBy(s => s), p.Secoes.Keys.OrderBy(s => s));
     }
 
     [Fact]
