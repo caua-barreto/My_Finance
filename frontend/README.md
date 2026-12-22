@@ -1,59 +1,51 @@
-# MyfinanceWeb
+# Frontend do MyFinance
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.2.
+Site em Angular 22 (componentes standalone e signals). A visão geral do projeto, a configuração da IA e as rotas da API estão no [README da raiz](../README.md).
 
-## Development server
-
-To start a local development server, run:
+## Comandos
 
 ```bash
-ng serve
+npm install
+npm start                     # http://localhost:4200, com a API rodando na porta 5036
+npx ng test --watch=false     # testes (Vitest)
+npx ng build                  # versão de produção em dist/
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Para abrir sem a API, mude as chaves de [`src/app/core/sample-mode.ts`](src/app/core/sample-mode.ts) para `true`.
 
-## Code scaffolding
+## Pastas
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
+```
+src/app/
+├── core/       # api.config (endereço da API), persisted-signal (localStorage), sample-mode
+├── layout/     # top-bar, footer
+├── shared/     # funções de data, moeda e texto
+└── features/   # uma pasta por assunto
+    ├── overview/  transactions/  goals/  investments/
+    └── indicators/  proposals/  statement-import/  ai/
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Dentro de uma feature, só existem as pastas de que ela precisa:
 
-```bash
-ng generate --help
+| Pasta | O que tem |
+| --- | --- |
+| `pages/` | Telas com rota própria, quando a feature tem mais de uma |
+| `components/` | Partes da tela |
+| `data/` | Serviços, conversores e dados de exemplo |
+| `models/` | Tipos usados pelas telas, em inglês |
+
+## Como um dado chega na tela
+
+```
+API ou localStorage ─► *.dto.ts ─► *.mapper.ts ─► *.model.ts ─► componente
+  { secao: ... }       campos em    converte       campos em
+                       português                   inglês
 ```
 
-## Building
+- **`*.dto.ts`**: o formato exato da API e do navegador. Mudar um campo aqui quebra o backend ou os dados já salvos.
+- **`*.mapper.ts`**: o único lugar que conhece os dois lados.
+- **`*.sample.ts`**: dados fictícios do modo de exemplo.
 
-To build the project run:
+[`src/app/contract.spec.ts`](src/app/contract.spec.ts) confere os pedidos enviados à API e a leitura de dados salvos no formato antigo. Se ele falhar, o contrato mudou.
 
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Um cuidado: a ordem dos campos do contexto da IA importa. A análise salva guarda esse contexto como texto, e outra ordem faz aparecer "Os dados mudaram" em todas as abas.

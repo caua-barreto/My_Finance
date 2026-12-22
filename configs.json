@@ -1,7 +1,7 @@
 {
   "_comentarios": [
     "Configuração da IA do MyFinance. A API relê este arquivo sozinha quando ele muda (exceto ChamadasSimultaneas, que pede reiniciar).",
-    "A chave de API NÃO fica aqui: use  dotnet user-secrets set \"DeepSeek:ApiKey\" \"<sua chave>\"  dentro de MyFinance.API.",
+    "A chave de API NÃO fica aqui: use  dotnet user-secrets set \"DeepSeek:ApiKey\" \"<sua chave>\"  dentro de backend/src/MyFinance.Api.",
     "DeepSeek.Modelo: 'deepseek-flash' (rápido e barato) ou 'deepseek-v4-pro'. Confira os nomes em api-docs.deepseek.com.",
     "DeepSeek.Temperatura (0 a 2): quanto menor, mais direta e previsível a IA. Só vale com Pensar = false.",
     "DeepSeek.MaxTokens: tamanho máximo de cada resposta. Valores menores deixam as análises mais curtas e baratas.",
@@ -13,7 +13,7 @@
     "Analise.ResumoUsaEspecialistas: true = o Resumo lê as análises de Receitas, Despesas, Metas e Investimentos (até 5 chamadas no primeiro Resumo do dia; 1 se as abas já estão em cache). false = 1 chamada só.",
     "Analise.MaxDestaquesParaResumo: quantas frases cada área entrega ao Resumo.",
     "Cotacoes: preços de ações, FIIs, ETFs (brapi, com Yahoo Finance de reserva) e de ativos dos EUA e moedas (Yahoo).",
-    "O token da brapi NÃO fica aqui: use  dotnet user-secrets set \"Cotacoes:BrapiToken\" \"<seu token>\"  dentro de MyFinance.API. Sem token, tudo vem do Yahoo.",
+    "O token da brapi NÃO fica aqui: use  dotnet user-secrets set \"Cotacoes:BrapiToken\" \"<seu token>\"  dentro de backend/src/MyFinance.Api. Sem token, tudo vem do Yahoo.",
     "Cotacoes.CacheMinutos: quanto tempo um preço é reaproveitado. O plano grátis da brapi tem 1.000 pedidos por mês e atualiza a cada 30 min.",
     "Cotacoes.ReservaMinimaBrapi: quando a cota restante chega aqui, os pedidos passam para o Yahoo até a cota renovar.",
     "Cotacoes.DiasParaGuardarUltimoPreco: se todas as fontes falharem, o último preço é usado (marcado como desatualizado) por até estes dias."

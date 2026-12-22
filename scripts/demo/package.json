@@ -4,7 +4,7 @@
   "description": "Gera os prints do README e o vídeo de demonstração com dados fictícios.",
   "type": "module",
   "scripts": {
-    "prints": "node prints.mjs",
+    "screenshots": "node screenshots.mjs",
     "video": "node gravar-video.mjs"
   },
   "devDependencies": {

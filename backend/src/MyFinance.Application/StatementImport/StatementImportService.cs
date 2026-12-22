@@ -46,7 +46,7 @@ public class StatementImportService(
         var extension = Path.GetExtension(fileName).ToLowerInvariant();
 
         var existing = await db.Transactions.AsNoTracking()
-            .Select(t => new { t.Description, t.Category, t.Date, t.Amount, Impressao = t.Fingerprint })
+            .Select(t => new { t.Description, t.Category, t.Date, t.Amount, t.Fingerprint })
             .ToListAsync(ct);
         var categories = existing.Select(e => e.Category).Where(c => !string.IsNullOrWhiteSpace(c))
             .GroupBy(c => c!).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList();
@@ -65,7 +65,7 @@ public class StatementImportService(
 
         // ---------- lançamentos → propostas ----------
         var categorizer = new EntryCategorizer(existing.Select(e => (e.Description, e.Category)));
-        var fingerprints = existing.Where(e => e.Impressao is not null).Select(e => e.Impressao!).ToHashSet();
+        var fingerprints = existing.Where(e => e.Fingerprint is not null).Select(e => e.Fingerprint!).ToHashSet();
         var byAmount = existing.ToLookup(e => Math.Abs(e.Amount));
         var warnings = new List<string>(reading.Warnings);
         var proposals = new List<Proposal>();

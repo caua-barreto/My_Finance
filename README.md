@@ -99,13 +99,13 @@ No celular, as abas viram uma barra fixa embaixo, como num aplicativo.
 ```
 Angular ── POST /api/ia/analise { secao, contexto } ──► ASP.NET
                                                           │
-                     1. CalculadoraDeFatos: o C# faz todas as contas
+                     1. FactSheetBuilder: o C# faz todas as contas
                                                           │
-                     2. Especialista da aba: monta o prompt (system_prompt.json)
+                     2. SpecialistPrompts: monta o prompt da aba (system_prompt.json)
                                                           │
                      3. DeepSeek escreve a análise em JSON ◄┘
                                                           │
-                     4. Validador: confere o formato, aplica limites, limpa o texto
+                     4. AnalysisValidator: confere o formato, aplica limites, limpa o texto
                                                           │
 Angular ◄────────────── análise em tópicos ── 5. cache de 1 hora
 ```
@@ -173,7 +173,7 @@ Cada lançamento recebe uma **impressão** (data + valor + descrição normaliza
 | Documentação da API | OpenAPI + Scalar |
 | Cotações | brapi (B3) com Yahoo Finance como reserva; Yahoo para EUA e moedas |
 | Importação | ClosedXML (Excel), PdfPig (PDF), Tesseract + Poppler (OCR local) |
-| Testes | xUnit no backend (98 testes) e Vitest no frontend (45 testes) |
+| Testes | xUnit no backend (116 testes) e Vitest no frontend (63 testes) |
 
 ## Como rodar
 
@@ -234,13 +234,13 @@ O frontend precisa estar na porta 4200, porque a API só aceita pedidos dessa or
 
 ### Sem backend e sem chave
 
-Para ver o app só com dados de exemplo e IA simulada, mude para `true` as quatro chaves no topo de [`frontend/src/app/dados/exemplo.ts`](frontend/src/app/dados/exemplo.ts):
+Para ver o app só com dados de exemplo e IA simulada, mude para `true` as quatro chaves de [`frontend/src/app/core/sample-mode.ts`](frontend/src/app/core/sample-mode.ts):
 
 ```ts
-export const TRANSACOES_DE_EXEMPLO = true; // lançamentos fictícios em vez do banco
-export const INDICADORES_FIXOS = true;     // dólar, Selic etc. fixos em vez das APIs públicas
-export const CARTEIRA_DE_EXEMPLO = true;   // carteira fictícia em vez do banco + cotações
-export const USAR_IA_SIMULADA = true;      // textos gerados no navegador em vez do DeepSeek
+export const USE_SAMPLE_TRANSACTIONS = true; // lançamentos fictícios em vez do banco
+export const USE_SAMPLE_INDICATORS = true;   // dólar, Selic etc. fixos em vez das APIs públicas
+export const USE_SAMPLE_PORTFOLIO = true;    // carteira fictícia em vez do banco + cotações
+export const USE_SIMULATED_AI = true;        // textos gerados no navegador em vez do DeepSeek
 ```
 
 ### Testes
@@ -287,7 +287,7 @@ Com a API rodando em desenvolvimento, a documentação interativa fica em **http
 | PUT / DELETE | `/api/investments/{id}` | Corrige (só os campos enviados) ou exclui um investimento |
 | GET | `/api/income` | Mostra a renda cadastrada |
 | POST | `/api/income` | Cadastra uma renda |
-| GET | `/api/indicadores` | Dólar (AwesomeAPI), Selic (Banco Central), IPCA e IGP-M (Ipeadata) |
+| GET | `/api/indicadores` | Dólar (AwesomeAPI), Selic, IPCA e IGP-M (Banco Central) |
 | GET | `/api/cotacoes?tickers=PETR4,AAPL` | Preço atual de até 20 tickers (brapi, Yahoo como reserva) |
 | GET | `/api/carteira` | Investimentos do banco já com o preço atual, a classe e o rendimento |
 | POST | `/api/ia/analise` | Gera a análise de uma aba |
@@ -323,33 +323,67 @@ O que fica no `localStorage` sobrevive a fechar o site, mas se perde ao limpar o
 
 ```
 MyFinance/
-├── configs.json               # configuração da IA
-├── system_prompt.json         # prompts da IA
-├── docs/img/                  # prints usados neste README
-├── MyFinance.API/             # backend
-│   ├── Data/                  # conexão com o banco (AppDbContext)
-│   ├── Dtos/                  # dados que a API recebe
-│   ├── Endpoints/             # rotas e documentação do Scalar
-│   ├── Features/              # modelos e indicadores econômicos
-│   ├── Importacao/            # leitores de OFX, CSV, Excel, PDF e OCR
-│   ├── Propostas/             # propostas de mudança, impressão e aplicação
-│   ├── Ia/                    # agentes de IA
-│   │   ├── Fatos/             # cálculos feitos em C#
-│   │   ├── Especialistas/     # um prompt por aba
-│   │   ├── Provedores/        # DeepSeek (trocar de provedor fica isolado aqui)
-│   │   ├── AnalistaIA.cs      # orquestra cache, fan-in e novas tentativas
-│   │   ├── AgenteDoChat.cs    # chat com ferramentas que propõem mudanças
-│   │   └── ValidadorDeAnalise.cs
-│   └── Migrations/            # histórico do banco
-├── MyFinance.API.Tests/       # testes do backend
-└── myfinance-web/             # frontend
-    └── src/
-        ├── styles.css         # tokens de cor, forma e movimento
-        └── app/
-            ├── components/    # páginas, barra do topo, transações
-            ├── dados/         # serviços de dados e dados de exemplo
-            └── ia/            # bloco de análise, chat, cartões de proposta e serviço
+├── configs.json                    # configuração da IA e das cotações
+├── system_prompt.json              # prompts da IA
+├── docs/                           # prints deste README e arquivo de demonstração
+├── scripts/demo/                   # gera os prints com dados fictícios
+├── backend/
+│   ├── MyFinance.sln
+│   ├── src/
+│   │   ├── MyFinance.Domain/          # o que o sistema é: transações, investimentos, rendas
+│   │   ├── MyFinance.Application/     # o que o sistema faz: casos de uso, DTOs e interfaces
+│   │   ├── MyFinance.Infrastructure/  # como ele fala com o mundo: banco, DeepSeek, brapi, OCR
+│   │   └── MyFinance.Api/             # por onde se entra: rotas HTTP e Program.cs
+│   └── tests/MyFinance.Tests/
+└── frontend/src/
+    ├── styles.css                  # tokens de cor, forma e movimento
+    └── app/
+        ├── core/                   # endereço da API, dados salvos no navegador, modo de exemplo
+        ├── layout/                 # barra do topo e rodapé
+        ├── shared/                 # funções de data, moeda e texto
+        └── features/               # uma pasta por assunto
 ```
+
+### As camadas do backend
+
+Cada camada é um projeto separado, e uma só enxerga as que estão nas setas. Se a Application tentar usar uma classe da Infrastructure, por exemplo, o projeto não compila.
+
+```
+        Api ──────────► Application ──────────► Domain
+         │                   ▲
+         └─► Infrastructure ─┘
+```
+
+| Camada | O que mora aqui | O que não pode ter |
+| --- | --- | --- |
+| **Domain** | Entidades e regras que não dependem de nada (`Transaction`, `Investment`, `TransactionFingerprint`) | Banco, HTTP, JSON |
+| **Application** | Uma pasta por assunto, com os serviços e uma pasta `Dtos/`. As interfaces dizem do que ela precisa (`IAppDbContext`, `IAiProvider`, `IQuoteSource`) | SQLite, chamadas HTTP, leitores de Excel e PDF |
+| **Infrastructure** | Quem cumpre essas interfaces: `Data/` (EF Core e migrations), `Ai/`, `Quotes/`, `Indicators/`, `StatementImport/` | Regras de negócio |
+| **Api** | `Endpoints/`, com um arquivo por assunto. Recebe o pedido, chama o serviço e devolve a resposta | Consultas ao banco e regras |
+
+### As features
+
+Backend e frontend usam os mesmos nomes:
+
+| Assunto | Backend (`Application/`) | Frontend (`features/`) |
+| --- | --- | --- |
+| Resumo | | `overview` |
+| Receitas e despesas | `Transactions`, `Incomes` | `transactions` |
+| Metas | | `goals` (salvas no navegador) |
+| Investimentos e cotações | `Investments`, `Portfolio`, `Quotes` | `investments` |
+| Indicadores econômicos | `Indicators` | `indicators` |
+| Propostas de mudança | `Proposals` | `proposals` |
+| Importação de extratos | `StatementImport` | `statement-import` |
+| Análises e chat | `Ai` | `ai` |
+
+### Código em inglês, contrato em português
+
+O código está em inglês e os comentários em português. Rotas, campos do JSON, `configs.json`, colunas do banco e dados salvos no navegador continuam com os nomes em português, para nada que já existe parar de funcionar. A tradução acontece em poucos lugares:
+
+- **Backend:** `[JsonPropertyName("secao")]` nos DTOs, `[ConfigurationKeyName("Modelo")]` nas opções e `HasColumnName("Origem")` no mapeamento do banco.
+- **Frontend:** os arquivos `*.dto.ts` têm os campos como a API manda, e os `*.mapper.ts` convertem para os modelos em inglês.
+
+Cada arquivo com lógica começa com um cabeçalho que diz o que ele faz, quem o usa e, quando ajuda, o fluxo e uma legenda dos termos.
 
 ## O que falta fazer
 
@@ -386,7 +420,7 @@ MyFinance/
 - [ ] Conferir se todo número escrito pela IA existe nos fatos calculados e tentar de novo se não existir
 - [ ] Encurtar os textos da IA simulada para o novo formato em tópicos
 - [ ] Cancelar a chamada da IA quando você sai da aba antes da resposta chegar
-- [ ] Testar outros provedores (por exemplo, Claude) atrás da mesma interface `IProvedorIA`
+- [ ] Testar outros provedores (por exemplo, Claude) atrás da mesma interface `IAiProvider`
 
 **Produto e infraestrutura**
 - [ ] Login e dados separados por usuário

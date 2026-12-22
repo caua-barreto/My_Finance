@@ -18,7 +18,7 @@ public record ChatMessage(
 
 public record AnalysisRequest(
     [property: JsonPropertyName("secao"), Description("resumo, receitas, despesas, metas ou investimentos.")] string Section,
-    [property: JsonPropertyName("contexto"), Description("Dados que a aba envia para a IA (montados em ia/contexto.ts no frontend).")] FinancialContext Context);
+    [property: JsonPropertyName("contexto"), Description("Dados que a aba envia para a IA (montados em features/ai/data/financial-context.ts no frontend).")] FinancialContext Context);
 
 public record ChatRequest(
     [property: JsonPropertyName("secao"), Description("resumo, receitas, despesas, metas ou investimentos.")] string Section,
