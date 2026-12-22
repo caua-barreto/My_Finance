@@ -18,7 +18,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-export const WEB = join(RAIZ, 'myfinance-web');
+export const WEB = join(RAIZ, 'frontend');
 export const PORTA_API = 5137;
 export const PORTA_SITE = 4310;
 export const SITE = `http://127.0.0.1:${PORTA_SITE}`;
@@ -90,7 +90,7 @@ export async function iniciarDemo({ publicos = {} } = {}) {
   try {
     // ---------- API com banco novo ----------
     log('subindo a API de demonstração na porta', PORTA_API);
-    const api = iniciar('dotnet', ['run', '--project', join(RAIZ, 'MyFinance.API'), '--no-launch-profile', '--urls', `http://127.0.0.1:${PORTA_API}`], {
+    const api = iniciar('dotnet', ['run', '--project', join(RAIZ, 'backend', 'src', 'MyFinance.Api'), '--no-launch-profile', '--urls', `http://127.0.0.1:${PORTA_API}`], {
       env: {
         ...process.env,
         ASPNETCORE_ENVIRONMENT: 'Development',

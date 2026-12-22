@@ -36,7 +36,7 @@ builder.Services.AddHttpClient<Indicators>();
 //   configs.json        → modelo, temperatura, limites (seções DeepSeek, Analise, Conversa)
 //   system_prompt.json  → texto dos prompts (seção SystemPrompt)
 // Os dois são relidos quando mudam. A chave vem de user-secrets ou de DeepSeek__ApiKey.
-var raiz = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, ".."));
+var raiz = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "..", ".."));
 builder.Configuration
     .AddJsonFile(Path.Combine(raiz, "configs.json"), optional: false, reloadOnChange: true)
     .AddJsonFile(Path.Combine(raiz, "system_prompt.json"), optional: false, reloadOnChange: true);

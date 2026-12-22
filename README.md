@@ -188,7 +188,7 @@ dotnet tool install --global dotnet-ef --version "10.0.*"
 Gere a chave em platform.deepseek.com e guarde no **user-secrets**, fora do repositório:
 
 ```bash
-cd MyFinance.API
+cd backend/src/MyFinance.Api
 dotnet user-secrets set "DeepSeek:ApiKey" "sua-chave"
 ```
 
@@ -199,7 +199,7 @@ Em servidor, use a variável de ambiente `DeepSeek__ApiKey`. Nunca coloque a cha
 Crie uma chave grátis em brapi.dev e guarde também no user-secrets:
 
 ```bash
-cd MyFinance.API
+cd backend/src/MyFinance.Api
 dotnet user-secrets set "Cotacoes:BrapiToken" "seu-token"
 ```
 
@@ -216,7 +216,7 @@ O `pdftoppm` (pacote `poppler-utils`), que transforma páginas de PDF em imagem,
 ### 3. Backend (http://localhost:5036)
 
 ```bash
-cd MyFinance.API
+cd backend/src/MyFinance.Api
 dotnet run
 ```
 
@@ -225,7 +225,7 @@ A API aplica as migrações sozinha ao iniciar (cria o `myfinance.db` na primeir
 ### 4. Frontend (http://localhost:4200), em outro terminal
 
 ```bash
-cd myfinance-web
+cd frontend
 npm install
 npm start
 ```
@@ -234,7 +234,7 @@ O frontend precisa estar na porta 4200, porque a API só aceita pedidos dessa or
 
 ### Sem backend e sem chave
 
-Para ver o app só com dados de exemplo e IA simulada, mude para `true` as quatro chaves no topo de [`myfinance-web/src/app/dados/exemplo.ts`](myfinance-web/src/app/dados/exemplo.ts):
+Para ver o app só com dados de exemplo e IA simulada, mude para `true` as quatro chaves no topo de [`frontend/src/app/dados/exemplo.ts`](frontend/src/app/dados/exemplo.ts):
 
 ```ts
 export const TRANSACOES_DE_EXEMPLO = true; // lançamentos fictícios em vez do banco
@@ -246,8 +246,8 @@ export const USAR_IA_SIMULADA = true;      // textos gerados no navegador em vez
 ### Testes
 
 ```bash
-cd MyFinance.API.Tests && dotnet test
-cd myfinance-web && npx ng test --watch=false
+cd backend && dotnet test
+cd frontend && npx ng test --watch=false
 ```
 
 ### Problemas comuns
@@ -311,7 +311,7 @@ Exemplo de corpo para `POST /api/transactions`:
 
 | Dado | Onde |
 | --- | --- |
-| Transações (manuais, do chat e importadas, com a coluna `Origem` dizendo de onde vieram) | Banco SQLite (`MyFinance.API/myfinance.db`) |
+| Transações (manuais, do chat e importadas, com a coluna `Origem` dizendo de onde vieram) | Banco SQLite (`backend/src/MyFinance.Api/myfinance.db`) |
 | Metas, "Sobre você", análises e conversas (com o estado de cada cartão de proposta) | `localStorage` do navegador |
 | Investimentos | Banco SQLite; o preço atual vem da brapi ou do Yahoo e fica 30 min em memória |
 

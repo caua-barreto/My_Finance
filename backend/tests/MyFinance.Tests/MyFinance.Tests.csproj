@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\MyFinance.API\MyFinance.API.csproj" />
+    <ProjectReference Include="..\..\src\MyFinance.Api\MyFinance.Api.csproj" />
   </ItemGroup>
 
 </Project>
