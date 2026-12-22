@@ -17,11 +17,13 @@ public record CreateTransactionRequest
     [property: Description("Categoria, ex.: 'Alimentação'. Agrupa os gastos no gráfico e na IA.")] string? Category
 );
 
-// Criando uma fonte de renda
-public record CreateIncomeRequest
+// Corrigindo um investimento: só os campos enviados mudam
+public record UpdateInvestmentRequest
 (
-    decimal MonthlyIncome,
-    string? GoalsDescription
+    [property: Description("Nova quantidade (opcional).")] int? Quantity,
+    [property: Description("Novo preço médio, em reais (opcional).")] decimal? AveragePrice,
+    [property: Description("Nova data da compra (opcional).")] DateTime? Date,
+    [property: Description("Novo ticker ou nome do título (opcional).")] string? Ticker
 );
 
 // criando um investimento de renda variável
@@ -47,4 +49,5 @@ public record CreateFixedIncomeRequest
 
 
 
-public record IndicatorsResponse(decimal Dolar, decimal Selic, decimal Ipca, decimal Igpm);
+/// <summary>Cada campo é null quando a fonte falhou e não há valor anterior. IPCA e IGP-M: acumulado em 12 meses (%).</summary>
+public record IndicatorsResponse(decimal? Dolar, decimal? Selic, decimal? Ipca, decimal? Igpm);

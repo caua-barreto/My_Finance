@@ -21,4 +21,10 @@ public class AppDbContext : DbContext
     public DbSet<Investment> Investments => Set<Investment>();
     public DbSet<Equity> Equities => Set<Equity>();
     public DbSet<FixedIncome> FixedIncomes => Set<FixedIncome>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        // índice para achar duplicados rápido na importação de extratos
+        modelBuilder.Entity<Transaction>().HasIndex(t => t.Impressao);
+    }
 }

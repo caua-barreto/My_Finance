@@ -193,6 +193,12 @@ export class PainelTransacoes {
     this.temporizadorAviso = setTimeout(() => this.aviso.set(''), 4000);
   }
 
+  protected aoImportar(quantidade: number): void {
+    this.aviso.set(`${quantidade} ${quantidade === 1 ? 'lançamento importado' : 'lançamentos importados'} do extrato.`);
+    clearTimeout(this.temporizadorAviso);
+    this.temporizadorAviso = setTimeout(() => this.aviso.set(''), 4000);
+  }
+
   /** Clique em uma categoria do gráfico: filtra por ela, ou limpa se já estava escolhida. */
   protected alternarCategoria(categoria: string): void {
     this.filtros.update((f) => ({

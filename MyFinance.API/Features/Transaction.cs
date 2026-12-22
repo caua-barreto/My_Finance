@@ -15,4 +15,10 @@ public class Transaction
     public DateTime Date {get; set;}
     public TransactionType Type {get; set;}
     public string? Category {get; set;}
+
+    /// <summary>De onde veio: manual, chat ou importacao (auditoria).</summary>
+    public string? Origem {get; set;}
+
+    /// <summary>Hash de data + valor + descrição normalizada: detecta duplicados na importação.</summary>
+    public string? Impressao {get; set;}
 }

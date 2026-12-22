@@ -6,10 +6,10 @@
     <p class="data">{{ dataDeHoje }}</p>
     @if (indicadores(); as ind) {
       <dl>
-        <div><dt>Dólar</dt><dd class="num">R$ {{ decimal(ind.dolar) }}</dd></div>
-        <div><dt>Selic</dt><dd class="num">{{ decimal(ind.selic) }}%</dd></div>
-        <div><dt>IPCA</dt><dd class="num">{{ decimal(ind.ipca) }}%</dd></div>
-        <div><dt>IGP-M</dt><dd class="num">{{ decimal(ind.igpm) }}%</dd></div>
+        <div><dt>Dólar</dt><dd class="num">{{ ind.dolar === null ? '—' : 'R$ ' + decimal(ind.dolar) }}</dd></div>
+        <div><dt>Selic</dt><dd class="num">{{ decimal(ind.selic) }}{{ ind.selic === null ? '' : '%' }}</dd></div>
+        <div><dt><abbr title="IPCA acumulado em 12 meses">IPCA 12m</abbr></dt><dd class="num">{{ decimal(ind.ipca) }}{{ ind.ipca === null ? '' : '%' }}</dd></div>
+        <div><dt><abbr title="IGP-M acumulado em 12 meses">IGP-M 12m</abbr></dt><dd class="num">{{ decimal(ind.igpm) }}{{ ind.igpm === null ? '' : '%' }}</dd></div>
       </dl>
     } @else {
       <p class="sem-indicadores">Indicadores indisponíveis no momento.</p>
@@ -17,7 +17,14 @@
   </div>
 
   <!-- ===== Análise do mês ===== -->
-  <app-bloco-analise secao="resumo" titulo="Como está seu mês" [contexto]="contexto()" [destaque]="true" />
+  @if (estado() === 'erro') {
+    <div class="aviso-erro" role="alert">
+      <span>Não foi possível carregar as transações. Confira se a API está rodando.</span>
+      <button type="button" class="botao secundario pequeno" (click)="carregar()">Tentar de novo</button>
+    </div>
+  } @else {
+    <app-bloco-analise secao="resumo" titulo="Como está seu mês" [contexto]="contexto()" [destaque]="true" />
+  }
 
   <!-- ===== Insights ===== -->
   @if (insights().length) {

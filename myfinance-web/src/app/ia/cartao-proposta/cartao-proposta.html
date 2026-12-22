@@ -1,0 +1,36 @@
+<article class="cartao" [class.perigosa]="perigosa()" [attr.data-estado]="proposta().estado" [attr.aria-busy]="ocupado()">
+  <div class="texto">
+    <p class="titulo">{{ descricao().titulo }}</p>
+    @if (descricao().detalhe) {
+      <p class="detalhe">{{ descricao().detalhe }}</p>
+    }
+    @if (proposta().motivo) {
+      <p class="motivo">{{ proposta().motivo }}</p>
+    }
+    @if (proposta().erro) {
+      <p class="erro" role="alert">{{ proposta().erro }}</p>
+    }
+  </div>
+
+  @switch (proposta().estado) {
+    @case ('confirmada') {
+      <p class="estado feito">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+          <path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        {{ perigosa() ? 'Excluído' : 'Salvo' }}
+      </p>
+    }
+    @case ('descartada') {
+      <p class="estado">Descartado</p>
+    }
+    @default {
+      <div class="acoes">
+        <button type="button" class="botao secundario pequeno" (click)="descartar.emit()" [disabled]="ocupado()">Descartar</button>
+        <button type="button" class="botao pequeno" [class.perigo]="perigosa()" (click)="confirmar.emit()" [disabled]="ocupado()">
+          {{ ocupado() ? 'Salvando…' : perigosa() ? 'Excluir' : 'Confirmar' }}
+        </button>
+      </div>
+    }
+  }
+</article>

@@ -6,6 +6,8 @@
 // =====================================================================
 
 /** De qual aba a análise ou a conversa é. */
+import type { Proposta } from '../dados/propostas';
+
 export type Secao = 'resumo' | 'receitas' | 'despesas' | 'metas' | 'investimentos';
 
 /** Um destaque curto: um alerta, uma boa notícia ou uma sugestão. */
@@ -41,6 +43,20 @@ export interface Mensagem {
   autor: 'voce' | 'ia';
   texto: string;
   em: string; // ISO
+  /** Mudanças que a IA propôs nesta resposta; cada uma vira um cartão. */
+  propostas?: PropostaNoChat[];
+}
+
+/** Proposta do chat com o que a pessoa decidiu (salvo junto da conversa). */
+export interface PropostaNoChat extends Proposta {
+  estado: 'pendente' | 'confirmada' | 'descartada';
+  erro?: string;
+}
+
+/** Resposta de /api/ia/conversa. */
+export interface RespostaDaConversa {
+  texto: string;
+  propostas: Proposta[];
 }
 
 /** Trecho de texto, em negrito ou não. */

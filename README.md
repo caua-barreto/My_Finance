@@ -56,7 +56,10 @@ O total do período, filtros por mês e categoria, a análise da IA, o gráfico 
   <img src="docs/img/despesas.png" alt="Aba Despesas: total do mês, análise da IA, gráfico por categoria e tabela de lançamentos" width="900">
 </p>
 
-O botão **Adicionar despesa** abre uma janela com dois caminhos: **Manual**, em que você preenche descrição, valor, data e categoria, e **Extrato**, que ainda está para ser feito.
+O botão **Adicionar despesa** abre uma janela com dois caminhos:
+
+- **Manual:** você preenche descrição, valor, data e categoria.
+- **Extrato:** você envia um OFX, CSV, Excel (.xlsx), PDF ou imagem. Os lançamentos aparecem numa tabela de revisão, com a categoria sugerida e os que já existem no banco desmarcados. Você ajusta o que quiser e clica em **Adicionar N lançamentos**.
 
 <p align="center">
   <img src="docs/img/nova-despesa.png" alt="Janela para adicionar despesa, com as opções Manual e Extrato" width="480">
@@ -80,7 +83,9 @@ O patrimônio investido, a alocação por classe (clique numa classe para filtra
 
 ### Chat e celular
 
-Cada análise tem um chat com perguntas prontas. No celular, as abas viram uma barra fixa embaixo, como num aplicativo.
+Cada análise tem um chat com perguntas prontas. O chat também **corrige e adiciona dados**: diga "gastei 45 no iFood ontem" ou "o PETR4 são 400 cotas" e a IA consulta o banco e responde com um cartão para você confirmar ou descartar. Nada é gravado sem o seu clique.
+
+No celular, as abas viram uma barra fixa embaixo, como num aplicativo.
 
 <table>
   <tr>
@@ -108,7 +113,7 @@ Angular ◄────────────── análise em tópicos ─�
 **Princípios**
 
 - **A IA não faz conta.** Variações, projeção do mês, percentuais e quanto guardar por meta saem do C#, já formatados em pt-BR. O modelo só escreve sobre esses fatos.
-- **A IA nunca grava nada sozinha.** Metas sugeridas e, no futuro, lançamentos lidos do extrato só entram depois da sua confirmação.
+- **A IA nunca grava nada sozinha.** Metas sugeridas só entram com o seu clique. Mudanças pedidas no chat e lançamentos lidos de um extrato viram **propostas**: só depois da sua confirmação a tela as envia para `POST /api/propostas/aplicar`, que valida e grava o lote inteiro numa transação do banco (ou nada, se algo estiver errado).
 - **Texto curto e limpo.** De 3 a 5 tópicos, com 1 ou 2 números cada. Detalhes ficam para o chat. O backend troca travessões por vírgulas e remove negrito quebrado, mesmo que o modelo erre.
 
 **Os agentes**
@@ -122,6 +127,33 @@ Angular ◄────────────── análise em tópicos ─�
 | **Resumo** | Recebe os destaques dos quatro acima e escreve a visão geral |
 
 **Fan-in do Resumo:** o pedido do Resumo é dividido em quatro contextos, os quatro especialistas rodam **em paralelo** (`Task.WhenAll`) e o Resumo escreve por cima dos resultados. Se uma área falhar, o Resumo sai assim mesmo e avisa o que ficou de fora.
+
+**Chat com ferramentas**
+
+```
+pergunta ─► DeepSeek ─┬─► texto ────────────────────────────────► resposta + cartões
+                      └─► ferramentas ─► C# executa ─► DeepSeek    (até 4 rodadas)
+```
+
+| Ferramenta | O que faz |
+| --- | --- |
+| `buscar_transacoes` | Lê lançamentos por período, texto, categoria, tipo ou valor (só leitura) |
+| `listar_investimentos` | Lê a carteira (só leitura) |
+| `propor_lancamento`, `propor_investimento` | Guarda uma proposta de inclusão |
+| `propor_correcao`, `propor_exclusao` | Guarda uma proposta de mudança em um registro que existe (o C# confere o id) |
+
+As ferramentas de proposta não gravam nada: o C# confere os campos, devolve um erro ao modelo quando falta algo (para ele perguntar a você) e guarda a proposta para virar um cartão.
+
+**Importação de extratos**
+
+| Formato | Como é lido | Vai para a IA? |
+| --- | --- | --- |
+| OFX | Leitor próprio, resultado exato | Não |
+| CSV, Excel (.xlsx) | Colunas reconhecidas pelo nome (data, descrição, valor ou entrada/saída) | Só o cabeçalho e 3 linhas, se as colunas não forem reconhecidas |
+| PDF com texto | PdfPig extrai o texto de cada página | Sim, o texto de cada página |
+| Imagem ou PDF escaneado | OCR local com Tesseract (a imagem não sai do computador) | Sim, o texto reconhecido |
+
+Cada lançamento recebe uma **impressão** (data + valor + descrição normalizada). Importar o mesmo extrato de novo, ou um lançamento com o mesmo valor a até 1 dia de distância de outro, chega marcado como "já existe". A categoria vem do seu histórico (a mesma descrição já categorizada antes), de regras por palavra-chave ou fica "Outros". O arquivo é lido da memória e descartado; o log registra só o formato e a quantidade.
 
 **Custo e concorrência**
 
@@ -139,7 +171,9 @@ Angular ◄────────────── análise em tópicos ─�
 | Banco de dados | SQLite com Entity Framework Core |
 | IA | DeepSeek (API compatível com OpenAI), chamado direto do C# por `HttpClient` |
 | Documentação da API | OpenAPI + Scalar |
-| Testes | xUnit no backend (34 testes) e Vitest no frontend (31 testes) |
+| Cotações | brapi (B3) com Yahoo Finance como reserva; Yahoo para EUA e moedas |
+| Importação | ClosedXML (Excel), PdfPig (PDF), Tesseract + Poppler (OCR local) |
+| Testes | xUnit no backend (98 testes) e Vitest no frontend (45 testes) |
 
 ## Como rodar
 
@@ -160,15 +194,35 @@ dotnet user-secrets set "DeepSeek:ApiKey" "sua-chave"
 
 Em servidor, use a variável de ambiente `DeepSeek__ApiKey`. Nunca coloque a chave no `configs.json` nem em outro arquivo do projeto. Sem a chave o app funciona normalmente; só as rotas de IA respondem 503.
 
-### 2. Backend (http://localhost:5036)
+### 2. Token da brapi (só para as cotações)
+
+Crie uma chave grátis em brapi.dev e guarde também no user-secrets:
 
 ```bash
 cd MyFinance.API
-dotnet ef database update   # cria o myfinance.db na primeira vez
+dotnet user-secrets set "Cotacoes:BrapiToken" "seu-token"
+```
+
+Sem o token, as cotações vêm todas do Yahoo Finance. Em servidor, use `Cotacoes__BrapiToken`.
+
+### Tesseract (só para importar imagens e PDFs escaneados)
+
+```bash
+sudo apt install tesseract-ocr tesseract-ocr-por
+```
+
+O `pdftoppm` (pacote `poppler-utils`), que transforma páginas de PDF em imagem, também é usado. Sem o Tesseract, OFX, CSV, Excel e PDF com texto funcionam normalmente; a importação de imagem responde com o comando acima.
+
+### 3. Backend (http://localhost:5036)
+
+```bash
+cd MyFinance.API
 dotnet run
 ```
 
-### 3. Frontend (http://localhost:4200), em outro terminal
+A API aplica as migrações sozinha ao iniciar (cria o `myfinance.db` na primeira vez e atualiza bancos antigos).
+
+### 4. Frontend (http://localhost:4200), em outro terminal
 
 ```bash
 cd myfinance-web
@@ -180,11 +234,12 @@ O frontend precisa estar na porta 4200, porque a API só aceita pedidos dessa or
 
 ### Sem backend e sem chave
 
-Para ver o app só com dados de exemplo e IA simulada, mude para `true` as três chaves no topo de [`myfinance-web/src/app/dados/exemplo.ts`](myfinance-web/src/app/dados/exemplo.ts):
+Para ver o app só com dados de exemplo e IA simulada, mude para `true` as quatro chaves no topo de [`myfinance-web/src/app/dados/exemplo.ts`](myfinance-web/src/app/dados/exemplo.ts):
 
 ```ts
 export const TRANSACOES_DE_EXEMPLO = true; // lançamentos fictícios em vez do banco
 export const INDICADORES_FIXOS = true;     // dólar, Selic etc. fixos em vez das APIs públicas
+export const CARTEIRA_DE_EXEMPLO = true;   // carteira fictícia em vez do banco + cotações
 export const USAR_IA_SIMULADA = true;      // textos gerados no navegador em vez do DeepSeek
 ```
 
@@ -203,6 +258,8 @@ cd myfinance-web && npx ng test --watch=false
 | "A IA não está configurada" (503) | Falta a chave do DeepSeek. Veja o passo 1 e reinicie a API |
 | "Não foi possível falar com a API" | O backend não está rodando, ou o site não está na porta 4200 |
 | 400 ao criar transação pelo Scalar | JSON inválido, geralmente uma vírgula faltando. Use `type` 1 para receita e 2 para despesa |
+| "instale o Tesseract" ao importar imagem | Rode `sudo apt install tesseract-ocr tesseract-ocr-por` |
+| "Não reconheci as colunas" no CSV | Renomeie o cabeçalho para Data, Descrição e Valor, ou configure a chave do DeepSeek para a IA identificar as colunas |
 
 ## Configurando a IA sem mexer no código
 
@@ -211,7 +268,7 @@ Dois arquivos na raiz controlam a IA. A API relê os dois quando são salvos, se
 | Arquivo | O que define |
 | --- | --- |
 | [`configs.json`](configs.json) | Modelo, temperatura, limite de tokens, timeout, chamadas simultâneas, tempo de cache, número de tópicos e de insights, fan-in do Resumo, tamanho do histórico do chat |
-| [`system_prompt.json`](system_prompt.json) | Regras gerais, o foco de cada aba, o formato da análise e o formato do chat |
+| [`system_prompt.json`](system_prompt.json) | Regras gerais, o foco de cada aba, o formato da análise e do chat, as regras do chat com ferramentas, a leitura de extratos e o mapeamento de colunas |
 
 Mudar o prompt ou o modelo invalida as análises em cache, para não aparecer texto gerado com a configuração antiga. Cada campo está explicado no `_comentarios` do próprio arquivo.
 
@@ -223,14 +280,20 @@ Com a API rodando em desenvolvimento, a documentação interativa fica em **http
 | --- | --- | --- |
 | GET | `/api/transactions` | Lista as transações |
 | POST | `/api/transactions` | Cadastra uma transação (`type`: 1 = receita, 2 = despesa) |
+| PUT / DELETE | `/api/transactions/{id}` | Corrige ou exclui uma transação |
 | GET | `/api/investments` | Lista os investimentos |
 | POST | `/api/investments/equity` | Cadastra renda variável |
 | POST | `/api/investments/fixed-income` | Cadastra renda fixa |
+| PUT / DELETE | `/api/investments/{id}` | Corrige (só os campos enviados) ou exclui um investimento |
 | GET | `/api/income` | Mostra a renda cadastrada |
 | POST | `/api/income` | Cadastra uma renda |
 | GET | `/api/indicadores` | Dólar (AwesomeAPI), Selic (Banco Central), IPCA e IGP-M (Ipeadata) |
+| GET | `/api/cotacoes?tickers=PETR4,AAPL` | Preço atual de até 20 tickers (brapi, Yahoo como reserva) |
+| GET | `/api/carteira` | Investimentos do banco já com o preço atual, a classe e o rendimento |
 | POST | `/api/ia/analise` | Gera a análise de uma aba |
-| POST | `/api/ia/conversa` | Responde uma pergunta no chat de uma aba |
+| POST | `/api/ia/conversa` | Responde no chat de uma aba e devolve `propostas` quando você pede uma mudança |
+| POST | `/api/importacao` | Lê um extrato (multipart, campo `arquivo`, até 10 MB) e devolve propostas, sem gravar |
+| POST | `/api/propostas/aplicar` | Valida e grava as propostas aceitas, tudo ou nada |
 
 Exemplo de corpo para `POST /api/transactions`:
 
@@ -248,13 +311,13 @@ Exemplo de corpo para `POST /api/transactions`:
 
 | Dado | Onde |
 | --- | --- |
-| Transações (inclusive as lançadas pelo botão Adicionar) | Banco SQLite (`MyFinance.API/myfinance.db`) |
-| Metas, "Sobre você", análises e conversas | `localStorage` do navegador |
-| Investimentos | Dados de exemplo no frontend |
+| Transações (manuais, do chat e importadas, com a coluna `Origem` dizendo de onde vieram) | Banco SQLite (`MyFinance.API/myfinance.db`) |
+| Metas, "Sobre você", análises e conversas (com o estado de cada cartão de proposta) | `localStorage` do navegador |
+| Investimentos | Banco SQLite; o preço atual vem da brapi ou do Yahoo e fica 30 min em memória |
 
 O que fica no `localStorage` sobrevive a fechar o site, mas se perde ao limpar os dados do navegador ou ao trocar de navegador ou de dispositivo.
 
-**Privacidade:** para gerar as análises, um resumo das suas finanças é enviado ao DeepSeek, que tem servidores na China. A API não grava em log os contextos, as perguntas nem as respostas.
+**Privacidade:** para gerar as análises, um resumo das suas finanças é enviado ao DeepSeek, que tem servidores na China. No chat, os lançamentos que a IA busca também vão para o modelo. Na importação, OFX, CSV e Excel ficam no seu computador; de PDF e imagens, só o texto vai para o DeepSeek (a imagem passa por OCR local antes). A API não grava em log os contextos, as perguntas, as respostas nem o conteúdo dos arquivos.
 
 ## Estrutura
 
@@ -268,11 +331,14 @@ MyFinance/
 │   ├── Dtos/                  # dados que a API recebe
 │   ├── Endpoints/             # rotas e documentação do Scalar
 │   ├── Features/              # modelos e indicadores econômicos
+│   ├── Importacao/            # leitores de OFX, CSV, Excel, PDF e OCR
+│   ├── Propostas/             # propostas de mudança, impressão e aplicação
 │   ├── Ia/                    # agentes de IA
 │   │   ├── Fatos/             # cálculos feitos em C#
 │   │   ├── Especialistas/     # um prompt por aba
 │   │   ├── Provedores/        # DeepSeek (trocar de provedor fica isolado aqui)
 │   │   ├── AnalistaIA.cs      # orquestra cache, fan-in e novas tentativas
+│   │   ├── AgenteDoChat.cs    # chat com ferramentas que propõem mudanças
 │   │   └── ValidadorDeAnalise.cs
 │   └── Migrations/            # histórico do banco
 ├── MyFinance.API.Tests/       # testes do backend
@@ -282,7 +348,7 @@ MyFinance/
         └── app/
             ├── components/    # páginas, barra do topo, transações
             ├── dados/         # serviços de dados e dados de exemplo
-            └── ia/            # bloco de análise, chat, texto da IA e serviço
+            └── ia/            # bloco de análise, chat, cartões de proposta e serviço
 ```
 
 ## O que falta fazer
@@ -292,8 +358,12 @@ MyFinance/
 - [x] Visual claro e responsivo nas cinco abas, com transições suaves
 - [x] Transações lidas e gravadas no banco
 - [x] Indicadores econômicos de APIs públicas
+- [x] Cotações de ações, FIIs, ETFs, ativos dos EUA e moedas (brapi + Yahoo), com cache e troca automática de fonte
+- [x] Aba Investimentos lendo a carteira do banco
 - [x] Cinco especialistas de IA com DeepSeek, fan-in no Resumo, cache e deduplicação
-- [x] Chat dentro de cada análise
+- [x] Chat dentro de cada análise, que busca no banco e propõe inclusões, correções e exclusões com cartões de confirmação
+- [x] Importação de OFX, CSV, Excel, PDF e imagem, com tabela de revisão e detecção de duplicados
+- [x] Corrigir e excluir transações e investimentos pela API
 - [x] Configuração e prompts da IA em arquivos JSON, com validação
 - [x] Documentação da API no Scalar
 - [x] Testes no backend e no frontend
@@ -302,19 +372,18 @@ MyFinance/
 
 **Dados**
 - [ ] Salvar metas, "Sobre você", análises e conversas no SQLite, para não depender do navegador
-- [ ] Editar e excluir transações (hoje a API só lista e cria)
-- [ ] Ligar a aba Investimentos às rotas `/api/investments`, que já existem, em vez dos dados de exemplo
+- [ ] Editar e excluir transações direto na lista (hoje só pelo chat ou pela API)
 - [ ] Usar a renda cadastrada (`/api/income`), que o frontend ainda não lê
-- [ ] Importar arquivos CSV e OFX
 
 **Investimentos**
-- [ ] Cotação atual de ações e FIIs por uma API externa (por exemplo, brapi), com cache
+- [ ] Cadastrar e editar investimentos pela tela (hoje só pela API), com busca de tickers
+- [ ] Cripto (CoinGecko)
 - [ ] Valor atualizado da renda fixa, calculado pela taxa contratada e pelo histórico do CDI e do IPCA
 
 **IA**
-- [ ] **Extrato:** um agente lê o extrato, propõe os lançamentos e só grava depois da sua revisão
+- [ ] Ler imagens com um modelo com visão, como alternativa ao OCR para prints difíceis
+- [ ] Importar investimentos a partir da nota de corretagem
 - [ ] Conferir se todo número escrito pela IA existe nos fatos calculados e tentar de novo se não existir
-- [ ] Chat com ferramentas de leitura (buscar transações por período, categoria ou texto)
 - [ ] Encurtar os textos da IA simulada para o novo formato em tópicos
 - [ ] Cancelar a chamada da IA quando você sai da aba antes da resposta chegar
 - [ ] Testar outros provedores (por exemplo, Claude) atrás da mesma interface `IProvedorIA`

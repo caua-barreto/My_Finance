@@ -11,7 +11,12 @@
     "Analise.MaxTopicos: quantos tópicos uma análise pode ter.",
     "Analise.TentativasExtras: quantas vezes tentar de novo quando o modelo devolve JSON inválido.",
     "Analise.ResumoUsaEspecialistas: true = o Resumo lê as análises de Receitas, Despesas, Metas e Investimentos (até 5 chamadas no primeiro Resumo do dia; 1 se as abas já estão em cache). false = 1 chamada só.",
-    "Analise.MaxDestaquesParaResumo: quantas frases cada área entrega ao Resumo."
+    "Analise.MaxDestaquesParaResumo: quantas frases cada área entrega ao Resumo.",
+    "Cotacoes: preços de ações, FIIs, ETFs (brapi, com Yahoo Finance de reserva) e de ativos dos EUA e moedas (Yahoo).",
+    "O token da brapi NÃO fica aqui: use  dotnet user-secrets set \"Cotacoes:BrapiToken\" \"<seu token>\"  dentro de MyFinance.API. Sem token, tudo vem do Yahoo.",
+    "Cotacoes.CacheMinutos: quanto tempo um preço é reaproveitado. O plano grátis da brapi tem 1.000 pedidos por mês e atualiza a cada 30 min.",
+    "Cotacoes.ReservaMinimaBrapi: quando a cota restante chega aqui, os pedidos passam para o Yahoo até a cota renovar.",
+    "Cotacoes.DiasParaGuardarUltimoPreco: se todas as fontes falharem, o último preço é usado (marcado como desatualizado) por até estes dias."
   ],
   "DeepSeek": {
     "BaseUrl": "https://api.deepseek.com",
@@ -35,5 +40,13 @@
   "Conversa": {
     "MensagensDeHistorico": 12,
     "TamanhoMaximoDaPergunta": 1000
+  },
+  "Cotacoes": {
+    "BaseUrlBrapi": "https://brapi.dev",
+    "BaseUrlYahoo": "https://query1.finance.yahoo.com",
+    "CacheMinutos": 30,
+    "TimeoutSegundos": 10,
+    "ReservaMinimaBrapi": 30,
+    "DiasParaGuardarUltimoPreco": 7
   }
 }

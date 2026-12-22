@@ -237,6 +237,22 @@ select.campo-texto {
   color: var(--cor-verde);
 }
 
+.botao.pequeno {
+  min-height: 2.125rem;
+  padding: 0.25rem 0.875rem;
+  font-size: 0.875rem;
+}
+
+.botao.perigo {
+  background: var(--cor-alerta);
+  border-color: var(--cor-alerta);
+}
+
+.botao.perigo:hover {
+  background: color-mix(in srgb, var(--cor-alerta) 85%, #000);
+  border-color: color-mix(in srgb, var(--cor-alerta) 85%, #000);
+}
+
 /* ---------- Alternador de duas ou mais opções (R$ | %, Barras | Pizza) ----------
    Uso: <div class="alternador"><button aria-pressed="true">A</button>...</div> */
 .alternador {
@@ -357,4 +373,20 @@ summary {
   ::view-transition-new(*) {
     animation: none !important;
   }
+}
+
+/* Erro de carregamento com botão "Tentar de novo" (Resumo, Metas, Investimentos) */
+.aviso-erro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--raio);
+  background: #fbe9e7;
+  color: var(--cor-alerta);
+  font-size: 0.9375rem;
+  animation: surgir var(--movimento) var(--curva);
 }

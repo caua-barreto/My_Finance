@@ -1,0 +1,14 @@
+{
+  "name": "myfinance-demo",
+  "private": true,
+  "description": "Gera os prints do README e o vídeo de demonstração com dados fictícios.",
+  "type": "module",
+  "scripts": {
+    "prints": "node prints.mjs",
+    "video": "node gravar-video.mjs"
+  },
+  "devDependencies": {
+    "ffmpeg-static": "^5.2.0",
+    "playwright-core": "^1.50.0"
+  }
+}

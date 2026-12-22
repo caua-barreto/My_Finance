@@ -8,6 +8,10 @@
   color: var(--cor-tinta);
 }
 
+.dialogo.extrato {
+  width: min(60rem, calc(100% - 2rem));
+}
+
 .dialogo::backdrop {
   background: rgb(20 40 29 / 0.35);
   backdrop-filter: blur(2px);
@@ -94,23 +98,6 @@ h2 {
   background: var(--cor-broto);
 }
 
-.modo:disabled {
-  border-style: dashed;
-  cursor: not-allowed;
-}
-
-.modo:disabled strong {
-  color: var(--cor-texto-suave);
-}
-
-.em-breve {
-  padding: 0 0.5rem;
-  border-radius: 999px;
-  background: var(--cor-fundo);
-  color: var(--cor-texto-suave);
-  font-size: 0.75rem;
-  font-weight: 500;
-}
 
 /* ---------- Formulário ---------- */
 .formulario {

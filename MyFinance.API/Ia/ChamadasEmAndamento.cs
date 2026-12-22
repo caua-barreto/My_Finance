@@ -14,27 +14,29 @@ using System.Collections.Concurrent;
 
 namespace MyFinance.API.Ia;
 
-public class ChamadasEmAndamento
+/// <summary>Deduplicação genérica: pedidos iguais ao mesmo tempo esperam a mesma Task.
+/// Usada pela IA (Analise) e pelas cotações (Cotacao?).</summary>
+public class ChamadasEmAndamento<T>
 {
-    private readonly ConcurrentDictionary<string, Lazy<Task<Analise>>> _emCurso = new();
+    private readonly ConcurrentDictionary<string, Lazy<Task<T>>> _emCurso = new();
 
-    /// <summary>Quantas gerações estão rodando agora (útil em testes e diagnósticos).</summary>
+    /// <summary>Quantas chamadas estão rodando agora (útil em testes e diagnósticos).</summary>
     public int Quantidade => _emCurso.Count;
 
-    public Task<Analise> ObterOuIniciar(string chave, Func<Task<Analise>> gerar)
+    public Task<T> ObterOuIniciar(string chave, Func<Task<T>> gerar)
     {
         // Lazy com ExecutionAndPublication: mesmo que dois GetOrAdd criem um Lazy cada,
         // só o que entrar no dicionário é executado.
-        var lazy = _emCurso.GetOrAdd(chave, _ => new Lazy<Task<Analise>>(
+        var lazy = _emCurso.GetOrAdd(chave, _ => new Lazy<Task<T>>(
             () => Executar(chave, gerar), LazyThreadSafetyMode.ExecutionAndPublication));
         return lazy.Value;
     }
 
-    private async Task<Analise> Executar(string chave, Func<Task<Analise>> gerar)
+    private async Task<T> Executar(string chave, Func<Task<T>> gerar)
     {
         try
         {
-            // Task.Run: a geração não herda o contexto nem o tempo de quem pediu primeiro.
+            // Task.Run: a chamada não herda o contexto nem o tempo de quem pediu primeiro.
             return await Task.Run(gerar);
         }
         finally
@@ -43,6 +45,9 @@ public class ChamadasEmAndamento
         }
     }
 }
+
+/// <summary>A versão usada pela IA, mantida com o nome antigo.</summary>
+public class ChamadasEmAndamento : ChamadasEmAndamento<Analise>;
 
 /// <summary>Limita quantas chamadas ao modelo rodam ao mesmo tempo (DeepSeek.ChamadasSimultaneas).</summary>
 public class LimiteDeChamadas(int maximo)

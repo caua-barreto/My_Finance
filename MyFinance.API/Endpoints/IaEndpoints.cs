@@ -64,16 +64,16 @@ Parâmetros do modelo e textos dos prompts: `configs.json` e `system_prompt.json
         .Produces<ErroDaApi>(StatusCodes.Status502BadGateway)
         .Produces<ErroDaApi>(StatusCodes.Status503ServiceUnavailable);
 
-        ia.MapPost("/conversa", async (PedidoConversa pedido, AnalistaIA analista, CancellationToken ct) =>
+        ia.MapPost("/conversa", async (PedidoConversa pedido, AnalistaIA analista, AgenteDoChat agente, CancellationToken ct) =>
         {
             if (Conferir(analista, pedido.Secao, pedido.Contexto) is { } erro) return erro;
             if (string.IsNullOrWhiteSpace(pedido.Pergunta)) return Erro(400, "Escreva uma pergunta.");
-            if (pedido.Pergunta.Length > analista.TamanhoMaximoDaPergunta)
-                return Erro(400, $"A pergunta pode ter até {analista.TamanhoMaximoDaPergunta} caracteres.");
+            if (pedido.Pergunta.Length > agente.TamanhoMaximoDaPergunta)
+                return Erro(400, $"A pergunta pode ter até {agente.TamanhoMaximoDaPergunta} caracteres.");
             try
             {
-                var texto = await analista.ConversarAsync(pedido.Secao, pedido.Contexto, pedido.Historico ?? [], pedido.Pergunta, ct);
-                return Results.Ok(new RespostaConversa(texto));
+                var resposta = await agente.ConversarAsync(pedido.Secao, pedido.Contexto, pedido.Historico ?? [], pedido.Pergunta, ct);
+                return Results.Ok(new RespostaConversa(resposta.Texto, resposta.Propostas));
             }
             catch (FalhaDoProvedorException e) { return Erro(502, e.Message); }
         })
@@ -86,6 +86,10 @@ Responde a uma pergunta sobre a aba, em texto, usando a mesma folha de fatos da 
 - `pergunta`: até 1000 caracteres
 
 Não passa pelo cache: cada pergunta é uma chamada ao modelo.
+
+**O chat também propõe mudanças.** Pedidos como "gastei 45 no ifood ontem" ou "corrige a quantidade do PETR4 para 400"
+fazem a IA consultar o banco (só leitura) e devolver `propostas`. Nada é gravado aqui: a tela mostra um cartão
+e, ao confirmar, envia as propostas para `POST /api/propostas/aplicar`. No máximo 4 rodadas de ferramentas por pergunta.
 """)
         .Produces<RespostaConversa>(StatusCodes.Status200OK)
         .Produces<ErroDaApi>(StatusCodes.Status400BadRequest)

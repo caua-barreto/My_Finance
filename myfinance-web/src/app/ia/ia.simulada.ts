@@ -11,6 +11,7 @@ import { TotalCategoria } from '../components/transacoes/transacao.model';
 import { daquiAMeses } from '../dados/exemplo';
 import { ContextoFinanceiro, MetaNoContexto, ResumoTransacoes } from './contexto';
 import { Analise, Insight, MetaSugerida, Secao } from './ia.model';
+import type { Proposta } from '../dados/propostas';
 
 // ---------- Formatação ----------
 
@@ -246,7 +247,7 @@ function analisarInvestimentos(ctx: ContextoFinanceiro): string[] {
     `Sua carteira vale **${r(c.patrimonio)}** e rendeu **${pct(c.rentabilidade, 1)}** sobre os ${r(c.investido)} aplicados.`,
     `**${maior.classe}** concentra ${pct(maior.percentual)} do patrimônio` +
       (maior.percentual > 55 ? ', uma carteira mais conservadora' : '') +
-      (ctx.indicadores && maior.classe === 'Renda fixa'
+      (ctx.indicadores?.selic != null && maior.classe === 'Renda fixa'
         ? `. Com a Selic em ${pct(ctx.indicadores.selic, 2)}, isso tem rendido bem sem muito risco.`
         : '.') +
       (demais.length ? ` O restante está dividido entre ${juntar(demais.map((k) => k.classe.toLowerCase()))}.` : ''),
@@ -405,7 +406,13 @@ export function responderSimulado(ctx: ContextoFinanceiro, pergunta: string): st
 
   if (/selic|dolar|ipca|infla|igp|juro/.test(p) && ctx.indicadores) {
     const i = ctx.indicadores;
-    return `Hoje a Selic está em ${pct(i.selic, 2)}, o IPCA em ${pct(i.ipca, 2)}, o IGP-M em ${pct(i.igpm, 2)} e o dólar em ${r(i.dolar)}.`;
+    const partes = [
+      i.selic !== null ? `a Selic está em ${pct(i.selic, 2)}` : null,
+      i.ipca !== null ? `o IPCA de 12 meses em ${pct(i.ipca, 2)}` : null,
+      i.igpm !== null ? `o IGP-M de 12 meses em ${pct(i.igpm, 2)}` : null,
+      i.dolar !== null ? `o dólar em ${r(i.dolar)}` : null,
+    ].filter((p): p is string => p !== null);
+    if (partes.length) return `Hoje ${juntar(partes)}.`;
   }
 
   return (
@@ -413,3 +420,91 @@ export function responderSimulado(ctx: ContextoFinanceiro, pergunta: string): st
     'Por exemplo: "Onde dá para cortar gastos?" ou "Quanto preciso guardar por mês?"'
   );
 }
+
+// ---------- Lançamentos pelo chat (modo simulado) ----------
+//
+// "gastei 45 no ifood ontem e paguei 23,40 de uber" vira dois cartões de
+// despesa, como a IA real faria com a ferramenta propor_lancamento.
+// Nada é gravado aqui: o cartão só chama a API quando a pessoa confirma.
+
+const VERBO_DESPESA = 'gastei|paguei|comprei';
+const VERBO_RECEITA = 'recebi|ganhei|entrou|entraram';
+const LANCAMENTO = new RegExp(
+  `\\b(${VERBO_DESPESA}|${VERBO_RECEITA})\\s+(?:r\\$\\s*)?(\\d+(?:[.,]\\d+)*)\\s*(?:reais|real|conto)?\\s*(?:no|na|nos|nas|de|do|da|em|com|pelo|pela)?\\s*(.*)`,
+  'i',
+);
+// As regras olham o texto normalizado (minúsculo, sem acento).
+const CATEGORIA_POR_PALAVRA: [RegExp, string][] = [
+  [/ifood|restaurante|lanche|pizza|padaria|cafe|almoco|jantar|mercado|supermercado|feira|acougue/, 'Alimentação'],
+  [/uber|\b99\b|taxi|onibus|metro|gasolina|combustivel|estacionamento|pedagio/, 'Transporte'],
+  [/cinema|show|\bbar\b|netflix|spotify|streaming|jogo|viagem|passeio/, 'Lazer'],
+  [/farmacia|remedio|medico|consulta|exame|academia|dentista/, 'Saúde'],
+  [/aluguel|condominio|\bluz\b|\bagua\b|internet|\bgas\b|telefone|celular/, 'Contas'],
+  [/curso|livro|faculdade|escola|mensalidade/, 'Educação'],
+  [/salario/, 'Salário'],
+  [/freela|freelance|projeto/, 'Freelance'],
+  [/dividendo|rendimento|juros/, 'Dividendos'],
+];
+
+/** "23,40" → 23.4 · "1.200" → 1200 · "45" → 45 */
+function valorFalado(texto: string): number {
+  const limpo = texto.includes(',') ? texto.replace(/\./g, '').replace(',', '.') : /\.\d{3}$/.test(texto) ? texto.replace(/\./g, '') : texto;
+  return Number(limpo);
+}
+
+function dataFalada(texto: string, hoje: Date): string {
+  const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+  const dia = texto.match(/\bdia (\d{1,2})\b/);
+  if (/\banteontem\b/.test(texto)) d.setDate(d.getDate() - 2);
+  else if (/\bontem\b/.test(texto)) d.setDate(d.getDate() - 1);
+  else if (dia) {
+    d.setDate(Number(dia[1]));
+    if (d > hoje) d.setMonth(d.getMonth() - 1);
+  }
+  const iso = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${iso(d.getMonth() + 1)}-${iso(d.getDate())}T12:00:00`;
+}
+
+/** Lê frases de lançamento e devolve propostas de criação (sem gravar). */
+export function proporLancamentosSimulados(pergunta: string, hoje = new Date()): Proposta[] {
+  // A descrição sai do texto original, com os acentos e maiúsculas que a pessoa usou.
+  const partes = pergunta.split(new RegExp(`\\s*(?:,|;|\\be\\b)\\s*(?=${VERBO_DESPESA}|${VERBO_RECEITA})`, 'i'));
+  const propostas: Proposta[] = [];
+  for (const parte of partes) {
+    const m = parte.match(LANCAMENTO);
+    if (!m) continue;
+    const valor = valorFalado(m[2]);
+    if (!(valor > 0)) continue;
+    const receita = new RegExp(`^(${VERBO_RECEITA})$`, 'i').test(m[1]);
+    const resto = m[3]
+      .replace(/\b(hoje|ontem|anteontem|dia \d{1,2})\b/gi, '')
+      .replace(/[.!?]+\s*$/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const descricao = !resto
+      ? receita ? 'Receita' : 'Despesa'
+      : /^\p{Ll}\p{Ll}/u.test(resto) ? resto[0].toUpperCase() + resto.slice(1) : resto;
+    const categoria =
+      CATEGORIA_POR_PALAVRA.find(([padrao]) => padrao.test(normalizar(resto)))?.[1] ?? (receita ? 'Outras receitas' : 'Outros');
+    propostas.push({
+      acao: 'criar',
+      entidade: 'transacao',
+      transacao: { descricao, valor, data: dataFalada(normalizar(parte), hoje), tipo: receita ? 1 : 2, categoria },
+      motivo: `Você disse: "${parte.trim()}"`,
+      origem: 'chat',
+    });
+  }
+  return propostas;
+}
+
+/** Resposta completa do chat simulado: texto e, se houver, cartões para confirmar. */
+export function conversarSimulado(ctx: ContextoFinanceiro, pergunta: string, hoje = new Date()): { texto: string; propostas: Proposta[] } {
+  const propostas = proporLancamentosSimulados(pergunta, hoje);
+  if (!propostas.length) return { texto: responderSimulado(ctx, pergunta), propostas };
+  const n = propostas.length;
+  return {
+    texto: `Preparei ${n === 1 ? 'o lançamento' : `${n} lançamentos`} abaixo. Confira e confirme; nada é gravado antes disso.`,
+    propostas,
+  };
+}
+

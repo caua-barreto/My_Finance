@@ -32,14 +32,11 @@ public class AnalistaIA(
     IMemoryCache cache,
     ChamadasEmAndamento emAndamento,
     IOptionsMonitor<AnaliseOpcoes> analiseOpcoes,
-    IOptionsMonitor<ConversaOpcoes> conversaOpcoes,
     IOptionsMonitor<DeepSeekOpcoes> modeloOpcoes,
     TimeProvider relogio,
     ILogger<AnalistaIA> log)
 {
     public bool Configurado => provedor.Configurado;
-
-    public int TamanhoMaximoDaPergunta => conversaOpcoes.CurrentValue.TamanhoMaximoDaPergunta;
 
     public async Task<Analise> AnalisarAsync(string secao, ContextoFinanceiro contexto, CancellationToken ct)
     {
@@ -88,28 +85,6 @@ public class AnalistaIA(
             log.LogWarning("Análise de {Secao} falhou dentro do Resumo ({Erro})", secao, e.GetType().Name);
             return null;
         }
-    }
-
-    public async Task<string> ConversarAsync(string secao, ContextoFinanceiro contexto, IEnumerable<Mensagem> historico, string pergunta, CancellationToken ct)
-    {
-        var hoje = Hoje();
-        var mensagens = new List<MensagemIA>
-        {
-            new("system", prompts.SistemaConversa(secao, hoje)),
-            new("user", prompts.MensagemDeFatos(CalculadoraDeFatos.Montar(contexto))),
-            new("assistant", prompts.AberturaDaConversa),
-        };
-        foreach (var m in historico.TakeLast(conversaOpcoes.CurrentValue.MensagensDeHistorico))
-        {
-            if (string.IsNullOrWhiteSpace(m.Texto)) continue;
-            mensagens.Add(new(m.Autor == "ia" ? "assistant" : "user", m.Texto));
-        }
-        mensagens.Add(new("user", pergunta.Trim()));
-
-        var cronometro = Stopwatch.StartNew();
-        var texto = await provedor.CompletarAsync(mensagens, json: false, ct);
-        log.LogInformation("Resposta de conversa em {Secao} gerada em {Ms} ms", secao, cronometro.ElapsedMilliseconds);
-        return ValidadorDeAnalise.LimparTexto(texto);
     }
 
     /// <summary>

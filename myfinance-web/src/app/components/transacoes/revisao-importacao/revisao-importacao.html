@@ -1,0 +1,116 @@
+@switch (etapa()) {
+  @case ('escolher') {
+    <label
+      class="soltar"
+      [class.arrastando]="arrastando()"
+      (dragover)="aoArrastar($event, true)"
+      (dragleave)="aoArrastar($event, false)"
+      (drop)="aoSoltar($event)"
+    >
+      <input type="file" class="sr-only" [accept]="ACEITOS" (change)="aoEscolher($event)" />
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" aria-hidden="true">
+        <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <strong>Escolha ou arraste o extrato</strong>
+      <span>OFX, CSV, Excel (.xlsx), PDF ou imagem, até 10 MB</span>
+    </label>
+
+    <p class="privacidade">
+      OFX, CSV e Excel são lidos aqui, sem IA. Em PDF e imagens, o texto do arquivo é enviado ao DeepSeek para organizar
+      os lançamentos; imagens passam antes por OCR no seu computador. Nada é gravado antes da sua revisão.
+    </p>
+
+    @if (erro()) {
+      <p class="erro" role="alert">{{ erro() }}</p>
+    }
+    <div class="acoes">
+      <button type="button" class="botao secundario" (click)="cancelar.emit()">Cancelar</button>
+    </div>
+  }
+
+  @case ('lendo') {
+    <div class="lendo" role="status">
+      <span class="giro" aria-hidden="true"></span>
+      <p>
+        Lendo <strong>{{ nomeDoArquivo() }}</strong>
+        @if (vaiParaIa()) {
+          <br /><span>A IA está organizando os lançamentos. Pode levar alguns segundos.</span>
+        }
+      </p>
+    </div>
+  }
+
+  @default {
+    <div class="resumo">
+      <p>
+        <span class="selo">{{ rotuloDaOrigem() }}</span>
+        {{ linhas().length }} {{ linhas().length === 1 ? 'lançamento encontrado' : 'lançamentos encontrados' }} em
+        <strong>{{ nomeDoArquivo() }}</strong>
+      </p>
+      @for (a of avisos(); track a) {
+        <p class="aviso">{{ a }}</p>
+      }
+    </div>
+
+    <div class="tabela" role="table" aria-label="Lançamentos para revisar">
+      <div class="cabecalho" role="row">
+        <span role="columnheader">
+          <input type="checkbox" aria-label="Marcar todos" [checked]="todasMarcadas()" (change)="alternarTodas()" />
+        </span>
+        <span role="columnheader">Data</span>
+        <span role="columnheader">Descrição</span>
+        <span role="columnheader">Categoria</span>
+        <span role="columnheader">Tipo</span>
+        <span role="columnheader" class="num">Valor</span>
+      </div>
+
+      @for (l of linhas(); track $index; let i = $index) {
+        <div class="linha" role="row" [class.desmarcada]="!l.marcada">
+          <span role="cell">
+            <input type="checkbox" [checked]="l.marcada" (change)="alternar(i)" [attr.aria-label]="'Adicionar ' + l.proposta.transacao?.descricao" />
+          </span>
+          <span role="cell" class="data">{{ formatarData(l.proposta.transacao?.data) }}</span>
+          <span role="cell" class="descricao">
+            {{ l.proposta.transacao?.descricao }}
+            @if (l.proposta.duplicada) {
+              <span class="selo repetido" title="Já existe um lançamento com este valor nesta data">já existe</span>
+            }
+          </span>
+          <span role="cell">
+            <input class="campo-texto compacto" list="categorias-importacao" [value]="l.categoria" (change)="mudarCategoria(i, $event)"
+              [attr.aria-label]="'Categoria de ' + l.proposta.transacao?.descricao" />
+          </span>
+          <span role="cell">
+            <select class="campo-texto compacto" [value]="'' + l.tipo" (change)="mudarTipo(i, $event)"
+              [attr.aria-label]="'Tipo de ' + l.proposta.transacao?.descricao">
+              <option value="2">Despesa</option>
+              <option value="1">Receita</option>
+            </select>
+          </span>
+          <span role="cell" class="num valor" [class.entrada]="l.tipo === 1">
+            {{ l.tipo === 1 ? '+' : '−' }}{{ reais(l.proposta.transacao?.valor) }}
+          </span>
+        </div>
+      }
+    </div>
+    <datalist id="categorias-importacao">
+      @for (c of todasAsCategorias(); track c) {
+        <option [value]="c"></option>
+      }
+    </datalist>
+
+    @if (erro()) {
+      <p class="erro" role="alert">{{ erro() }}</p>
+    }
+    <div class="acoes">
+      <button type="button" class="botao secundario" (click)="outroArquivo()" [disabled]="etapa() === 'gravando'">Outro arquivo</button>
+      <button type="button" class="botao" (click)="adicionar()" [disabled]="!marcadas() || etapa() === 'gravando'">
+        @if (etapa() === 'gravando') {
+          Salvando…
+        } @else {
+          Adicionar {{ marcadas() }} {{ marcadas() === 1 ? 'lançamento' : 'lançamentos' }}
+        }
+      </button>
+    </div>
+  }
+}

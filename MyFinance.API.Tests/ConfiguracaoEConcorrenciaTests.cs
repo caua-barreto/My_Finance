@@ -55,7 +55,6 @@ public static class Configuracoes
             cache ?? new MemoryCache(new MemoryCacheOptions()),
             emAndamento ?? new ChamadasEmAndamento(),
             new MonitorFixo<AnaliseOpcoes>(opcoesDeAnalise),
-            new MonitorFixo<ConversaOpcoes>(Ler<ConversaOpcoes>(ConversaOpcoes.Secao)),
             new MonitorFixo<DeepSeekOpcoes>(Ler<DeepSeekOpcoes>(DeepSeekOpcoes.Secao)),
             new RelogioFixo(),
             NullLogger<AnalistaIA>.Instance);

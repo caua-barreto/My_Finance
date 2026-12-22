@@ -6,6 +6,8 @@ using MyFinance.API.Dtos;     // records com o que o cliente pode enviar
 
 using MyFinance.API.Features; // classes que viram tabelas
 
+using MyFinance.API.Propostas; // Impressao (detecção de duplicados)
+
 namespace MyFinance.API.Endpoints;
 
 
@@ -43,7 +45,9 @@ Devolve todas as receitas e despesas, da mais recente para a mais antiga.
                 Amount = req.Amount,
                 Date = req.Date,
                 Type = req.Type,
-                Category = req.Category
+                Category = req.Category,
+                Origem = "manual",
+                Impressao = Impressao.Calcular(req.Date, req.Amount, req.Description)
             };
 
             db.Transactions.Add(transaction); // marca pra inserir ( Lembre que é tratado como uma lista)
@@ -62,6 +66,43 @@ Grava uma receita ou despesa no banco e devolve a transação com o `id` criado.
 Atenção: grava de verdade no `myfinance.db`.
 """)
         .Produces<Transaction>(StatusCodes.Status201Created);
+
+        // PUT /api/transactions/{id} --> corrige uma transação
+        api.MapPut("/transactions/{id:int}", async (int id, CreateTransactionRequest req, AppDbContext db) =>
+        {
+            var t = await db.Transactions.FindAsync(id);
+            if (t is null) return Results.NotFound();
+            if (req.Amount <= 0) return Results.BadRequest("O valor precisa ser maior que zero.");
+
+            t.Description = req.Description;
+            t.Amount = req.Amount;
+            t.Date = req.Date;
+            t.Type = req.Type;
+            t.Category = req.Category;
+            t.Impressao = Impressao.Calcular(req.Date, req.Amount, req.Description);
+            await db.SaveChangesAsync();
+            return Results.Ok(t);
+        })
+        .WithTags("Transações")
+        .WithSummary("Corrigir transação")
+        .WithDescription("Substitui os dados de uma transação. Mesmo corpo do POST. Atenção: grava de verdade no `myfinance.db`.")
+        .Produces<Transaction>(StatusCodes.Status200OK)
+        .Produces(StatusCodes.Status404NotFound);
+
+        // DELETE /api/transactions/{id} --> apaga uma transação
+        api.MapDelete("/transactions/{id:int}", async (int id, AppDbContext db) =>
+        {
+            var t = await db.Transactions.FindAsync(id);
+            if (t is null) return Results.NotFound();
+            db.Transactions.Remove(t);
+            await db.SaveChangesAsync();
+            return Results.NoContent();
+        })
+        .WithTags("Transações")
+        .WithSummary("Excluir transação")
+        .WithDescription("Apaga a transação. Não tem volta.")
+        .Produces(StatusCodes.Status204NoContent)
+        .Produces(StatusCodes.Status404NotFound);
 
         // --- INVESTIMENTOS ---
 
@@ -138,6 +179,42 @@ CDB, Tesouro, LCI etc. O `ticker` é obrigatório.
         .Produces<FixedIncome>(StatusCodes.Status201Created)
         .Produces<string>(StatusCodes.Status400BadRequest);
 
+        // PUT /api/investments/{id} --> corrige quantidade, preço médio, data ou ticker
+        api.MapPut("/investments/{id:int}", async (int id, UpdateInvestmentRequest req, AppDbContext db) =>
+        {
+            var i = await db.Investments.FindAsync(id);
+            if (i is null) return Results.NotFound();
+            if (req.Quantity is <= 0) return Results.BadRequest("A quantidade precisa ser maior que zero.");
+            if (req.AveragePrice is <= 0) return Results.BadRequest("O preço médio precisa ser maior que zero.");
+
+            if (req.Quantity is { } q) i.Quantity = q;
+            if (req.AveragePrice is { } p) i.AveragePrice = p;
+            if (req.Date is { } d) i.Date = d;
+            if (!string.IsNullOrWhiteSpace(req.Ticker)) i.Ticker = req.Ticker.Trim().ToUpperInvariant();
+            await db.SaveChangesAsync();
+            return Results.Ok(i);
+        })
+        .WithTags("Investimentos")
+        .WithSummary("Corrigir investimento")
+        .WithDescription("Altera só os campos enviados (`quantity`, `averagePrice`, `date`, `ticker`).")
+        .Produces<Investment>(StatusCodes.Status200OK)
+        .Produces(StatusCodes.Status404NotFound);
+
+        // DELETE /api/investments/{id} --> apaga um investimento
+        api.MapDelete("/investments/{id:int}", async (int id, AppDbContext db) =>
+        {
+            var i = await db.Investments.FindAsync(id);
+            if (i is null) return Results.NotFound();
+            db.Investments.Remove(i);
+            await db.SaveChangesAsync();
+            return Results.NoContent();
+        })
+        .WithTags("Investimentos")
+        .WithSummary("Excluir investimento")
+        .WithDescription("Apaga o investimento. Não tem volta.")
+        .Produces(StatusCodes.Status204NoContent)
+        .Produces(StatusCodes.Status404NotFound);
+
         // --- PERFIL / RENDA ---
 
         // GET /api/income --> devolve a primeira renda cadastrada (ou nada, se não houver)
@@ -168,9 +245,13 @@ Cadastra a renda mensal e uma descrição livre dos objetivos.
         // Indicadores ( Dollar, Selic, IPCA, IGPM)
 
         // GET /api/indicadores
-        api.MapGet("/indicadores", async (Indicators indicators) =>
-    
-         Results.Ok(await indicators.BuscarAsync()))
+        api.MapGet("/indicadores", async (Indicators indicators, CancellationToken ct) =>
+        {
+            var r = await indicators.BuscarAsync(ct);
+            return r is { Dolar: null, Selic: null, Ipca: null, Igpm: null }
+                ? Results.Json(new ErroDaApi("Nenhuma fonte de indicadores respondeu. Tente de novo em alguns minutos."), statusCode: 503)
+                : Results.Ok(r);
+        })
         .WithTags("Indicadores")
         .WithSummary("Indicadores econômicos")
         .WithDescription("""
@@ -179,12 +260,14 @@ Busca, ao mesmo tempo, quatro indicadores em APIs públicas:
 | Campo | Fonte |
 |---|---|
 | `dolar` | AwesomeAPI (USD-BRL, compra) |
-| `selic` | Banco Central, série 432 (% ao ano) |
-| `ipca` | Ipeadata (variação em 12 meses, %) |
-| `igpm` | Ipeadata (variação em 12 meses, %) |
+| `selic` | Banco Central, SGS 432 (meta, % ao ano) |
+| `ipca` | Banco Central, SGS 13522 (acumulado em 12 meses, %) |
+| `igpm` | Banco Central, SGS 189 (os 12 últimos meses compostos: ∏(1 + r/100) − 1, em %) |
 
-Nada é guardado: cada chamada consulta as fontes de novo. Se uma delas falhar, a rota responde 500.
+Cada valor fica **6 horas** em cache. As fontes são independentes: se uma falhar (limite de 10 s), as outras continuam e a que falhou
+devolve o último valor válido, ou `null` se nunca respondeu. A rota só responde **503** quando nenhuma das quatro tem valor.
 """)
-        .Produces<IndicatorsResponse>(StatusCodes.Status200OK);
+        .Produces<IndicatorsResponse>(StatusCodes.Status200OK)
+        .Produces<ErroDaApi>(StatusCodes.Status503ServiceUnavailable);
     }
 }

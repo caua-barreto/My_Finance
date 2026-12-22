@@ -1,7 +1,7 @@
 import { Transacao } from '../components/transacoes/transacao.model';
 import { ContextoFinanceiro, mediasMensais, mesesAte, resumirTransacoes } from './contexto';
 import { segmentar } from './ia.model';
-import { analisarSimulado, responderSimulado, sugerirMetas } from './ia.simulada';
+import { analisarSimulado, conversarSimulado, proporLancamentosSimulados, responderSimulado, sugerirMetas } from './ia.simulada';
 
 const hoje = new Date(2026, 11, 19); // 19/12/2026
 
@@ -100,3 +100,37 @@ describe('segmentar', () => {
     ]);
   });
 });
+
+describe('lançamentos pelo chat simulado', () => {
+  it('transforma frases em propostas de despesa e receita, sem gravar', () => {
+    const p = proporLancamentosSimulados('Gastei 45 no iFood ontem e paguei 23,40 de Uber; recebi 1.200 de freela dia 5', hoje);
+
+    expect(p.map((x) => x.transacao)).toEqual([
+      { descricao: 'iFood', valor: 45, data: '2026-12-18T12:00:00', tipo: 2, categoria: 'Alimentação' },
+      { descricao: 'Uber', valor: 23.4, data: '2026-12-19T12:00:00', tipo: 2, categoria: 'Transporte' },
+      { descricao: 'Freela', valor: 1200, data: '2026-12-05T12:00:00', tipo: 1, categoria: 'Freelance' },
+    ]);
+    expect(p.every((x) => x.acao === 'criar' && x.origem === 'chat')).toBe(true);
+  });
+
+  it('mantém acentos da descrição', () => {
+    expect(proporLancamentosSimulados('gastei 30 na farmácia.', hoje)[0].transacao).toMatchObject({ descricao: 'Farmácia', categoria: 'Saúde' });
+  });
+
+  it('dia no futuro vai para o mês anterior', () => {
+    expect(proporLancamentosSimulados('gastei 10 na farmácia dia 25', hoje)[0].transacao!.data).toBe('2026-11-25T12:00:00');
+  });
+
+  it('pergunta comum continua respondida sem cartões', () => {
+    const r = conversarSimulado({ periodo: 'dez/26' }, 'Como foi meu mês?', hoje);
+    expect(r.propostas).toEqual([]);
+    expect(r.texto.length).toBeGreaterThan(0);
+  });
+
+  it('com lançamento, avisa que nada é gravado antes de confirmar', () => {
+    const r = conversarSimulado({ periodo: 'dez/26' }, 'gastei 45 no ifood', hoje);
+    expect(r.propostas.length).toBe(1);
+    expect(r.texto).toContain('Confira e confirme');
+  });
+});
+

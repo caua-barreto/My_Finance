@@ -59,6 +59,7 @@ export class Metas {
 
   // ---------- Contexto para a IA ----------
   private readonly lancamentos = signal<Transacao[] | null>(null);
+  protected readonly falhouAoCarregar = signal(false);
 
   protected readonly contexto = computed<ContextoFinanceiro | null>(() => {
     const base = this.lancamentos();
@@ -82,9 +83,18 @@ export class Metas {
   });
 
   constructor() {
+    this.carregar();
+  }
+
+  /** Uma falha vira aviso com "Tentar de novo" (antes virava lista vazia e a IA via sobra de R$ 0,00). */
+  protected carregar(): void {
+    this.falhouAoCarregar.set(false);
     this.transacoes.listar().subscribe({
       next: (lista) => this.lancamentos.set(lista),
-      error: () => this.lancamentos.set([]),
+      error: (erro) => {
+        console.error('Falha ao buscar transações', erro);
+        this.falhouAoCarregar.set(true);
+      },
     });
   }
 

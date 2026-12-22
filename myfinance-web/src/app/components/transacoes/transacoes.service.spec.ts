@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Transacao } from './transacao.model';
 import { NovaTransacao, TransacoesService } from './transacoes.service';
+import { API } from '../../dados/api';
 
 describe('TransacoesService', () => {
   let service: TransacoesService;
@@ -28,7 +29,7 @@ describe('TransacoesService', () => {
     let criada: Transacao | undefined;
     service.adicionar(nova).subscribe((t) => (criada = t));
 
-    const pedido = http.expectOne('http://localhost:5036/api/transactions');
+    const pedido = http.expectOne(`${API}/transactions`);
     expect(pedido.request.method).toBe('POST');
     expect(pedido.request.body).toEqual(nova);
     pedido.flush({ ...nova, id: 165 });

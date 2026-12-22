@@ -19,6 +19,9 @@ public class DocumentacaoDaApi : IOpenApiDocumentTransformer
         ("Investimentos", "Renda variável (ações, FIIs, ETFs) e renda fixa. Ainda sem cotação atual."),
         ("Perfil e renda", "Renda mensal e objetivos gerais do usuário."),
         ("Indicadores", "Dólar, Selic, IPCA e IGP-M, buscados em APIs públicas."),
+        ("Propostas", "Mudanças sugeridas pelo chat ou pela importação. Só são gravadas quando o usuário confirma."),
+        ("Importação", "Leitura de extratos (OFX, CSV, Excel, PDF e imagem) em propostas de lançamento."),
+        ("Cotações", "Preço atual de ações, FIIs, ETFs, ativos dos EUA e moedas (brapi, com Yahoo Finance como reserva)."),
         ("IA", "Análises em texto e conversa sobre cada aba, geradas pelo DeepSeek a partir de números calculados no C#."),
     ];
 
@@ -34,6 +37,8 @@ public class DocumentacaoDaApi : IOpenApiDocumentTransformer
                 - Os dados ficam num banco SQLite (`myfinance.db`).
                 - As rotas de **IA** precisam da chave do DeepSeek: `dotnet user-secrets set "DeepSeek:ApiKey" "<sua chave>"`.
                   Sem ela, respondem **503**.
+                - As **cotações** usam o token da brapi: `dotnet user-secrets set "Cotacoes:BrapiToken" "<seu token>"`.
+                  Sem ele, os preços vêm do Yahoo Finance.
                 - Modelo, temperatura, limites e prompts ficam em `configs.json` e `system_prompt.json`, na raiz do repositório.
 
                 **Atenção:** os pedidos feitos por esta tela são reais. Um `POST` grava no banco, e as rotas de IA gastam créditos do DeepSeek.

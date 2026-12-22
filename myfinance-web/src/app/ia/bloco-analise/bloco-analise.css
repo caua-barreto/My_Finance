@@ -89,10 +89,16 @@ h2 {
   animation: surgir var(--movimento) var(--curva);
 }
 
-.botao.pequeno {
-  min-height: 2.125rem;
-  padding: 0.25rem 0.875rem;
-  font-size: 0.875rem;
+/* Cartões de proposta dentro da resposta da IA */
+.propostas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.confirmar-todas {
+  align-self: flex-end;
 }
 
 /* ---------- Texto ---------- */

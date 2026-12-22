@@ -16,9 +16,11 @@
 
 import { DatePipe } from '@angular/common';
 import { Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { PropostasService, mensagemDaFalha } from '../../dados/propostas';
 import { AnalistaService, chaveDoContexto } from '../analista.service';
+import { CartaoProposta } from '../cartao-proposta/cartao-proposta';
 import { ContextoFinanceiro } from '../contexto';
-import { Secao, analiseValida } from '../ia.model';
+import { Mensagem, Secao, analiseValida } from '../ia.model';
 import { TextoIa } from '../texto-ia/texto-ia';
 
 /** Perguntas prontas, mostradas enquanto a conversa está vazia. */
@@ -32,12 +34,13 @@ const PERGUNTAS: Record<Secao, string[]> = {
 
 @Component({
   selector: 'app-bloco-analise',
-  imports: [DatePipe, TextoIa],
+  imports: [DatePipe, TextoIa, CartaoProposta],
   templateUrl: './bloco-analise.html',
   styleUrl: './bloco-analise.css',
 })
 export class BlocoAnalise {
   private readonly analista = inject(AnalistaService);
+  private readonly propostas = inject(PropostasService);
 
   // ---------- Entradas ----------
   readonly secao = input.required<Secao>();
@@ -53,6 +56,8 @@ export class BlocoAnalise {
   protected readonly erro = signal('');
   protected readonly respondendo = signal(false);
   protected readonly simulada = this.analista.simulada;
+  /** Cartões sendo gravados agora ("em|indice"). Não é salvo: ao recarregar, volta a "pendente". */
+  protected readonly gravando = signal<ReadonlySet<string>>(new Set());
 
   private readonly lista = viewChild<ElementRef<HTMLElement>>('lista');
 
@@ -125,7 +130,7 @@ export class BlocoAnalise {
     this.rolarParaFim();
 
     this.analista.perguntar(this.secao(), ctx, historico, pergunta).subscribe({
-      next: (resposta) => this.analista.adicionarMensagem(this.secao(), 'ia', resposta),
+      next: (resposta) => this.analista.adicionarMensagem(this.secao(), 'ia', resposta.texto, resposta.propostas),
       error: (falha) => {
         this.analista.adicionarMensagem(this.secao(), 'ia', mensagemDeErro(falha, 'Não consegui responder agora. Tente de novo em instantes.'));
         this.respondendo.set(false);
@@ -136,6 +141,50 @@ export class BlocoAnalise {
         this.rolarParaFim();
       },
     });
+  }
+
+  // ---------- Cartões de proposta ----------
+
+  protected chave(m: Mensagem, indice: number): string {
+    return `${m.em}|${indice}`;
+  }
+
+  protected pendentes(m: Mensagem): number {
+    return m.propostas?.filter((p) => p.estado === 'pendente').length ?? 0;
+  }
+
+  /** Confirma um cartão, ou todos os pendentes da mensagem (indice = null). Um lote só: ou grava tudo, ou nada. */
+  protected confirmar(m: Mensagem, indice: number | null): void {
+    const indices = (m.propostas ?? [])
+      .map((p, i) => ({ p, i }))
+      .filter(({ p, i }) => p.estado === 'pendente' && (indice === null || i === indice) && !this.gravando().has(this.chave(m, i)))
+      .map(({ i }) => i);
+    if (!indices.length) return;
+
+    const chaves = indices.map((i) => this.chave(m, i));
+    this.gravando.update((s) => new Set([...s, ...chaves]));
+    const soltar = () => this.gravando.update((s) => new Set([...s].filter((c) => !chaves.includes(c))));
+    // Só o que a API conhece: o estado e o erro do cartão ficam no navegador.
+    const lote = indices.map((i) => {
+      const { estado: _estado, erro: _erro, ...proposta } = m.propostas![i];
+      return proposta;
+    });
+
+    this.propostas.aplicar(lote).subscribe({
+      next: () => {
+        soltar();
+        for (const i of indices) this.analista.decidirProposta(this.secao(), m.em, i, { estado: 'confirmada', erro: undefined });
+      },
+      error: (falha) => {
+        soltar();
+        const erro = mensagemDaFalha(falha, 'Não foi possível salvar. Tente de novo.');
+        for (const i of indices) this.analista.decidirProposta(this.secao(), m.em, i, { estado: 'pendente', erro });
+      },
+    });
+  }
+
+  protected descartar(m: Mensagem, indice: number): void {
+    this.analista.decidirProposta(this.secao(), m.em, indice, { estado: 'descartada', erro: undefined });
   }
 
   protected limpar(): void {

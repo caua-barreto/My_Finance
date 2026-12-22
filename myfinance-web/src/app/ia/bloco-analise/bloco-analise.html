@@ -72,6 +72,23 @@
             <span class="sr-only">{{ m.autor === 'voce' ? 'Você:' : 'IA:' }}</span>
             @if (m.autor === 'ia') {
               <app-texto-ia [texto]="m.texto" />
+              @if (m.propostas?.length) {
+                <div class="propostas" role="group" aria-label="Mudanças propostas pela IA">
+                  @for (p of m.propostas; track $index) {
+                    <app-cartao-proposta
+                      [proposta]="p"
+                      [ocupado]="gravando().has(chave(m, $index))"
+                      (confirmar)="confirmar(m, $index)"
+                      (descartar)="descartar(m, $index)"
+                    />
+                  }
+                  @if (pendentes(m) > 1) {
+                    <button type="button" class="botao pequeno confirmar-todas" (click)="confirmar(m, null)">
+                      Confirmar as {{ pendentes(m) }}
+                    </button>
+                  }
+                </div>
+              }
             } @else {
               {{ m.texto }}
             }

@@ -1,4 +1,11 @@
 <section class="pagina">
+  @if (erro(); as mensagem) {
+    <div class="aviso-erro" role="alert">
+      <span>{{ mensagem }}</span>
+      <button type="button" class="botao secundario pequeno" (click)="tentarDeNovo()">Tentar de novo</button>
+    </div>
+  }
+
   <header class="pagina-topo">
     <div>
       <h1>Patrimônio investido</h1>
@@ -56,22 +63,37 @@
       }
     </div>
 
-    <ul class="lista">
-      @for (a of lista(); track a.nome) {
-        <li>
-          <span class="marcador" [style.background]="corDa(a.classe)" aria-hidden="true"></span>
-          <span class="ativo">
-            <span class="ativo-nome">{{ a.nome }}</span>
-            <small>{{ a.classe }}</small>
-          </span>
-          <span class="valores">
-            <span class="num">{{ formatarReais(a.atual) }}</span>
-            <small class="num" [class.positivo]="rendimento(a) >= 0" [class.negativo]="rendimento(a) < 0">
-              {{ sinal(rendimento(a)) }}
-            </small>
-          </span>
-        </li>
-      }
-    </ul>
+    @if (carregando()) {
+      <ul class="lista carregando" aria-label="Buscando cotações">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <li><span class="marcador"></span><span class="linha-falsa"></span><span class="linha-falsa curta"></span></li>
+        }
+      </ul>
+    } @else if (lista().length === 0) {
+      <p class="vazio">Nenhum investimento cadastrado ainda.</p>
+    } @else {
+      <ul class="lista">
+        @for (a of lista(); track a.nome) {
+          <li>
+            <span class="marcador" [style.background]="corDa(a.classe)" aria-hidden="true"></span>
+            <span class="ativo">
+              <span class="ativo-nome">
+                {{ a.nome }}
+                @if (a.desatualizada) {
+                  <span class="selo-antiga" title="As fontes não responderam; este é o último preço guardado.">cotação antiga</span>
+                }
+              </span>
+              <small>{{ detalhe(a) }}</small>
+            </span>
+            <span class="valores">
+              <span class="num">{{ formatarReais(a.atual) }}</span>
+              <small class="num" [class.positivo]="rendimento(a) >= 0" [class.negativo]="rendimento(a) < 0">
+                {{ sinal(rendimento(a)) }}
+              </small>
+            </span>
+          </li>
+        }
+      </ul>
+    }
   </section>
 </section>

@@ -3,7 +3,6 @@
 //
 // Usados enquanto o frontend é desenvolvido sem a API.
 // Cada parte do app tem a sua chave: true usa os dados daqui, false usa a API.
-// Investimentos ainda usam sempre o exemplo (o backend não tem cotações).
 // =====================================================================
 
 import { Transacao } from '../components/transacoes/transacao.model';
@@ -14,6 +13,9 @@ export const TRANSACOES_DE_EXEMPLO = false;
 
 /** Indicadores de exemplo em vez de GET /api/indicadores. */
 export const INDICADORES_FIXOS = false;
+
+/** Carteira de exemplo em vez de GET /api/carteira (que busca as cotações na brapi e no Yahoo). */
+export const CARTEIRA_DE_EXEMPLO = false;
 
 /**
  * Com true, as análises e o chat vêm de ia/ia.simulada.ts, sem chamar nenhum modelo.

@@ -16,7 +16,9 @@ export interface Meta {
   origem: 'manual' | 'ia'; // quem criou: o usuário ou uma sugestão aceita da IA
 }
 
-export type ClasseAtivo = 'Renda fixa' | 'Ações' | 'Fundos imobiliários' | 'Internacional';
+export type ClasseAtivo = 'Renda fixa' | 'Ações' | 'Fundos imobiliários' | 'ETFs' | 'Internacional';
+
+export const CLASSES_DE_ATIVO: ClasseAtivo[] = ['Renda fixa', 'Ações', 'Fundos imobiliários', 'ETFs', 'Internacional'];
 
 /** Um ativo da carteira. */
 export interface Ativo {
@@ -24,12 +26,23 @@ export interface Ativo {
   classe: ClasseAtivo;
   investido: number;
   atual: number;
+  /** Os campos abaixo vêm de GET /api/carteira; os dados de exemplo não têm. */
+  ticker?: string | null;
+  precoAtual?: number | null;
+  /** brapi, yahoo, 'valor aplicado' ou 'sem cotação'. */
+  fonte?: string;
+  /** Horário da cotação (ISO). */
+  horario?: string | null;
+  /** true quando o preço não é o atual (fontes fora do ar). */
+  desatualizada?: boolean;
 }
 
 /** Indicadores econômicos, no mesmo formato que a API devolve. */
 export interface Indicadores {
-  dolar: number;
-  selic: number;
-  ipca: number;
-  igpm: number;
+  dolar: number | null;
+  selic: number | null;
+  /** IPCA acumulado em 12 meses (%). */
+  ipca: number | null;
+  /** IGP-M acumulado em 12 meses (%). */
+  igpm: number | null;
 }

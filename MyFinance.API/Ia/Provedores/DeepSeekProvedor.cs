@@ -29,8 +29,24 @@ public class DeepSeekProvedor(
 {
     public bool Configurado => !string.IsNullOrWhiteSpace(opcoes.CurrentValue.ApiKey);
 
-    public Task<string> CompletarAsync(IReadOnlyList<MensagemIA> mensagens, bool json, CancellationToken ct) =>
-        limite.Executar(() => Chamar(mensagens, json, ct), ct);
+    public async Task<string> CompletarAsync(IReadOnlyList<MensagemIA> mensagens, bool json, CancellationToken ct)
+    {
+        var resposta = await limite.Executar(() => Chamar(MontarCorpo(opcoes.CurrentValue, mensagens, json), ct), ct);
+        // No modo JSON, o DeepSeek pode devolver só espaços quando falha em gerar JSON.
+        if (string.IsNullOrWhiteSpace(resposta.Texto)) throw new RespostaVaziaException();
+        return resposta.Texto;
+    }
+
+    public async Task<RespostaComFerramentas> CompletarComFerramentasAsync(
+        IReadOnlyList<MensagemIA> mensagens, JsonArray ferramentas, CancellationToken ct)
+    {
+        var corpo = MontarCorpo(opcoes.CurrentValue, mensagens, json: false);
+        corpo["tools"] = ferramentas.DeepClone();
+        corpo["tool_choice"] = "auto";
+        var resposta = await limite.Executar(() => Chamar(corpo, ct), ct);
+        if (resposta.Chamadas.Count == 0 && string.IsNullOrWhiteSpace(resposta.Texto)) throw new RespostaVaziaException();
+        return resposta;
+    }
 
     /// <summary>Corpo do pedido, montado a partir da configuração atual.</summary>
     public static JsonObject MontarCorpo(DeepSeekOpcoes o, IReadOnlyList<MensagemIA> mensagens, bool json)
@@ -38,9 +54,7 @@ public class DeepSeekProvedor(
         var corpo = new JsonObject
         {
             ["model"] = o.Modelo,
-            ["messages"] = new JsonArray(mensagens
-                .Select(m => (JsonNode)new JsonObject { ["role"] = m.Papel, ["content"] = m.Conteudo })
-                .ToArray()),
+            ["messages"] = new JsonArray(mensagens.Select(Mensagem).ToArray()),
             ["max_tokens"] = o.MaxTokens,
             ["stream"] = false,
             ["thinking"] = new JsonObject { ["type"] = o.Pensar ? "enabled" : "disabled" },
@@ -51,7 +65,21 @@ public class DeepSeekProvedor(
         return corpo;
     }
 
-    private async Task<string> Chamar(IReadOnlyList<MensagemIA> mensagens, bool json, CancellationToken ct)
+    private static JsonNode Mensagem(MensagemIA m)
+    {
+        var no = new JsonObject { ["role"] = m.Papel, ["content"] = m.Conteudo };
+        if (m.IdDaChamada is not null) no["tool_call_id"] = m.IdDaChamada;
+        if (m.Chamadas is { Count: > 0 })
+            no["tool_calls"] = new JsonArray(m.Chamadas.Select(c => (JsonNode)new JsonObject
+            {
+                ["id"] = c.Id,
+                ["type"] = "function",
+                ["function"] = new JsonObject { ["name"] = c.Nome, ["arguments"] = c.Argumentos },
+            }).ToArray());
+        return no;
+    }
+
+    private async Task<RespostaComFerramentas> Chamar(JsonObject corpo, CancellationToken ct)
     {
         var o = opcoes.CurrentValue;
 
@@ -61,7 +89,7 @@ public class DeepSeekProvedor(
 
         using var pedido = new HttpRequestMessage(HttpMethod.Post, o.BaseUrl.TrimEnd('/') + "/chat/completions")
         {
-            Content = new StringContent(MontarCorpo(o, mensagens, json).ToJsonString(), System.Text.Encoding.UTF8, "application/json"),
+            Content = new StringContent(corpo.ToJsonString(), System.Text.Encoding.UTF8, "application/json"),
         };
         pedido.Headers.Authorization = new AuthenticationHeaderValue("Bearer", o.ApiKey);
 
@@ -97,11 +125,25 @@ public class DeepSeekProvedor(
             }
 
             using var doc = await JsonDocument.ParseAsync(await resposta.Content.ReadAsStreamAsync(prazo.Token), cancellationToken: prazo.Token);
-            var texto = doc.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString();
-
-            // No modo JSON, o DeepSeek pode devolver só espaços quando falha em gerar JSON.
-            if (string.IsNullOrWhiteSpace(texto)) throw new RespostaVaziaException();
-            return texto;
+            return Ler(doc.RootElement);
         }
+    }
+
+    /// <summary>Lê choices[0].message: texto e, se houver, tool_calls.</summary>
+    public static RespostaComFerramentas Ler(JsonElement raiz)
+    {
+        var mensagem = raiz.GetProperty("choices")[0].GetProperty("message");
+        var texto = mensagem.TryGetProperty("content", out var c) && c.ValueKind == JsonValueKind.String ? c.GetString() : null;
+        var chamadas = new List<ChamadaDeFerramenta>();
+        if (mensagem.TryGetProperty("tool_calls", out var lista) && lista.ValueKind == JsonValueKind.Array)
+            foreach (var chamada in lista.EnumerateArray())
+            {
+                var funcao = chamada.GetProperty("function");
+                chamadas.Add(new(
+                    chamada.GetProperty("id").GetString() ?? "",
+                    funcao.GetProperty("name").GetString() ?? "",
+                    funcao.TryGetProperty("arguments", out var a) ? a.GetString() ?? "{}" : "{}"));
+            }
+        return new(texto, chamadas);
     }
 }

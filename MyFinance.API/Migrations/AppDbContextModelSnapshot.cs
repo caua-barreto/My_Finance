@@ -87,10 +87,18 @@ namespace MyFinance.API.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Impressao")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Origem")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Type")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Impressao");
 
                     b.ToTable("Transactions");
                 });

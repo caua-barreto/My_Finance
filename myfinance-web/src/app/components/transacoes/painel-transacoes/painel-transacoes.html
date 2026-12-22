@@ -67,7 +67,7 @@
   }
 </section>
 
-<app-adicionar-transacao #dialogo [tipo]="tipo()" [categorias]="categorias()" (adicionada)="aoAdicionar($event)" />
+<app-adicionar-transacao #dialogo [tipo]="tipo()" [categorias]="categorias()" (adicionada)="aoAdicionar($event)" (importadas)="aoImportar($event)" />
 
 <!-- Confirmação rápida depois de adicionar -->
 <div class="toast" role="status" aria-live="polite">

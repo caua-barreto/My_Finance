@@ -21,10 +21,12 @@ import { Observable, delay, map, of } from 'rxjs';
 import { signalPersistido } from '../dados/armazenamento';
 import { USAR_IA_SIMULADA } from '../dados/exemplo';
 import { ContextoFinanceiro } from './contexto';
-import { Analise, Mensagem, Secao } from './ia.model';
-import { analisarSimulado, responderSimulado } from './ia.simulada';
+import type { Proposta } from '../dados/propostas';
+import { Analise, Mensagem, PropostaNoChat, RespostaDaConversa, Secao } from './ia.model';
+import { analisarSimulado, conversarSimulado } from './ia.simulada';
+import { API } from '../dados/api';
 
-const ROTA_IA = 'http://localhost:5036/api/ia';
+const ROTA_IA = `${API}/ia`;
 
 /** Análise guardada junto com a "assinatura" dos dados que a geraram. */
 export interface AnaliseSalva {
@@ -56,11 +58,14 @@ export class AnalistaService {
     return this.http.post<Analise>(`${ROTA_IA}/analise`, { secao, contexto });
   }
 
-  perguntar(secao: Secao, contexto: ContextoFinanceiro, historico: Mensagem[], pergunta: string): Observable<string> {
-    if (this.simulada) return of(responderSimulado(contexto, pergunta)).pipe(delay(800));
+  /** Resposta do chat. Pode trazer propostas de mudança (cartões para confirmar). */
+  perguntar(secao: Secao, contexto: ContextoFinanceiro, historico: Mensagem[], pergunta: string): Observable<RespostaDaConversa> {
+    if (this.simulada) return of(conversarSimulado(contexto, pergunta)).pipe(delay(800));
+    // Só autor e texto vão para o modelo; os cartões ficam no navegador.
+    const enviado = historico.map(({ autor, texto, em }) => ({ autor, texto, em }));
     return this.http
-      .post<{ texto: string }>(`${ROTA_IA}/conversa`, { secao, contexto, historico, pergunta })
-      .pipe(map((resposta) => resposta.texto));
+      .post<Partial<RespostaDaConversa>>(`${ROTA_IA}/conversa`, { secao, contexto, historico: enviado, pergunta })
+      .pipe(map((r) => ({ texto: r.texto ?? '', propostas: r.propostas ?? [] })));
   }
 
   // ---------- Estado salvo ----------
@@ -69,9 +74,22 @@ export class AnalistaService {
     this.analises.update((todas) => ({ ...todas, [secao]: { analise, chave: chaveDoContexto(contexto) } }));
   }
 
-  adicionarMensagem(secao: Secao, autor: Mensagem['autor'], texto: string): void {
+  adicionarMensagem(secao: Secao, autor: Mensagem['autor'], texto: string, propostas: Proposta[] = []): void {
     const mensagem: Mensagem = { autor, texto, em: new Date().toISOString() };
+    if (propostas.length) mensagem.propostas = propostas.map((p) => ({ ...p, estado: 'pendente' as const }));
     this.conversas.update((todas) => ({ ...todas, [secao]: [...(todas[secao] ?? []), mensagem] }));
+  }
+
+  /** Registra o que a pessoa decidiu sobre um cartão (fica salvo com a conversa). */
+  decidirProposta(secao: Secao, em: string, indice: number, mudanca: Pick<PropostaNoChat, 'estado'> & { erro?: string }): void {
+    this.conversas.update((todas) => ({
+      ...todas,
+      [secao]: (todas[secao] ?? []).map((m) =>
+        m.em !== em || !m.propostas
+          ? m
+          : { ...m, propostas: m.propostas.map((p, i) => (i === indice ? { ...p, ...mudanca } : p)) },
+      ),
+    }));
   }
 
   limparConversa(secao: Secao): void {

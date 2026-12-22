@@ -78,14 +78,15 @@ public static class CalculadoraDeFatos
 
         if (ctx.Carteira is not null) Carteira(f, ctx.Carteira);
 
-        if (ctx.Indicadores is { } ind)
+        if (ctx.Indicadores is { } ind && (ind.Dolar ?? ind.Selic ?? ind.Ipca ?? ind.Igpm) is not null)
         {
             f.AppendLine();
             f.AppendLine("INDICADORES ECONÔMICOS");
-            f.AppendLine($"- Dólar: {Reais(ind.Dolar)}");
-            f.AppendLine($"- Selic: {Pct(ind.Selic)} ao ano");
-            f.AppendLine($"- IPCA (12 meses): {Pct(ind.Ipca)}");
-            f.AppendLine($"- IGP-M (12 meses): {Pct(ind.Igpm)}");
+            // indicador indisponível não entra: melhor omitir que mandar zero
+            if (ind.Dolar is { } dolar) f.AppendLine($"- Dólar: {Reais(dolar)}");
+            if (ind.Selic is { } selic) f.AppendLine($"- Selic: {Pct(selic)} ao ano");
+            if (ind.Ipca is { } ipca) f.AppendLine($"- IPCA acumulado em 12 meses: {Pct(ipca)}");
+            if (ind.Igpm is { } igpm) f.AppendLine($"- IGP-M acumulado em 12 meses: {Pct(igpm)}");
         }
 
         return f.ToString().TrimEnd();

@@ -1,10 +1,28 @@
 // Carteira de investimentos: ativos e totais derivados.
-// Por enquanto vem dos dados de exemplo; a rota GET /api/investments
-// do backend entra aqui quando o frontend for ligado à API.
+// Vem de GET /api/carteira, que junta o banco com as cotações (brapi e Yahoo).
+// Com CARTEIRA_DE_EXEMPLO = true, usa os dados de exemplo.
 
-import { Injectable, computed, signal } from '@angular/core';
-import { ATIVOS_DE_EXEMPLO } from './exemplo';
-import { Ativo, ClasseAtivo } from './modelos';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { ATIVOS_DE_EXEMPLO, CARTEIRA_DE_EXEMPLO } from './exemplo';
+import { Ativo, CLASSES_DE_ATIVO, ClasseAtivo } from './modelos';
+import { API } from './api';
+
+const ROTA_CARTEIRA = `${API}/carteira`;
+
+/** Um item de GET /api/carteira. */
+interface ItemDaCarteira {
+  id: number;
+  nome: string;
+  ticker: string | null;
+  classe: string;
+  investido: number;
+  precoAtual: number | null;
+  atual: number;
+  fonte: string;
+  horario: string | null;
+  desatualizada: boolean;
+}
 
 export interface TotalClasse {
   classe: ClasseAtivo;
@@ -17,9 +35,30 @@ export function rendimentoDe(ativo: Ativo): number {
   return ativo.investido ? ((ativo.atual - ativo.investido) / ativo.investido) * 100 : 0;
 }
 
+/** Converte o item da API no Ativo usado pelas telas. */
+export function ativoDaApi(item: ItemDaCarteira): Ativo {
+  const classe = (CLASSES_DE_ATIVO as string[]).includes(item.classe) ? (item.classe as ClasseAtivo) : 'Ações';
+  return {
+    nome: item.nome,
+    classe,
+    investido: item.investido,
+    atual: item.atual,
+    ticker: item.ticker,
+    precoAtual: item.precoAtual,
+    fonte: item.fonte,
+    horario: item.horario,
+    desatualizada: item.desatualizada,
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class CarteiraService {
-  readonly ativos = signal<Ativo[]>(ATIVOS_DE_EXEMPLO);
+  private readonly http = inject(HttpClient);
+
+  readonly ativos = signal<Ativo[]>(CARTEIRA_DE_EXEMPLO ? ATIVOS_DE_EXEMPLO : []);
+  readonly carregando = signal(!CARTEIRA_DE_EXEMPLO);
+  /** Mensagem pronta para a tela, ou null. */
+  readonly erro = signal<string | null>(null);
 
   readonly patrimonio = computed(() => this.ativos().reduce((s, a) => s + a.atual, 0));
   readonly investido = computed(() => this.ativos().reduce((s, a) => s + a.investido, 0));
@@ -37,4 +76,28 @@ export class CarteiraService {
       .map(([classe, valor]) => ({ classe, valor, percentual: total ? (valor / total) * 100 : 0 }))
       .sort((a, b) => b.valor - a.valor);
   });
+
+  constructor() {
+    if (!CARTEIRA_DE_EXEMPLO) this.carregar();
+  }
+
+  /** Busca a carteira com as cotações do momento (o backend guarda cada preço por 30 min). */
+  carregar(): void {
+    this.carregando.set(true);
+    this.erro.set(null);
+    this.http.get<ItemDaCarteira[]>(ROTA_CARTEIRA).subscribe({
+      next: (itens) => {
+        this.ativos.set(itens.map(ativoDaApi));
+        this.carregando.set(false);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.erro.set(
+          e.status === 0
+            ? 'Não foi possível falar com a API. Confira se o backend está rodando.'
+            : 'Não foi possível carregar a carteira agora.',
+        );
+        this.carregando.set(false);
+      },
+    });
+  }
 }

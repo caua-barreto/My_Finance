@@ -35,7 +35,8 @@ public record CarteiraNoContexto(
     List<TotalClasse> Classes,
     List<AtivoNoContexto> Ativos);
 
-public record IndicadoresNoContexto(decimal Dolar, decimal Selic, decimal Ipca, decimal Igpm);
+/// <summary>null = indicador indisponível (a linha sai da folha de fatos). IPCA e IGP-M em 12 meses.</summary>
+public record IndicadoresNoContexto(decimal? Dolar, decimal? Selic, decimal? Ipca, decimal? Igpm);
 
 public record ContextoFinanceiro(
     string Periodo,
@@ -83,4 +84,6 @@ public record PedidoConversa(
     [property: Description("Mensagens anteriores da conversa; só as últimas são enviadas ao modelo.")] List<Mensagem>? Historico,
     [property: Description("Pergunta do usuário, até 1000 caracteres.")] string Pergunta);
 
-public record RespostaConversa(string Texto);
+public record RespostaConversa(
+    string Texto,
+    [property: Description("Mudanças propostas pela IA; só são gravadas depois de confirmadas em /api/propostas/aplicar.")] List<MyFinance.API.Propostas.Proposta> Propostas);

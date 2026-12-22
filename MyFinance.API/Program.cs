@@ -8,6 +8,7 @@
 // (Using) Bibliotecas/Frameworks puxados
 
 using Microsoft.EntityFrameworkCore;
+using MyFinance.API.Cotacoes;
 using MyFinance.API.Data;
 using MyFinance.API.Endpoints;
 using MyFinance.API.Features;
@@ -61,6 +62,32 @@ builder.Services.AddSingleton<MyFinance.API.Ia.Especialistas.Especialistas>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<AnalistaIA>();
+builder.Services.AddScoped<AgenteDoChat>();
+
+// ---------- Cotações ----------
+// brapi (principal da B3) e Yahoo (reserva e EUA/moedas). Seção "Cotacoes" do configs.json;
+// o token vem de user-secrets (Cotacoes:BrapiToken). As fontes são singletons porque
+// guardam estado (fila de uma chamada por vez e pausa da brapi); o HttpClient vem da fábrica.
+builder.Services.AddOptions<CotacoesOpcoes>().BindConfiguration(CotacoesOpcoes.Secao).ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<CotacoesOpcoes>, ValidarCotacoes>();
+builder.Services.AddHttpClient(BrapiFonte.Cliente, http => http.Timeout = Timeout.InfiniteTimeSpan);
+builder.Services.AddHttpClient(YahooFonte.Cliente, http =>
+{
+    http.Timeout = Timeout.InfiniteTimeSpan;
+    http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (X11; Linux x86_64) MyFinance/1.0");
+});
+builder.Services.AddSingleton<BrapiFonte>();
+builder.Services.AddSingleton<IFonteDeCotacao>(sp => sp.GetRequiredService<BrapiFonte>()); // ordem importa: brapi primeiro
+builder.Services.AddSingleton<IFonteDeCotacao, YahooFonte>();
+builder.Services.AddSingleton<ServicoDeCotacoes>();
+builder.Services.AddSingleton<ClassificadorDeAtivos>();
+builder.Services.AddScoped<ServicoDeCarteira>();
+
+// ---------- Propostas (chat e importação só mudam o banco por aqui) ----------
+builder.Services.AddScoped<MyFinance.API.Propostas.AplicadorDePropostas>();
+builder.Services.AddSingleton<MyFinance.API.Importacao.IOcr, MyFinance.API.Importacao.TesseractOcr>();
+builder.Services.AddScoped<MyFinance.API.Importacao.ExtratorPorIA>();
+builder.Services.AddScoped<MyFinance.API.Importacao.ServicoDeImportacao>();
 
     builder.Services.AddCors(options =>
 {
@@ -95,5 +122,11 @@ app.UseCors("AngularDev");
 
 app.MapFinanceEndpoints();
 app.MapIaEndpoints();
+app.MapCotacoesEndpoints();
+app.MapPropostasEndpoints();
+app.MapImportacaoEndpoints();
+
+// Aplica migrations novas e completa dados antigos antes de atender pedidos.
+await PreparacaoDoBanco.PrepararAsync(app.Services);
 
 app.Run();

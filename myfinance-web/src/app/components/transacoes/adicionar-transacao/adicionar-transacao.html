@@ -1,4 +1,4 @@
-<dialog #dialogo class="dialogo" aria-labelledby="titulo-adicionar" (close)="aoFechar()" (click)="cliqueNoFundo($event)">
+<dialog #dialogo class="dialogo" [class.extrato]="modo() === 'extrato'" aria-labelledby="titulo-adicionar" (close)="aoFechar()" (click)="cliqueNoFundo($event)">
   <div class="conteudo">
     <header class="topo">
       <h2 id="titulo-adicionar">Adicionar {{ tipo() }}</h2>
@@ -15,12 +15,15 @@
         <strong>Manual</strong>
         <span>Você preenche os dados e escolhe a categoria.</span>
       </button>
-      <button type="button" role="radio" class="modo" aria-checked="false" aria-disabled="true" disabled>
-        <strong>Extrato <span class="em-breve">Em breve</span></strong>
-        <span>Envie o extrato do banco: a IA lê, corrige e adiciona os lançamentos.</span>
+      <button type="button" role="radio" class="modo" [attr.aria-checked]="modo() === 'extrato'" (click)="modo.set('extrato')">
+        <strong>Extrato</strong>
+        <span>Envie o extrato ou a fatura e revise os lançamentos antes de adicionar.</span>
       </button>
     </div>
 
+    @if (modo() === 'extrato') {
+      <app-revisao-importacao [tipo]="tipo()" [categorias]="categorias()" (concluida)="aoImportar($event)" (cancelar)="fechar()" />
+    } @else {
     <!-- ===== Formulário manual ===== -->
     <form #formulario class="formulario" (submit)="salvar($event)" novalidate>
       <label class="campo largo">
@@ -65,5 +68,6 @@
         <button type="submit" class="botao" [disabled]="salvando()">{{ salvando() ? 'Salvando…' : 'Adicionar ' + tipo() }}</button>
       </div>
     </form>
+    }
   </div>
 </dialog>

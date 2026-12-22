@@ -3,7 +3,8 @@
 //
 // Duas formas de adicionar:
 //  - Manual: o usuário preenche descrição, valor, data e categoria.
-//  - Extrato: (em breve) a IA lê o extrato do banco, corrige e adiciona.
+//  - Extrato: envia OFX, CSV, Excel, PDF ou imagem; os lançamentos lidos
+//    aparecem numa tabela de revisão antes de serem gravados.
 //
 // Uso:  <app-adicionar-transacao #dialogo tipo="despesa" [categorias]="..."
 //                                (adicionada)="..." />
@@ -11,6 +12,7 @@
 // =====================================================================
 
 import { Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { RevisaoImportacao } from '../revisao-importacao/revisao-importacao';
 import { CODIGO_API, TipoTransacao, Transacao } from '../transacao.model';
 import { TransacoesService } from '../transacoes.service';
 
@@ -21,6 +23,7 @@ const NOVA_CATEGORIA = '__nova__';
   selector: 'app-adicionar-transacao',
   templateUrl: './adicionar-transacao.html',
   styleUrl: './adicionar-transacao.css',
+  imports: [RevisaoImportacao],
 })
 export class AdicionarTransacao {
   private readonly service = inject(TransacoesService);
@@ -28,6 +31,8 @@ export class AdicionarTransacao {
   readonly tipo = input.required<TipoTransacao>();
   readonly categorias = input<string[]>([]);
   readonly adicionada = output<Transacao>();
+  /** Quantos lançamentos vieram de um extrato importado. */
+  readonly importadas = output<number>();
 
   protected readonly NOVA_CATEGORIA = NOVA_CATEGORIA;
   protected readonly modo = signal<'manual' | 'extrato'>('manual');
@@ -68,6 +73,11 @@ export class AdicionarTransacao {
   /** Clique no fundo escuro fecha o diálogo. */
   protected cliqueNoFundo(evento: MouseEvent): void {
     if (evento.target === this.dialogo().nativeElement) this.fechar();
+  }
+
+  protected aoImportar(quantidade: number): void {
+    this.importadas.emit(quantidade);
+    this.fechar();
   }
 
   protected aoEscolherCategoria(evento: Event): void {

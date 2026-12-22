@@ -32,6 +32,12 @@
   </section>
 
   <!-- ===== Análise da IA + sugestões ===== -->
+  @if (falhouAoCarregar()) {
+    <div class="aviso-erro" role="alert">
+      <span>Não foi possível carregar as transações, então a IA não analisa as metas agora.</span>
+      <button type="button" class="botao secundario pequeno" (click)="carregar()">Tentar de novo</button>
+    </div>
+  }
   <app-bloco-analise secao="metas" titulo="Análise das suas metas" [contexto]="contexto()">
     @if (sugestoes().length) {
       <div class="sugestoes">

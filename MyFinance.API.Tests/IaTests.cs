@@ -149,39 +149,6 @@ public class AnalistaIATests
         Assert.Equal(2, provedor.Chamadas);
         Assert.Equal("Certo.", analise.Topicos[0]);
     }
-
-    [Fact]
-    public async Task Conversa_leva_o_historico_e_a_pergunta()
-    {
-        IReadOnlyList<MensagemIA>? enviadas = null;
-        var provedor = new ProvedorCaptura(m => enviadas = m);
-
-        var texto = await Criar(provedor).ConversarAsync("despesas", Ctx,
-            [new Mensagem("voce", "Oi", null), new Mensagem("ia", "Olá!", null)], " Onde cortar? ", CancellationToken.None);
-
-        Assert.Equal("resposta", texto);
-        Assert.Equal(["system", "user", "assistant", "user", "assistant", "user"], enviadas!.Select(m => m.Papel));
-        Assert.Equal("Onde cortar?", enviadas![^1].Conteudo);
-    }
-
-    [Fact]
-    public async Task Resposta_do_chat_sai_sem_travessao_e_sem_negrito_solto()
-    {
-        var texto = await Criar(new ProvedorFalso("Você gastou **R$ 50 — mais que o normal.")).ConversarAsync(
-            "despesas", Ctx, [], "Quanto gastei?", CancellationToken.None);
-
-        Assert.Equal("Você gastou R$ 50, mais que o normal.", texto);
-    }
-
-    private class ProvedorCaptura(Action<IReadOnlyList<MensagemIA>> capturar) : IProvedorIA
-    {
-        public bool Configurado => true;
-        public Task<string> CompletarAsync(IReadOnlyList<MensagemIA> mensagens, bool json, CancellationToken ct)
-        {
-            capturar(mensagens);
-            return Task.FromResult(" resposta ");
-        }
-    }
 }
 
 public class LimparTextoTests

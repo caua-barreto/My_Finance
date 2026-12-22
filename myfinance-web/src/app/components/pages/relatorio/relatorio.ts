@@ -36,22 +36,28 @@ export class Relatorio {
   private readonly metas = inject(MetasService);
   private readonly carteira = inject(CarteiraService);
   private readonly analista = inject(AnalistaService);
-  protected readonly indicadores = inject(IndicadoresService).valores;
+  private readonly servicoDeIndicadores = inject(IndicadoresService);
+  protected readonly indicadores = this.servicoDeIndicadores.valores;
 
   private readonly hoje = new Date();
   private readonly mes = chaveMes(this.hoje);
   protected readonly dataDeHoje = this.hoje.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
 
   private readonly base = signal<Transacao[] | null>(null);
+  protected readonly estado = signal<'carregando' | 'pronto' | 'erro'>('carregando');
   private readonly todas = computed(() => {
     const base = this.base();
     return base ? this.transacoes.juntar(base) : null;
   });
 
-  /** Tudo o que a IA precisa para falar do mês. */
+  /**
+   * Tudo o que a IA precisa para falar do mês. Fica null (nada vai para a IA)
+   * até as três fontes responderem: transações, carteira e indicadores.
+   * Se a carteira falhar, ela sai do contexto em vez de ir zerada.
+   */
   protected readonly contexto = computed<ContextoFinanceiro | null>(() => {
     const todas = this.todas();
-    if (!todas) return null;
+    if (!todas || this.carteira.carregando() || !this.servicoDeIndicadores.pronto()) return null;
 
     const anterior = deslocarMes(this.mes, -1);
     const medias = mediasMensais(todas, this.mes);
@@ -66,7 +72,7 @@ export class Relatorio {
       despesaMediaMensal: medias.despesa,
       metas: metasNoContexto(this.metas.metas()),
       perfil: this.metas.perfil(),
-      carteira: carteiraNoContexto(c.ativos(), c.classes(), c.patrimonio(), c.investido(), c.rentabilidade()),
+      carteira: c.erro() ? undefined : carteiraNoContexto(c.ativos(), c.classes(), c.patrimonio(), c.investido(), c.rentabilidade()),
       indicadores: this.indicadores(),
     };
   });
@@ -75,17 +81,29 @@ export class Relatorio {
   protected readonly insights = computed(() => this.analista.analises().resumo?.analise.insights ?? []);
 
   constructor() {
+    this.carregar();
+  }
+
+  /**
+   * Busca as transações (também usado pelo "Tentar de novo"). Uma falha vira
+   * estado de erro: antes virava lista vazia e a IA analisava R$ 0,00.
+   */
+  protected carregar(): void {
+    this.estado.set('carregando');
     this.transacoes.listar().subscribe({
-      next: (lista) => this.base.set(lista),
+      next: (lista) => {
+        this.base.set(lista);
+        this.estado.set('pronto');
+      },
       error: (erro) => {
         console.error('Falha ao buscar transações', erro);
-        this.base.set([]);
+        this.estado.set('erro');
       },
     });
   }
 
-  /** Número com duas casas no padrão brasileiro. */
-  protected decimal(valor: number): string {
-    return valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  /** Número com duas casas no padrão brasileiro; '—' quando o indicador não veio. */
+  protected decimal(valor: number | null): string {
+    return valor === null ? '—' : valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 }

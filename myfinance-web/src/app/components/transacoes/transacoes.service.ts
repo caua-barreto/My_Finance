@@ -14,8 +14,9 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, delay, of, tap } from 'rxjs';
 import { TRANSACOES_DE_EXEMPLO, transacoesDeExemplo } from '../../dados/exemplo';
 import { Transacao } from './transacao.model';
+import { API } from '../../dados/api';
 
-const ROTA_TRANSACOES = 'http://localhost:5036/api/transactions';
+const ROTA_TRANSACOES = `${API}/transactions`;
 
 /** O que o formulário manual informa; o id é o banco que cria. */
 export type NovaTransacao = Omit<Transacao, 'id'>;
@@ -26,6 +27,8 @@ export class TransacoesService {
 
   /** Lançamentos criados nesta sessão, para as telas não precisarem buscar tudo de novo. */
   readonly novas = signal<Transacao[]>([]);
+  /** Lançamentos excluídos nesta sessão (pelo chat ou pela importação). */
+  readonly excluidas = signal<ReadonlySet<number>>(new Set());
 
   constructor() {
     // Antes os lançamentos manuais ficavam só no navegador; agora vão para o banco.
@@ -46,9 +49,25 @@ export class TransacoesService {
     return pedido.pipe(tap((criada) => this.novas.update((lista) => [...lista, criada])));
   }
 
-  /** Lista buscada + criadas nesta sessão, sem repetir as que a lista já tem. */
+  /**
+   * Resultado de /api/propostas/aplicar: criadas e alteradas entram em "novas"
+   * (a versão nova substitui a antiga), excluídas somem de todas as telas.
+   */
+  registrar(gravadas: Transacao[], excluidas: number[] = []): void {
+    if (gravadas.length) {
+      const porId = new Map(gravadas.map((t) => [t.id, t]));
+      this.novas.update((lista) => [...lista.filter((t) => !porId.has(t.id)), ...gravadas]);
+    }
+    if (excluidas.length) this.excluidas.update((ids) => new Set([...ids, ...excluidas]));
+  }
+
+  /** Lista buscada + criadas/alteradas nesta sessão − excluídas. */
   juntar(base: Transacao[]): Transacao[] {
+    const novas = new Map(this.novas().map((t) => [t.id, t]));
+    const excluidas = this.excluidas();
     const ids = new Set(base.map((t) => t.id));
-    return [...base, ...this.novas().filter((t) => !ids.has(t.id))];
+    return [...base.map((t) => novas.get(t.id) ?? t), ...this.novas().filter((t) => !ids.has(t.id))].filter(
+      (t) => !excluidas.has(t.id),
+    );
   }
 }
