@@ -1,62 +1,62 @@
-<div class="cabecalho">
+<div class="header">
   <h2>Por categoria</h2>
 
   <!-- Troca só o visual; os dados são os mesmos -->
-  <div class="alternador" role="group" aria-label="Formato do gráfico">
+  <div class="toggle-group" role="group" aria-label="Formato do gráfico">
     <button type="button" [attr.aria-pressed]="format() === 'bars'" (click)="format.set('bars')">Barras</button>
     <button type="button" [attr.aria-pressed]="format() === 'pie'" (click)="format.set('pie')">Pizza</button>
   </div>
 </div>
 
 @if (totals().length === 0) {
-  <p class="vazio">Nenhum lançamento neste período.</p>
+  <p class="empty">Nenhum lançamento neste período.</p>
 } @else if (format() === 'bars') {
   <!-- ===== Barras horizontais: uma linha por categoria ===== -->
-  <ul class="barras" [class.com-selecao]="selected() !== null">
+  <ul class="bars" [class.has-selection]="selected() !== null">
     @for (item of totals(); track item.category) {
       <li>
         <button
           type="button"
-          class="linha"
-          [class.ativa]="item.category === selected()"
+          class="row"
+          [class.active]="item.category === selected()"
           [attr.aria-pressed]="item.category === selected()"
           (click)="categorySelected.emit(item.category)"
         >
-          <span class="nome">{{ item.category }}</span>
-          <span class="trilho">
-            <span class="barra" [style.width.%]="barWidth(item.amount)"></span>
+          <span class="name">{{ item.category }}</span>
+          <span class="track">
+            <span class="bar" [style.width.%]="barWidth(item.amount)"></span>
           </span>
-          <span class="valor">{{ displayAmount(item.amount, total(), unit()) }}</span>
+          <span class="amount">{{ displayAmount(item.amount, total(), unit()) }}</span>
         </button>
       </li>
     }
   </ul>
 } @else {
   <!-- ===== Pizza (rosca): maiores categorias + "Outros" ===== -->
-  <div class="pizza-area">
-    <div class="pizza" [style.background]="pieBackground()" role="img"
+  <div class="pie-area">
+    <div class="pie" [style.background]="pieBackground()" role="img"
          [attr.aria-label]="'Distribuição por categoria, total de ' + formatCurrency(total())">
-      <div class="centro">
+      <div class="center">
         <strong>{{ formatCurrency(total()) }}</strong>
         <span>no período</span>
       </div>
     </div>
 
-    <ul class="legenda">
+    <ul class="legend">
       @for (slice of slices(); track slice.category) {
         <li>
           <button
             type="button"
-            class="item-legenda"
-            [class.ativa]="slice.category === selected()"
-            [class.apagada]="selected() !== null && slice.category !== selected()"
+            class="legend-item"
+            [class.active]="slice.category === selected()"
+            [class.dimmed]="selected() !== null && slice.category !== selected()"
             [disabled]="!slice.clickable"
             [attr.aria-pressed]="slice.category === selected()"
             (click)="categorySelected.emit(slice.category)"
           >
-            <span class="cor" [style.background]="slice.color"></span>
-            <span class="nome">{{ slice.category }}</span>
-            <span class="valor">{{ displayAmount(slice.amount, total(), unit()) }}</span>
+            <span class="swatch" [style.background]="slice.color"></span>
+            <span class="name">{{ slice.category }}</span>
+            <span class="amount">{{ displayAmount(slice.amount, total(), unit()) }}</span>
           </button>
         </li>
       }
@@ -65,5 +65,5 @@
 }
 
 @if (selected()) {
-  <p class="dica">Clique de novo em <strong>{{ selected() }}</strong> para ver todas as categorias.</p>
+  <p class="hint">Clique de novo em <strong>{{ selected() }}</strong> para ver todas as categorias.</p>
 }

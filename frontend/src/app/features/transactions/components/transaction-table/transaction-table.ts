@@ -7,7 +7,7 @@
 //              - ordenação ao clicar no cabeçalho
 // USADO POR: transactions-panel
 //
-// Uso:  <app-tabela-transacoes [transactions]="..." [periodTotal]="..." [unit]="..." />
+// Uso:  <app-transaction-table [transactions]="..." [periodTotal]="..." [unit]="..." />
 // =====================================================================
 
 import { DatePipe } from '@angular/common';
@@ -46,7 +46,7 @@ function compare(a: Transaction, b: Transaction, column: Column): number {
 }
 
 @Component({
-  selector: 'app-tabela-transacoes',
+  selector: 'app-transaction-table',
   imports: [DatePipe],
   templateUrl: './transaction-table.html',
   styleUrl: './transaction-table.css',

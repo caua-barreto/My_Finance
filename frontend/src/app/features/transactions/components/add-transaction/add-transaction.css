@@ -1,40 +1,40 @@
-.dialogo {
+.dialog {
   width: min(34rem, calc(100% - 2rem));
   max-height: calc(100dvh - 2rem);
   padding: 0;
   border: 0;
-  border-radius: var(--raio-grande);
-  background: var(--cor-superficie);
-  color: var(--cor-tinta);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  color: var(--color-ink);
 }
 
-.dialogo.extrato {
+.dialog.statement {
   width: min(60rem, calc(100% - 2rem));
 }
 
-.dialogo::backdrop {
+.dialog::backdrop {
   background: rgb(20 40 29 / 0.35);
   backdrop-filter: blur(2px);
-  animation: aparecer var(--movimento) var(--curva);
+  animation: fade-in var(--motion) var(--ease);
 }
 
-.dialogo[open] {
-  animation: entrar var(--movimento) var(--curva);
+.dialog[open] {
+  animation: enter var(--motion) var(--ease);
 }
 
-@keyframes entrar {
+@keyframes enter {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
 
-.conteudo {
+.content {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
   padding: 1.5rem;
 }
 
-.topo {
+.header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -44,7 +44,7 @@ h2 {
   font-size: 1.25rem;
 }
 
-.fechar {
+.close {
   display: grid;
   place-items: center;
   width: 2.25rem;
@@ -52,79 +52,79 @@ h2 {
   border: 0;
   border-radius: 50%;
   background: none;
-  color: var(--cor-texto-suave);
+  color: var(--color-text-muted);
   cursor: pointer;
 }
 
-.fechar:hover {
-  background: var(--cor-fundo);
-  color: var(--cor-tinta);
+.close:hover {
+  background: var(--color-background);
+  color: var(--color-ink);
 }
 
 /* ---------- Manual / Extrato ---------- */
-.modos {
+.modes {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.625rem;
 }
 
-.modo {
+.mode {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.875rem 1rem;
-  border: 1px solid var(--cor-borda);
-  border-radius: var(--raio);
-  background: var(--cor-superficie);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
   text-align: left;
   cursor: pointer;
 }
 
-.modo strong {
+.mode strong {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   font-size: 0.9375rem;
 }
 
-.modo > span {
-  color: var(--cor-texto-suave);
+.mode > span {
+  color: var(--color-text-muted);
   font-size: 0.8125rem;
   line-height: 1.4;
 }
 
-.modo[aria-checked='true'] {
-  border-color: var(--cor-verde);
-  background: var(--cor-broto);
+.mode[aria-checked='true'] {
+  border-color: var(--color-green);
+  background: var(--color-sprout);
 }
 
 
 /* ---------- Formulário ---------- */
-.formulario {
+.form {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.875rem;
 }
 
-.largo {
+.wide {
   grid-column: 1 / -1;
 }
 
-.campo {
+.field {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
-  color: var(--cor-texto-suave);
+  color: var(--color-text-muted);
   font-size: 0.8125rem;
   font-weight: 500;
 }
 
-.erro {
-  color: var(--cor-alerta);
+.error {
+  color: var(--color-danger);
   font-size: 0.875rem;
 }
 
-.acoes {
+.actions {
   display: flex;
   justify-content: flex-end;
   gap: 0.5rem;
@@ -133,23 +133,23 @@ h2 {
 
 /* ---------- Celular: o diálogo sobe de baixo ---------- */
 @media (max-width: 640px) {
-  .dialogo {
+  .dialog {
     width: 100%;
     max-width: none;
     margin: auto 0 0;
-    border-radius: var(--raio-grande) var(--raio-grande) 0 0;
+    border-radius: var(--radius-large) var(--radius-large) 0 0;
   }
 
-  .conteudo {
+  .content {
     padding: 1.25rem 1rem calc(1.25rem + env(safe-area-inset-bottom));
   }
 
-  .modos,
-  .formulario {
+  .modes,
+  .form {
     grid-template-columns: 1fr;
   }
 
-  .acoes .botao {
+  .actions .button {
     flex: 1;
   }
 }

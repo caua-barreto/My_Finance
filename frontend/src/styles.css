@@ -7,42 +7,36 @@
 /* ---------- Tokens ---------- */
 :root {
   /* cores */
-  --cor-fundo: #f5f8f4;         /* fundo da página: branco com um toque de folha */
-  --cor-superficie: #ffffff;    /* painéis e listas */
-  --cor-tinta: #14281d;         /* texto principal (verde-floresta profundo) */
-  --cor-texto-suave: #5b6b61;   /* rótulos e texto secundário */
-  --cor-borda: #e2e9e3;         /* bordas e divisórias */
-  --cor-verde: #1f7a4d;         /* ação, barras, item ativo */
-  --cor-verde-forte: #165c3a;   /* hover do verde */
-  --cor-broto: #ddf1e4;         /* fundos suaves de destaque */
-  --cor-menta: #a9dcbd;         /* barras secundárias */
-  --cor-alerta: #b3261e;        /* saldo negativo, erros */
+  --color-background: #f5f8f4;         /* fundo da página: branco com um toque de folha */
+  --color-surface: #ffffff;    /* painéis e listas */
+  --color-ink: #14281d;         /* texto principal (verde-floresta profundo) */
+  --color-text-muted: #5b6b61;   /* rótulos e texto secundário */
+  --color-border: #e2e9e3;         /* bordas e divisórias */
+  --color-green: #1f7a4d;         /* ação, barras, item ativo */
+  --color-green-strong: #165c3a;   /* hover do verde */
+  --color-sprout: #ddf1e4;         /* fundos suaves de destaque */
+  --color-mint: #a9dcbd;         /* barras secundárias */
+  --color-danger: #b3261e;        /* saldo negativo, erros */
 
   /* forma */
-  --raio-grande: 20px;          /* painéis */
-  --raio: 12px;                 /* blocos internos */
-  --raio-pequeno: 8px;          /* campos */
+  --radius-large: 20px;          /* painéis */
+  --radius: 12px;                 /* blocos internos */
+  --radius-small: 8px;          /* campos */
 
   /* tipografia */
-  --fonte: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* movimento: durações e curva usadas em todo o app */
-  --movimento-rapido: 220ms;    /* hover, foco, cor */
-  --movimento: 380ms;           /* entradas e trocas de conteúdo */
-  --movimento-lento: 700ms;     /* barras que crescem */
+  --motion-fast: 220ms;    /* hover, foco, cor */
+  --motion: 380ms;           /* entradas e trocas de conteúdo */
+  --motion-slow: 700ms;     /* barras que crescem */
   /* ease-out cúbico: começa sem tranco e desacelera de forma contínua */
-  --curva: cubic-bezier(0.33, 1, 0.68, 1);
+  --ease: cubic-bezier(0.33, 1, 0.68, 1);
   /* ease-in-out: para cores que vão e voltam (hover), sem "estalo" na saída */
-  --curva-cor: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-color: cubic-bezier(0.4, 0, 0.2, 1);
 
   /* largura máxima do conteúdo */
-  --largura: 72rem;
-
-  /* nomes antigos, mantidos para não quebrar nada */
-  --cor-texto: var(--cor-tinta);
-  --cor-destaque: var(--cor-verde);
-  --cor-painel: var(--cor-superficie);
-  --cor-verde-escuro: var(--cor-borda);
+  --content-width: 72rem;
 }
 
 *,
@@ -57,10 +51,10 @@ html {
 
 body {
   margin: 0;
-  background: var(--cor-fundo);
-  color: var(--cor-tinta);
+  background: var(--color-background);
+  color: var(--color-ink);
   color-scheme: light;
-  font-family: var(--fonte);
+  font-family: var(--font);
   font-size: 1rem;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -89,7 +83,7 @@ textarea {
 
 /* ---------- Foco visível para quem navega pelo teclado ---------- */
 :focus-visible {
-  outline: 2px solid var(--cor-verde);
+  outline: 2px solid var(--color-green);
   outline-offset: 2px;
 }
 
@@ -104,18 +98,18 @@ textarea {
 }
 
 /* ---------- Página: coluna central usada por todas as abas ---------- */
-.pagina {
+.page {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
   width: 100%;
-  max-width: var(--largura);
+  max-width: var(--content-width);
   margin: 0 auto;
   padding: 2rem 1.5rem 3rem;
 }
 
 /* Cabeçalho da página: título + valor de destaque */
-.pagina-topo {
+.page-header {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -123,14 +117,14 @@ textarea {
   gap: 1rem 2rem;
 }
 
-.pagina-topo h1 {
+.page-header h1 {
   font-size: 1rem;
   font-weight: 500;
-  color: var(--cor-texto-suave);
+  color: var(--color-text-muted);
 }
 
 /* O número grande: a peça mais marcante de cada página */
-.valor-destaque {
+.highlight-amount {
   display: block;
   margin-top: 0.25rem;
   font-size: clamp(2.25rem, 6vw, 3.5rem);
@@ -138,14 +132,14 @@ textarea {
   line-height: 1.05;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
-  color: var(--cor-tinta);
+  color: var(--color-ink);
 }
 
 /* ---------- Superfície: painel branco com borda fina ---------- */
-.superficie {
-  border: 1px solid var(--cor-borda);
-  border-radius: var(--raio-grande);
-  background: var(--cor-superficie);
+.surface {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
 }
 
 /* ---------- Números alinhados ---------- */
@@ -155,34 +149,34 @@ textarea {
 }
 
 /* ---------- Campos de formulário ---------- */
-.campo-texto {
+.text-field {
   width: 100%;
   min-height: 2.5rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--cor-borda);
-  border-radius: var(--raio-pequeno);
-  background: var(--cor-superficie);
-  color: var(--cor-tinta);
-  transition: border-color var(--movimento-rapido) var(--curva),
-    box-shadow var(--movimento-rapido) var(--curva);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  transition: border-color var(--motion-fast) var(--ease),
+    box-shadow var(--motion-fast) var(--ease);
 }
 
-.campo-texto:hover {
-  border-color: var(--cor-menta);
+.text-field:hover {
+  border-color: var(--color-mint);
 }
 
-.campo-texto:focus-visible {
+.text-field:focus-visible {
   outline: 0;
-  border-color: var(--cor-verde);
-  box-shadow: 0 0 0 3px var(--cor-broto);
+  border-color: var(--color-green);
+  box-shadow: 0 0 0 3px var(--color-sprout);
 }
 
-.campo-texto::placeholder {
-  color: var(--cor-texto-suave);
+.text-field::placeholder {
+  color: var(--color-text-muted);
   opacity: 0.8;
 }
 
-select.campo-texto {
+select.text-field {
   appearance: none;
   padding-right: 2.25rem;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath stroke='%235b6b61' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6' d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
@@ -192,117 +186,117 @@ select.campo-texto {
 }
 
 /* ---------- Botões ---------- */
-.botao {
+.button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   min-height: 2.5rem;
   padding: 0.5rem 1.125rem;
-  border: 1px solid var(--cor-verde);
+  border: 1px solid var(--color-green);
   border-radius: 999px;
-  background: var(--cor-verde);
+  background: var(--color-green);
   color: #fff;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color var(--movimento-rapido) var(--curva-cor),
-    border-color var(--movimento-rapido) var(--curva-cor),
-    color var(--movimento-rapido) var(--curva-cor),
-    opacity var(--movimento-rapido) var(--curva-cor),
-    transform var(--movimento-rapido) var(--curva);
+  transition: background-color var(--motion-fast) var(--ease-color),
+    border-color var(--motion-fast) var(--ease-color),
+    color var(--motion-fast) var(--ease-color),
+    opacity var(--motion-fast) var(--ease-color),
+    transform var(--motion-fast) var(--ease);
 }
 
-.botao:active:not(:disabled) {
+.button:active:not(:disabled) {
   transform: scale(0.98);
 }
 
-.botao:hover {
-  background: var(--cor-verde-forte);
-  border-color: var(--cor-verde-forte);
+.button:hover {
+  background: var(--color-green-strong);
+  border-color: var(--color-green-strong);
 }
 
-.botao:disabled {
+.button:disabled {
   opacity: 0.6;
   cursor: progress;
 }
 
-.botao.secundario {
-  background: var(--cor-superficie);
-  border-color: var(--cor-borda);
-  color: var(--cor-tinta);
+.button.secondary {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-ink);
 }
 
-.botao.secundario:hover {
-  border-color: var(--cor-verde);
-  color: var(--cor-verde);
+.button.secondary:hover {
+  border-color: var(--color-green);
+  color: var(--color-green);
 }
 
-.botao.pequeno {
+.button.small {
   min-height: 2.125rem;
   padding: 0.25rem 0.875rem;
   font-size: 0.875rem;
 }
 
-.botao.perigo {
-  background: var(--cor-alerta);
-  border-color: var(--cor-alerta);
+.button.danger {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
 }
 
-.botao.perigo:hover {
-  background: color-mix(in srgb, var(--cor-alerta) 85%, #000);
-  border-color: color-mix(in srgb, var(--cor-alerta) 85%, #000);
+.button.danger:hover {
+  background: color-mix(in srgb, var(--color-danger) 85%, #000);
+  border-color: color-mix(in srgb, var(--color-danger) 85%, #000);
 }
 
 /* ---------- Alternador de duas ou mais opções (R$ | %, Barras | Pizza) ----------
    Uso: <div class="alternador"><button aria-pressed="true">A</button>...</div> */
-.alternador {
+.toggle-group {
   display: inline-flex;
   padding: 3px;
   border-radius: 999px;
-  background: var(--cor-fundo);
-  border: 1px solid var(--cor-borda);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
 }
 
-.alternador button {
+.toggle-group button {
   min-width: 3rem;
   padding: 0.3rem 0.875rem;
   border: 0;
   border-radius: 999px;
   background: none;
-  color: var(--cor-texto-suave);
+  color: var(--color-text-muted);
   font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
-  transition: background var(--movimento) var(--curva),
-    color var(--movimento-rapido) var(--curva),
-    box-shadow var(--movimento) var(--curva);
+  transition: background var(--motion) var(--ease),
+    color var(--motion-fast) var(--ease),
+    box-shadow var(--motion) var(--ease);
 }
 
-.alternador button:hover {
-  color: var(--cor-tinta);
+.toggle-group button:hover {
+  color: var(--color-ink);
 }
 
-.alternador button[aria-pressed='true'] {
-  background: var(--cor-superficie);
-  color: var(--cor-verde);
+.toggle-group button[aria-pressed='true'] {
+  background: var(--color-surface);
+  color: var(--color-green);
   font-weight: 600;
   box-shadow: 0 1px 2px rgb(20 40 29 / 0.08);
 }
 
 /* ---------- Barra de progresso fina (metas, alocação) ---------- */
-.progresso {
+.progress {
   height: 0.5rem;
   border-radius: 999px;
-  background: var(--cor-broto);
+  background: var(--color-sprout);
   overflow: hidden;
 }
 
-.progresso > span {
+.progress > span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--cor-verde);
-  transition: width var(--movimento-lento) var(--curva);
+  background: var(--color-green);
+  transition: width var(--motion-slow) var(--ease);
 }
 
 /* ---------- Movimento compartilhado ----------
@@ -311,18 +305,18 @@ a,
 button,
 summary {
   transition-property: color, background-color, border-color, box-shadow, opacity, transform;
-  transition-duration: var(--movimento-rapido);
-  transition-timing-function: var(--curva-cor);
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--ease-color);
 }
 
 /* Entrada usada por blocos que aparecem depois de uma ação
    (tópicos da análise, mensagens do chat, avisos). */
-@keyframes surgir {
+@keyframes rise-in {
   from { opacity: 0; transform: translate3d(0, 4px, 0); }
   to { opacity: 1; transform: none; }
 }
 
-@keyframes aparecer {
+@keyframes fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
@@ -331,30 +325,30 @@ summary {
 /* Crossfade contínuo: a antiga some enquanto a nova já entra, sem tela vazia
    no meio. Só opacity e transform, que a GPU anima sem recalcular layout. */
 ::view-transition-old(root) {
-  animation: var(--movimento-rapido) var(--curva-cor) both sumir-pagina;
+  animation: var(--motion-fast) var(--ease-color) both page-out;
 }
 
 ::view-transition-new(root) {
-  animation: var(--movimento) var(--curva) both entrar-pagina;
+  animation: var(--motion) var(--ease) both page-in;
 }
 
 /* barra do topo e menu do celular ficam parados durante a troca */
-::view-transition-group(barra),
-::view-transition-group(menu-abas) {
+::view-transition-group(top-bar),
+::view-transition-group(tab-menu) {
   animation: none;
 }
 
-@keyframes sumir-pagina {
+@keyframes page-out {
   to { opacity: 0; }
 }
 
-@keyframes entrar-pagina {
+@keyframes page-in {
   from { opacity: 0; transform: translate3d(0, 6px, 0); }
 }
 
 /* ---------- Telas pequenas ---------- */
 @media (max-width: 640px) {
-  .pagina {
+  .page {
     padding: 1.25rem 1rem 2rem;
   }
 }
@@ -376,7 +370,7 @@ summary {
 }
 
 /* Erro de carregamento com botão "Tentar de novo" (Resumo, Metas, Investimentos) */
-.aviso-erro {
+.error-notice {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -384,9 +378,9 @@ summary {
   gap: 0.5rem 1rem;
   margin-bottom: 1rem;
   padding: 0.75rem 1rem;
-  border-radius: var(--raio);
+  border-radius: var(--radius);
   background: #fbe9e7;
-  color: var(--cor-alerta);
+  color: var(--color-danger);
   font-size: 0.9375rem;
-  animation: surgir var(--movimento) var(--curva);
+  animation: rise-in var(--motion) var(--ease);
 }

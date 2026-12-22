@@ -27,7 +27,7 @@ const TABS: Tab[] = [
 
 @Component({
   imports: [RouterLink, RouterLinkActive],
-  selector: 'app-barra-cima',
+  selector: 'app-top-bar',
   styleUrl: './top-bar.css',
   templateUrl: './top-bar.html',
 })

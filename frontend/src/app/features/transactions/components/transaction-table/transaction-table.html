@@ -1,25 +1,25 @@
 <!-- Busca à esquerda, contagem e total à direita -->
-<div class="barra-superior">
-  <label class="busca">
+<div class="toolbar">
+  <label class="search">
     <span class="sr-only">Buscar pelo nome</span>
-    <input class="campo-texto" type="search" placeholder="Buscar pelo nome" [value]="search()" (input)="onSearch($event)" />
+    <input class="text-field" type="search" placeholder="Buscar pelo nome" [value]="search()" (input)="onSearch($event)" />
   </label>
 
-  <p class="resumo">
+  <p class="summary">
     <span>{{ rows().length }} {{ rows().length === 1 ? 'lançamento' : 'lançamentos' }}</span>
     <strong>{{ displayAmount(rowsTotal(), periodTotal(), unit()) }}</strong>
   </p>
 </div>
 
 <!-- A rolagem fica aqui dentro, para o cabeçalho continuar visível -->
-<div class="rolagem">
+<div class="scroll-area">
   <table>
     <thead>
       <tr>
         @for (column of columns; track column.id) {
-          <th scope="col" [class.numero]="column.id === 'amount'" [attr.aria-sort]="ariaSort(column.id)">
+          <th scope="col" [class.number]="column.id === 'amount'" [attr.aria-sort]="ariaSort(column.id)">
             <button type="button" (click)="sortBy(column.id)">
-              {{ column.label }}<span class="seta" aria-hidden="true">{{ sortArrow(column.id) }}</span>
+              {{ column.label }}<span class="arrow" aria-hidden="true">{{ sortArrow(column.id) }}</span>
             </button>
           </th>
         }
@@ -29,14 +29,14 @@
     <tbody>
       @for (transaction of rows(); track transaction.id) {
         <tr>
-          <td class="data">{{ transaction.date | date: 'dd/MM/yy' }}</td>
-          <td class="nome">{{ transaction.description || '—' }}</td>
-          <td class="cat"><span class="etiqueta">{{ categoryOf(transaction) }}</span></td>
-          <td class="numero">{{ displayAmount(transaction.amount, periodTotal(), unit()) }}</td>
+          <td class="date">{{ transaction.date | date: 'dd/MM/yy' }}</td>
+          <td class="name">{{ transaction.description || '—' }}</td>
+          <td class="category"><span class="tag">{{ categoryOf(transaction) }}</span></td>
+          <td class="number">{{ displayAmount(transaction.amount, periodTotal(), unit()) }}</td>
         </tr>
       } @empty {
         <tr>
-          <td colspan="4" class="vazio">Nenhum lançamento encontrado. Ajuste o período, a categoria ou a busca.</td>
+          <td colspan="4" class="empty">Nenhum lançamento encontrado. Ajuste o período, a categoria ou a busca.</td>
         </tr>
       }
     </tbody>

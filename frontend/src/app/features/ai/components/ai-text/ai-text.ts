@@ -9,15 +9,15 @@
 // Sem innerHTML: o texto vira elementos do Angular, então nada que a IA
 // escreva é interpretado como HTML.
 //
-// Uso:  <app-texto-ia [text]="message.text" />
-//       <app-texto-ia [text]="insight.text" [inline]="true" />  (só negrito, sem parágrafos)
+// Uso:  <app-ai-text [text]="message.text" />
+//       <app-ai-text [text]="insight.text" [inline]="true" />  (só negrito, sem parágrafos)
 // =====================================================================
 
 import { Component, computed, input } from '@angular/core';
 import { parseBold, parseTextBlocks } from './ai-text-format';
 
 @Component({
-  selector: 'app-texto-ia',
+  selector: 'app-ai-text',
   template: `
     @if (inline()) {
       @for (s of segments(); track $index) {@if (s.bold) {<strong>{{ s.text }}</strong>} @else {{{ s.text }}}}
@@ -41,7 +41,7 @@ import { parseBold, parseTextBlocks } from './ai-text-format';
     p + p, p + ul, ul + p, ul + ul { margin-top: 0.5rem; }
     ul { padding-left: 1.125rem; }
     li + li { margin-top: 0.25rem; }
-    li::marker { color: var(--cor-verde); }
+    li::marker { color: var(--color-green); }
     strong { font-weight: 650; color: inherit; }
   `,
 })

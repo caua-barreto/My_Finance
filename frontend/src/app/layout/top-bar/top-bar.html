@@ -1,7 +1,7 @@
-<header class="barra">
-  <div class="conteudo">
+<header class="bar">
+  <div class="content">
     <a class="logo" routerLink="/relatorio" aria-label="MyFinance, ir para o resumo">
-      <span class="marca" aria-hidden="true">
+      <span class="mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg">
           <rect width="24" height="24" rx="5" fill="#1f7a4c" />
           <path d="M5 18V10L10.5 14.5L14.5 10.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
@@ -16,16 +16,16 @@
     <nav class="menu" aria-label="Seções">
       @for (tab of tabs; track tab.route) {
         <a
-          class="aba"
+          class="tab"
           [routerLink]="tab.route"
-          routerLinkActive="ativa"
+          routerLinkActive="active"
           ariaCurrentWhenActive="page"
         >
-          <svg class="icone" viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
             <path [attr.d]="tab.icon" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
-          <span class="nome-longo">{{ tab.name }}</span>
-          <span class="nome-curto">{{ tab.shortName ?? tab.name }}</span>
+          <span class="long-name">{{ tab.name }}</span>
+          <span class="short-name">{{ tab.shortName ?? tab.name }}</span>
         </a>
       }
     </nav>

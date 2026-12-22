@@ -1,65 +1,65 @@
-.resumo {
-  color: var(--cor-texto-suave);
+.summary {
+  color: var(--color-text-muted);
   font-size: 0.9375rem;
 }
 
-.progresso.geral {
+.progress.overall {
   height: 0.875rem;
 }
 
-.botao.pequeno {
+.button.small {
   min-height: 2.125rem;
   padding: 0.25rem 0.875rem;
   font-size: 0.875rem;
 }
 
-.botao.perigo {
-  border-color: var(--cor-alerta);
-  background: var(--cor-alerta);
+.button.danger {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
 }
 
-.botao.perigo:hover {
+.button.danger:hover {
   border-color: #8f1d17;
   background: #8f1d17;
 }
 
 /* ---------- Sobre você ---------- */
-.sobre {
+.about {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   padding: 1.25rem;
 }
 
-.sobre h2 {
+.about h2 {
   font-size: 1.0625rem;
 }
 
-.ajuda {
+.help {
   max-width: 68ch;
-  color: var(--cor-texto-suave);
+  color: var(--color-text-muted);
   font-size: 0.9375rem;
 }
 
-.sobre textarea {
+.about textarea {
   min-height: 6.5rem;
   margin-top: 0.25rem;
   resize: vertical;
   line-height: 1.55;
 }
 
-.salvo {
-  color: var(--cor-texto-suave);
+.saved {
+  color: var(--color-text-muted);
   font-size: 0.8125rem;
 }
 
 /* ---------- Sugestões da IA (dentro do bloco de análise) ---------- */
-.sugestoes h3 {
+.suggestions h3 {
   margin-bottom: 0.625rem;
   font-size: 0.9375rem;
 }
 
-.sugestoes ul {
+.suggestions ul {
   display: flex;
   flex-direction: column;
   gap: 0.625rem;
@@ -68,45 +68,45 @@
   list-style: none;
 }
 
-.sugestoes li {
+.suggestions li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1rem;
   padding: 0.875rem 1rem;
-  border: 1.5px dashed var(--cor-menta);
-  border-radius: var(--raio);
+  border: 1.5px dashed var(--color-mint);
+  border-radius: var(--radius);
 }
 
-.sugestao-texto {
+.suggestion-text {
   display: flex;
   flex: 1 1 18rem;
   flex-direction: column;
   gap: 0.125rem;
 }
 
-.sugestao-texto span {
+.suggestion-text span {
   font-size: 0.9375rem;
 }
 
-.sugestao-texto small {
-  color: var(--cor-texto-suave);
+.suggestion-text small {
+  color: var(--color-text-muted);
   font-size: 0.8125rem;
 }
 
-.sugestao-acoes {
+.suggestion-actions {
   display: flex;
   gap: 0.5rem;
 }
 
 /* ---------- Lista de metas ---------- */
-.titulo-secao {
+.section-title {
   margin-top: 0.75rem;
   font-size: 1.0625rem;
 }
 
-.metas {
+.goals {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
   gap: 1rem;
@@ -115,14 +115,14 @@
   list-style: none;
 }
 
-.meta {
+.goal {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   padding: 1.25rem;
 }
 
-.meta-topo {
+.goal-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -133,59 +133,59 @@ h3 {
   font-size: 1.0625rem;
 }
 
-.selo {
+.badge {
   flex: none;
   padding: 0.125rem 0.625rem;
   border-radius: 999px;
-  background: var(--cor-fundo);
-  color: var(--cor-texto-suave);
+  background: var(--color-background);
+  color: var(--color-text-muted);
   font-size: 0.8125rem;
   white-space: nowrap;
 }
 
-.concluida .selo {
-  background: var(--cor-verde);
+.completed .badge {
+  background: var(--color-green);
   color: #fff;
   font-weight: 600;
 }
 
-.origem {
+.source {
   align-self: flex-start;
   margin-top: -0.375rem;
-  color: var(--cor-verde);
+  color: var(--color-green);
   font-size: 0.8125rem;
   font-weight: 500;
 }
 
-.valores {
+.amounts {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.25rem 0.5rem;
 }
 
-.valores strong {
+.amounts strong {
   font-size: 1.5rem;
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 
-.valores span {
-  color: var(--cor-texto-suave);
+.amounts span {
+  color: var(--color-text-muted);
   font-size: 0.9375rem;
 }
 
-.dica {
-  color: var(--cor-texto-suave);
+.hint {
+  color: var(--color-text-muted);
   font-size: 0.875rem;
 }
 
-.dica strong {
-  color: var(--cor-tinta);
+.hint strong {
+  color: var(--color-ink);
   font-weight: 600;
 }
 
-.meta-rodape {
+.goal-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -193,48 +193,48 @@ h3 {
   margin-top: auto;
 }
 
-.remover {
+.remove {
   margin-left: auto;
   padding: 0.25rem 0.5rem;
   border: 0;
-  border-radius: var(--raio-pequeno);
+  border-radius: var(--radius-small);
   background: none;
-  color: var(--cor-texto-suave);
+  color: var(--color-text-muted);
   font-size: 0.875rem;
   cursor: pointer;
 }
 
-.remover:hover {
+.remove:hover {
   background: #fbe9e7;
-  color: var(--cor-alerta);
+  color: var(--color-danger);
 }
 
-.confirmar {
+.confirm {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   margin-top: auto;
   padding: 0.625rem 0.75rem;
-  border-radius: var(--raio);
+  border-radius: var(--radius);
   background: #fbe9e7;
-  animation: surgir var(--movimento) var(--curva);
+  animation: rise-in var(--motion) var(--ease);
 }
 
-.confirmar span {
+.confirm span {
   flex: 1;
-  color: var(--cor-alerta);
+  color: var(--color-danger);
   font-size: 0.875rem;
   font-weight: 500;
 }
 
-.guardar {
+.add-savings {
   display: flex;
   gap: 0.5rem;
 }
 
 /* ---------- Nova meta ---------- */
-.adicionar {
+.add {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -243,80 +243,80 @@ h3 {
   width: 100%;
   height: 100%;
   min-height: 12rem;
-  border: 1.5px dashed var(--cor-menta);
-  border-radius: var(--raio-grande);
+  border: 1.5px dashed var(--color-mint);
+  border-radius: var(--radius-large);
   background: none;
-  color: var(--cor-verde-forte);
+  color: var(--color-green-strong);
   font-weight: 600;
   cursor: pointer;
-  transition: background var(--movimento-rapido) var(--curva-cor), border-color var(--movimento-rapido) var(--curva-cor), color var(--movimento-rapido) var(--curva-cor);
+  transition: background var(--motion-fast) var(--ease-color), border-color var(--motion-fast) var(--ease-color), color var(--motion-fast) var(--ease-color);
 }
 
-.adicionar:hover {
-  background: var(--cor-broto);
+.add:hover {
+  background: var(--color-sprout);
 }
 
-.mais {
+.plus {
   display: grid;
   place-items: center;
   width: 2.5rem;
   height: 2.5rem;
   border-radius: 50%;
-  background: var(--cor-broto);
+  background: var(--color-sprout);
   font-size: 1.5rem;
   font-weight: 400;
   line-height: 1;
 }
 
-.form-nova {
+.new-goal-form {
   display: flex;
   flex-direction: column;
   gap: 0.875rem;
   padding: 1.25rem;
 }
 
-.form-nova label {
+.new-goal-form label {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
-  color: var(--cor-texto-suave);
+  color: var(--color-text-muted);
   font-size: 0.8125rem;
   font-weight: 500;
 }
 
-.duas {
+.two-columns {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
 }
 
-.acoes {
+.actions {
   display: flex;
   justify-content: flex-end;
   gap: 0.5rem;
 }
 
 @media (max-width: 640px) {
-  .duas {
+  .two-columns {
     grid-template-columns: 1fr;
   }
 
-  .sugestao-acoes {
+  .suggestion-actions {
     width: 100%;
   }
 
-  .sugestao-acoes .botao {
+  .suggestion-actions .button {
     flex: 1;
   }
 }
 
 /* ---------- Movimento ---------- */
-.sugestoes li,
-.form-nova,
-.salvo {
-  animation: surgir var(--movimento) var(--curva);
+.suggestions li,
+.new-goal-form,
+.saved {
+  animation: rise-in var(--motion) var(--ease);
 }
 
-.meta {
-  transition: border-color var(--movimento-rapido) var(--curva-cor);
+.goal {
+  transition: border-color var(--motion-fast) var(--ease-color);
 }

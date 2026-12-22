@@ -6,7 +6,7 @@
 //            via model().
 // USADO POR: transactions-panel
 //
-// Uso:  <app-filtros-transacoes [(filters)]="filters" [months]="..." [categories]="..." />
+// Uso:  <app-transaction-filters [(filters)]="filters" [months]="..." [categories]="..." />
 // =====================================================================
 
 import { Component, input, model } from '@angular/core';
@@ -14,7 +14,7 @@ import { monthLabel } from '../../../../shared/date.utils';
 import { FilterState } from '../../models/transaction.model';
 
 @Component({
-  selector: 'app-filtros-transacoes',
+  selector: 'app-transaction-filters',
   templateUrl: './transaction-filters.html',
   styleUrl: './transaction-filters.css',
 })

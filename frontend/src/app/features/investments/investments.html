@@ -1,32 +1,32 @@
-<section class="pagina">
+<section class="page">
   @if (error(); as message) {
-    <div class="aviso-erro" role="alert">
+    <div class="error-notice" role="alert">
       <span>{{ message }}</span>
-      <button type="button" class="botao secundario pequeno" (click)="retry()">Tentar de novo</button>
+      <button type="button" class="button secondary small" (click)="retry()">Tentar de novo</button>
     </div>
   }
 
-  <header class="pagina-topo">
+  <header class="page-header">
     <div>
       <h1>Patrimônio investido</h1>
-      <strong class="valor-destaque">{{ formatCurrency(netWorth()) }}</strong>
+      <strong class="highlight-amount">{{ formatCurrency(netWorth()) }}</strong>
     </div>
-    <p class="ganho" [class.perda]="gain() < 0">
+    <p class="gain" [class.loss]="gain() < 0">
       <strong class="num">{{ formatSigned(returnPercentage()) }}</strong>
       <span>{{ formatCurrency(gain()) }} sobre {{ formatCurrency(invested()) }} aplicados</span>
     </p>
   </header>
 
   <!-- ===== Alocação ===== -->
-  <section class="alocacao" aria-labelledby="allocation-title">
+  <section class="allocation" aria-labelledby="allocation-title">
     <h2 id="allocation-title" class="sr-only">Alocação por classe</h2>
 
-    <div class="barra-alocacao" aria-hidden="true">
+    <div class="allocation-bar" aria-hidden="true">
       @for (c of classes(); track c.assetClass) {
         <span
           [style.flex-grow]="c.percentage"
           [style.background]="c.color"
-          [class.apagada]="selectedClass() !== null && selectedClass() !== c.assetClass"
+          [class.dimmed]="selectedClass() !== null && selectedClass() !== c.assetClass"
         ></span>
       }
     </div>
@@ -36,15 +36,15 @@
         <li>
           <button
             type="button"
-            class="classe"
-            [class.ativa]="selectedClass() === c.assetClass"
+            class="asset-class"
+            [class.active]="selectedClass() === c.assetClass"
             [attr.aria-pressed]="selectedClass() === c.assetClass"
             (click)="toggleClass(c.assetClass)"
           >
-            <span class="ponto" [style.background]="c.color"></span>
-            <span class="classe-nome">{{ c.assetClass }}</span>
-            <span class="classe-pct num">{{ c.percentage.toFixed(0) }}%</span>
-            <span class="classe-valor num">{{ formatCurrency(c.amount) }}</span>
+            <span class="dot" [style.background]="c.color"></span>
+            <span class="class-name">{{ c.assetClass }}</span>
+            <span class="class-percentage num">{{ c.percentage.toFixed(0) }}%</span>
+            <span class="class-amount num">{{ formatCurrency(c.amount) }}</span>
           </button>
         </li>
       }
@@ -52,42 +52,42 @@
   </section>
 
   <!-- ===== Análise da IA ===== -->
-  <app-bloco-analise section="investimentos" title="Análise da sua carteira" [context]="context()" />
+  <app-analysis-block section="investimentos" title="Análise da sua carteira" [context]="context()" />
 
   <!-- ===== Ativos ===== -->
-  <section class="superficie ativos">
-    <div class="ativos-topo">
+  <section class="surface assets">
+    <div class="assets-header">
       <h2>{{ selectedClass() ?? 'Todos os ativos' }}</h2>
       @if (selectedClass()) {
-        <button type="button" class="botao secundario pequeno" (click)="selectedClass.set(null)">Mostrar todos</button>
+        <button type="button" class="button secondary small" (click)="selectedClass.set(null)">Mostrar todos</button>
       }
     </div>
 
     @if (loading()) {
-      <ul class="lista carregando" aria-label="Buscando cotações">
+      <ul class="list loading" aria-label="Buscando cotações">
         @for (i of [1, 2, 3, 4]; track i) {
-          <li><span class="marcador"></span><span class="linha-falsa"></span><span class="linha-falsa curta"></span></li>
+          <li><span class="marker"></span><span class="skeleton-line"></span><span class="skeleton-line short"></span></li>
         }
       </ul>
     } @else if (visibleAssets().length === 0) {
-      <p class="vazio">Nenhum investimento cadastrado ainda.</p>
+      <p class="empty">Nenhum investimento cadastrado ainda.</p>
     } @else {
-      <ul class="lista">
+      <ul class="list">
         @for (a of visibleAssets(); track a.name) {
           <li>
-            <span class="marcador" [style.background]="colorOf(a.assetClass)" aria-hidden="true"></span>
-            <span class="ativo">
-              <span class="ativo-nome">
+            <span class="marker" [style.background]="colorOf(a.assetClass)" aria-hidden="true"></span>
+            <span class="asset">
+              <span class="asset-name">
                 {{ a.name }}
                 @if (a.isStale) {
-                  <span class="selo-antiga" title="As fontes não responderam; este é o último preço guardado.">cotação antiga</span>
+                  <span class="stale-badge" title="As fontes não responderam; este é o último preço guardado.">cotação antiga</span>
                 }
               </span>
               <small>{{ detail(a) }}</small>
             </span>
-            <span class="valores">
+            <span class="amounts">
               <span class="num">{{ formatCurrency(a.currentValue) }}</span>
-              <small class="num" [class.positivo]="returnOf(a) >= 0" [class.negativo]="returnOf(a) < 0">
+              <small class="num" [class.positive]="returnOf(a) >= 0" [class.negative]="returnOf(a) < 0">
                 {{ formatSigned(returnOf(a)) }}
               </small>
             </span>

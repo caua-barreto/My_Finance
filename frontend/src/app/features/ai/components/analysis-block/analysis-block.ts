@@ -5,7 +5,7 @@
 //            da aba, com uma conversa embutida logo abaixo.
 // USADO POR: overview, transactions-panel, goals e investments
 //
-// Uso:  <app-bloco-analise section="despesas" title="Análise das despesas"
+// Uso:  <app-analysis-block section="despesas" title="Análise das despesas"
 //                          [context]="context()" />
 //
 // FLUXO DA ANÁLISE:
@@ -45,7 +45,7 @@ const SUGGESTED_QUESTIONS: Record<Section, string[]> = {
 };
 
 @Component({
-  selector: 'app-bloco-analise',
+  selector: 'app-analysis-block',
   imports: [DatePipe, AiText, ProposalCard],
   templateUrl: './analysis-block.html',
   styleUrl: './analysis-block.css',

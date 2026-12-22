@@ -1,47 +1,47 @@
 /* Filtros numa linha; quebram para baixo se faltar espaço */
-.filtros {
+.filters {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 0.75rem;
   padding-bottom: 1.25rem;
-  border-bottom: 1px solid var(--cor-borda);
+  border-bottom: 1px solid var(--color-border);
 }
 
 /* Rótulo pequeno acima de cada controle */
-.campo {
+.field {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
   min-width: 11rem;
-  color: var(--cor-texto-suave);
+  color: var(--color-text-muted);
   font-size: 0.8125rem;
   font-weight: 500;
 }
 
 /* O seletor de unidade vai para a direita */
-.unidade {
+.unit {
   min-width: 0;
   margin-left: auto;
 }
 
-.unidade .alternador {
+.unit .toggle-group {
   min-height: 2.5rem;
   align-items: center;
 }
 
 /* Celular: período e categoria dividem a linha, unidade embaixo */
 @media (max-width: 640px) {
-  .filtros {
+  .filters {
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
 
-  .campo {
+  .field {
     min-width: 0;
   }
 
-  .unidade {
+  .unit {
     grid-column: 1 / -1;
     flex-direction: row;
     align-items: center;

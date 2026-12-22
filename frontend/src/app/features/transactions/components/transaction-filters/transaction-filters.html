@@ -1,8 +1,8 @@
-<div class="filtros">
+<div class="filters">
   <!-- Período: meses com lançamentos + atalhos -->
-  <label class="campo">
+  <label class="field">
     <span>Período</span>
-    <select class="campo-texto" (change)="change('period', inputValue($event))">
+    <select class="text-field" (change)="change('period', inputValue($event))">
       @for (month of months(); track month) {
         <option [value]="month" [selected]="filters().period === month">{{ monthLabel(month) }}</option>
       }
@@ -14,20 +14,20 @@
 
   <!-- Datas aparecem só no período personalizado -->
   @if (filters().period === 'custom') {
-    <label class="campo">
+    <label class="field">
       <span>De</span>
-      <input class="campo-texto" type="date" [value]="filters().from" (change)="change('from', inputValue($event))" />
+      <input class="text-field" type="date" [value]="filters().from" (change)="change('from', inputValue($event))" />
     </label>
-    <label class="campo">
+    <label class="field">
       <span>Até</span>
-      <input class="campo-texto" type="date" [value]="filters().to" (change)="change('to', inputValue($event))" />
+      <input class="text-field" type="date" [value]="filters().to" (change)="change('to', inputValue($event))" />
     </label>
   }
 
   <!-- Categoria: valor vazio = todas -->
-  <label class="campo">
+  <label class="field">
     <span>Categoria</span>
-    <select class="campo-texto" (change)="change('category', inputValue($event) || null)">
+    <select class="text-field" (change)="change('category', inputValue($event) || null)">
       <option value="" [selected]="filters().category === null">Todas</option>
       @for (category of categories(); track category) {
         <option [value]="category" [selected]="filters().category === category">{{ category }}</option>
@@ -36,9 +36,9 @@
   </label>
 
   <!-- Unidade: vale para o gráfico e para a tabela -->
-  <div class="campo unidade">
+  <div class="field unit">
     <span id="unit-label">Mostrar em</span>
-    <div class="alternador" role="group" aria-labelledby="unit-label">
+    <div class="toggle-group" role="group" aria-labelledby="unit-label">
       <button
         type="button"
         [attr.aria-pressed]="filters().unit === 'amount'"

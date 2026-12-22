@@ -1,20 +1,20 @@
-.barra {
+.bar {
   position: sticky;
   top: 0;
   z-index: 10;
   /* nome próprio: a barra fica parada enquanto a página troca */
-  view-transition-name: barra;
-  background: color-mix(in srgb, var(--cor-fundo) 88%, transparent);
+  view-transition-name: top-bar;
+  background: color-mix(in srgb, var(--color-background) 88%, transparent);
   backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--cor-borda);
+  border-bottom: 1px solid var(--color-border);
 }
 
-.conteudo {
+.content {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1.5rem;
-  max-width: var(--largura);
+  max-width: var(--content-width);
   margin: 0 auto;
   padding: 0.75rem 1.5rem;
 }
@@ -24,14 +24,14 @@
   display: inline-flex;
   align-items: center;
   gap: 0.625rem;
-  color: var(--cor-tinta);
+  color: var(--color-ink);
   font-size: 1.125rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   text-decoration: none;
 }
 
-.marca {
+.mark {
   display: grid;
   place-items: center;
   width: 2rem;
@@ -39,7 +39,7 @@
   flex: none;
 }
 
-.marca svg {
+.mark svg {
   display: block;
   width: 100%;
   height: 100%;
@@ -50,112 +50,112 @@
   display: flex;
   gap: 0.25rem;
   padding: 4px;
-  border: 1px solid var(--cor-borda);
+  border: 1px solid var(--color-border);
   border-radius: 999px;
-  background: var(--cor-superficie);
+  background: var(--color-surface);
 }
 
-.aba {
+.tab {
   display: inline-flex;
   align-items: center;
   padding: 0.45rem 1rem;
   border-radius: 999px;
-  color: var(--cor-texto-suave);
+  color: var(--color-text-muted);
   font-size: 0.9375rem;
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
-  transition: background var(--movimento) var(--curva-cor), color var(--movimento-rapido) var(--curva-cor);
+  transition: background var(--motion) var(--ease-color), color var(--motion-fast) var(--ease-color);
 }
 
-.aba:hover {
-  color: var(--cor-tinta);
-  background: var(--cor-fundo);
+.tab:hover {
+  color: var(--color-ink);
+  background: var(--color-background);
 }
 
-.aba.ativa {
-  background: var(--cor-broto);
-  color: var(--cor-verde-forte);
+.tab.active {
+  background: var(--color-sprout);
+  color: var(--color-green-strong);
   font-weight: 600;
 }
 
 /* o ícone e o nome curto só aparecem na barra do celular */
-.nome-curto {
+.short-name {
   display: none;
 }
 
-.icone {
+.icon {
   display: none;
 }
 
 /* ---------- Celular: abas viram barra fixa embaixo ---------- */
 @media (max-width: 760px) {
   /* backdrop-filter prenderia a barra fixa dentro do cabeçalho */
-  .barra {
+  .bar {
     backdrop-filter: none;
-    background: var(--cor-fundo);
+    background: var(--color-background);
   }
 
-  .nome-longo {
+  .long-name {
     display: none;
   }
 
-  .nome-curto {
+  .short-name {
     display: inline;
   }
 
-  .conteudo {
+  .content {
     padding: 0.75rem 1rem;
   }
 
   .menu {
-    view-transition-name: menu-abas;
+    view-transition-name: tab-menu;
     position: fixed;
     inset: auto 0 0 0;
     justify-content: space-around;
     gap: 0;
     padding: 0.375rem 0.25rem calc(0.375rem + env(safe-area-inset-bottom));
     border: 0;
-    border-top: 1px solid var(--cor-borda);
+    border-top: 1px solid var(--color-border);
     border-radius: 0;
-    background: var(--cor-superficie);
+    background: var(--color-surface);
   }
 
-  .aba {
+  .tab {
     flex: 1;
     flex-direction: column;
     gap: 0.125rem;
     min-width: 0;
     padding: 0.375rem 0.25rem;
-    border-radius: var(--raio);
+    border-radius: var(--radius);
     font-size: 0.6875rem;
   }
 
-  .aba span {
+  .tab span {
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .aba:hover {
+  .tab:hover {
     background: none;
   }
 
-  .aba.ativa {
+  .tab.active {
     background: none;
-    color: var(--cor-verde);
+    color: var(--color-green);
   }
 
-  .aba.ativa .icone {
-    background: var(--cor-broto);
+  .tab.active .icon {
+    background: var(--color-sprout);
   }
 
-  .icone {
+  .icon {
     display: block;
     width: 3rem;
     height: 1.75rem;
     padding: 0.2rem 0;
     border-radius: 999px;
-    transition: background var(--movimento) var(--curva-cor), color var(--movimento-rapido) var(--curva-cor);
+    transition: background var(--motion) var(--ease-color), color var(--motion-fast) var(--ease-color);
   }
 }

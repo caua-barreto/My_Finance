@@ -7,7 +7,7 @@
 import { Component } from '@angular/core';
 
 @Component({
-  selector: 'app-rodape',
+  selector: 'app-footer',
   styleUrl: './footer.css',
   templateUrl: './footer.html',
 })

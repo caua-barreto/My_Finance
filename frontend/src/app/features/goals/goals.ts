@@ -26,7 +26,7 @@ import { GoalsService } from './data/goals.service';
 import { Goal } from './models/goal.model';
 
 @Component({
-  selector: 'app-metas',
+  selector: 'app-goals',
   imports: [AnalysisBlock, AiText],
   styleUrl: './goals.css',
   templateUrl: './goals.html',

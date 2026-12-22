@@ -22,8 +22,8 @@ describe('ProposalCard', () => {
     fixture.componentInstance.confirm.subscribe(() => events.push('confirm'));
     fixture.componentInstance.discard.subscribe(() => events.push('discard'));
 
-    expect(el.querySelector('.titulo')?.textContent).toContain('Adicionar despesa');
-    expect(el.querySelector('.detalhe')?.textContent?.replace(/\s/g, ' ')).toContain('R$ 45,00');
+    expect(el.querySelector('.title')?.textContent).toContain('Adicionar despesa');
+    expect(el.querySelector('.detail')?.textContent?.replace(/\s/g, ' ')).toContain('R$ 45,00');
     const [discard, confirm] = el.querySelectorAll('button');
     confirm.click();
     discard.click();
@@ -32,7 +32,7 @@ describe('ProposalCard', () => {
 
   it('exclusão usa o botão de perigo e, depois de confirmada, não mostra botões', () => {
     const deletion = render({ action: 'excluir', entity: 'transacao', id: 7, state: 'pendente', transaction: { description: 'iFood' } });
-    expect(deletion.nativeElement.querySelector('.botao.perigo')?.textContent).toContain('Excluir');
+    expect(deletion.nativeElement.querySelector('.button.danger')?.textContent).toContain('Excluir');
 
     const done = render({ ...newProposal, state: 'confirmada' });
     expect(done.nativeElement.querySelector('button')).toBeNull();

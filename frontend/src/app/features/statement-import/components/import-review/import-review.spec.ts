@@ -42,9 +42,9 @@ describe('ImportReview', () => {
 
     expect(el.textContent).toContain('Lido do OFX');
     expect(el.textContent).toContain('já existe');
-    const checks = [...el.querySelectorAll<HTMLInputElement>('.linha input[type=checkbox]')].map((c) => c.checked);
+    const checks = [...el.querySelectorAll<HTMLInputElement>('.row input[type=checkbox]')].map((c) => c.checked);
     expect(checks).toEqual([true, false]);
-    expect(el.querySelector('.acoes .botao:not(.secundario)')?.textContent).toContain('Adicionar 1 lançamento');
+    expect(el.querySelector('.actions .button:not(.secondary)')?.textContent).toContain('Adicionar 1 lançamento');
   });
 
   it('envia só os marcados, com a categoria e o tipo editados', async () => {
@@ -53,14 +53,14 @@ describe('ImportReview', () => {
     let completed = 0;
     fixture.componentInstance.completed.subscribe((n) => (completed = n));
 
-    const category = el.querySelector<HTMLInputElement>('.linha input.campo-texto')!;
+    const category = el.querySelector<HTMLInputElement>('.row input.text-field')!;
     category.value = 'Delivery';
     category.dispatchEvent(new Event('change'));
-    const type = el.querySelector<HTMLSelectElement>('.linha select')!;
+    const type = el.querySelector<HTMLSelectElement>('.row select')!;
     type.value = '1';
     type.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    el.querySelector<HTMLButtonElement>('.acoes .botao:not(.secundario)')!.click();
+    el.querySelector<HTMLButtonElement>('.actions .button:not(.secondary)')!.click();
 
     const request = http.expectOne(`${API_URL}/propostas/aplicar`);
     const sent = request.request.body.propostas;
@@ -76,7 +76,7 @@ describe('ImportReview', () => {
     http.expectOne(`${API_URL}/importacao`).flush({ mensagem: 'Para ler imagens e PDFs escaneados, instale o Tesseract' }, { status: 400, statusText: 'Bad Request' });
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.erro')?.textContent).toContain('Tesseract');
-    expect(fixture.nativeElement.querySelector('.soltar')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.error')?.textContent).toContain('Tesseract');
+    expect(fixture.nativeElement.querySelector('.drop-zone')).toBeTruthy();
   });
 });

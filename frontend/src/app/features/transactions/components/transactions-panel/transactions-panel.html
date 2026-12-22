@@ -1,24 +1,24 @@
-<section class="pagina">
+<section class="page">
   <!-- Título da página e total do período filtrado -->
-  <header class="pagina-topo">
+  <header class="page-header">
     <div>
       <h1>{{ title() }} {{ periodDescription() }}</h1>
       @if (state() === 'ready') {
-        <strong class="valor-destaque" [class.receita]="kind() === 'receita'">{{ formattedTotal() }}</strong>
+        <strong class="highlight-amount" [class.income]="kind() === 'receita'">{{ formattedTotal() }}</strong>
       } @else {
-        <span class="valor-destaque esqueleto" aria-hidden="true"></span>
+        <span class="highlight-amount skeleton" aria-hidden="true"></span>
       }
     </div>
 
-    <div class="lado">
+    <div class="side">
       @if (state() === 'ready') {
-        <p class="contagem">
+        <p class="count">
           {{ inPeriod().length }} {{ inPeriod().length === 1 ? 'lançamento' : 'lançamentos' }}
           em {{ byCategory().length }} {{ byCategory().length === 1 ? 'categoria' : 'categorias' }}
         </p>
       }
       @if (canAdd()) {
-        <button type="button" class="botao" (click)="dialog.open()" [disabled]="state() !== 'ready'">
+        <button type="button" class="button" (click)="dialog.open()" [disabled]="state() !== 'ready'">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
             <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
           </svg>
@@ -29,35 +29,35 @@
   </header>
 
   <!-- [(filtros)]: o componente lê e altera o mesmo signal do painel -->
-  <app-filtros-transacoes [(filters)]="filters" [months]="months()" [categories]="categories()" />
+  <app-transaction-filters [(filters)]="filters" [months]="months()" [categories]="categories()" />
 
   @switch (state()) {
     @case ('loading') {
-      <div class="superficie bloco-carregando" aria-busy="true">
+      <div class="surface loading-block" aria-busy="true">
         <span class="sr-only">Carregando lançamentos</span>
       </div>
     }
 
     @case ('error') {
-      <div class="superficie aviso" role="alert">
+      <div class="surface notice" role="alert">
         <p>Não foi possível carregar os lançamentos. Confira se a API está rodando (<code>dotnet run</code> em MyFinance.API).</p>
-        <button type="button" class="botao secundario" (click)="load()">Tentar de novo</button>
+        <button type="button" class="button secondary" (click)="load()">Tentar de novo</button>
       </div>
     }
 
     @default {
       <!-- Análise da IA sobre o período filtrado -->
-      <app-bloco-analise [section]="section()" [title]="'Análise das ' + title().toLowerCase()" [context]="context()" />
+      <app-analysis-block [section]="section()" [title]="'Análise das ' + title().toLowerCase()" [context]="context()" />
 
-      <div class="grade">
-        <app-grafico-categorias
+      <div class="grid">
+        <app-category-chart
           [totals]="byCategory()"
           [unit]="filters().unit"
           [selected]="filters().category"
           (categorySelected)="toggleCategory($event)"
         />
 
-        <app-tabela-transacoes
+        <app-transaction-table
           [transactions]="forTable()"
           [periodTotal]="periodTotal()"
           [unit]="filters().unit"
@@ -67,7 +67,7 @@
   }
 </section>
 
-<app-adicionar-transacao #dialog [kind]="kind()" [categories]="categories()" (added)="onAdded($event)" (imported)="onImported($event)" />
+<app-add-transaction #dialog [kind]="kind()" [categories]="categories()" (added)="onAdded($event)" (imported)="onImported($event)" />
 
 <!-- Confirmação rápida depois de adicionar -->
 <div class="toast" role="status" aria-live="polite">

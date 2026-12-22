@@ -1,8 +1,8 @@
 @switch (step()) {
   @case ('choose') {
     <label
-      class="soltar"
-      [class.arrastando]="dragging()"
+      class="drop-zone"
+      [class.dragging]="dragging()"
       (dragover)="onDrag($event, true)"
       (dragleave)="onDrag($event, false)"
       (drop)="onDrop($event)"
@@ -15,22 +15,22 @@
       <span>OFX, CSV, Excel (.xlsx), PDF ou imagem, até 10 MB</span>
     </label>
 
-    <p class="privacidade">
+    <p class="privacy">
       OFX, CSV e Excel são lidos aqui, sem IA. Em PDF e imagens, o texto do arquivo é enviado ao DeepSeek para organizar
       os lançamentos; imagens passam antes por OCR no seu computador. Nada é gravado antes da sua revisão.
     </p>
 
     @if (error()) {
-      <p class="erro" role="alert">{{ error() }}</p>
+      <p class="error" role="alert">{{ error() }}</p>
     }
-    <div class="acoes">
-      <button type="button" class="botao secundario" (click)="cancel.emit()">Cancelar</button>
+    <div class="actions">
+      <button type="button" class="button secondary" (click)="cancel.emit()">Cancelar</button>
     </div>
   }
 
   @case ('reading') {
-    <div class="lendo" role="status">
-      <span class="giro" aria-hidden="true"></span>
+    <div class="reading" role="status">
+      <span class="spinner" aria-hidden="true"></span>
       <p>
         Lendo <strong>{{ fileName() }}</strong>
         @if (usesAi()) {
@@ -41,19 +41,19 @@
   }
 
   @default {
-    <div class="resumo">
+    <div class="summary">
       <p>
-        <span class="selo">{{ sourceLabel() }}</span>
+        <span class="badge">{{ sourceLabel() }}</span>
         {{ rows().length }} {{ rows().length === 1 ? 'lançamento encontrado' : 'lançamentos encontrados' }} em
         <strong>{{ fileName() }}</strong>
       </p>
       @for (a of warnings(); track a) {
-        <p class="aviso">{{ a }}</p>
+        <p class="notice">{{ a }}</p>
       }
     </div>
 
-    <div class="tabela" role="table" aria-label="Lançamentos para revisar">
-      <div class="cabecalho" role="row">
+    <div class="table" role="table" aria-label="Lançamentos para revisar">
+      <div class="header" role="row">
         <span role="columnheader">
           <input type="checkbox" aria-label="Marcar todos" [checked]="allSelected()" (change)="toggleAll()" />
         </span>
@@ -65,29 +65,29 @@
       </div>
 
       @for (row of rows(); track $index; let i = $index) {
-        <div class="linha" role="row" [class.desmarcada]="!row.selected">
+        <div class="row" role="row" [class.unselected]="!row.selected">
           <span role="cell">
             <input type="checkbox" [checked]="row.selected" (change)="toggle(i)" [attr.aria-label]="'Adicionar ' + row.proposal.transaction?.description" />
           </span>
-          <span role="cell" class="data">{{ formatDate(row.proposal.transaction?.date) }}</span>
-          <span role="cell" class="descricao">
+          <span role="cell" class="date">{{ formatDate(row.proposal.transaction?.date) }}</span>
+          <span role="cell" class="description">
             {{ row.proposal.transaction?.description }}
             @if (row.proposal.isDuplicate) {
-              <span class="selo repetido" title="Já existe um lançamento com este valor nesta data">já existe</span>
+              <span class="badge duplicate" title="Já existe um lançamento com este valor nesta data">já existe</span>
             }
           </span>
           <span role="cell">
-            <input class="campo-texto compacto" list="import-categories" [value]="row.category" (change)="changeCategory(i, $event)"
+            <input class="text-field compact" list="import-categories" [value]="row.category" (change)="changeCategory(i, $event)"
               [attr.aria-label]="'Categoria de ' + row.proposal.transaction?.description" />
           </span>
           <span role="cell">
-            <select class="campo-texto compacto" [value]="'' + row.type" (change)="changeType(i, $event)"
+            <select class="text-field compact" [value]="'' + row.type" (change)="changeType(i, $event)"
               [attr.aria-label]="'Tipo de ' + row.proposal.transaction?.description">
               <option value="2">Despesa</option>
               <option value="1">Receita</option>
             </select>
           </span>
-          <span role="cell" class="num valor" [class.entrada]="row.type === 1">
+          <span role="cell" class="num amount" [class.income]="row.type === 1">
             {{ row.type === 1 ? '+' : '−' }}{{ formatAmount(row.proposal.transaction?.amount) }}
           </span>
         </div>
@@ -100,11 +100,11 @@
     </datalist>
 
     @if (error()) {
-      <p class="erro" role="alert">{{ error() }}</p>
+      <p class="error" role="alert">{{ error() }}</p>
     }
-    <div class="acoes">
-      <button type="button" class="botao secundario" (click)="chooseAnotherFile()" [disabled]="step() === 'saving'">Outro arquivo</button>
-      <button type="button" class="botao" (click)="add()" [disabled]="!selectedCount() || step() === 'saving'">
+    <div class="actions">
+      <button type="button" class="button secondary" (click)="chooseAnotherFile()" [disabled]="step() === 'saving'">Outro arquivo</button>
+      <button type="button" class="button" (click)="add()" [disabled]="!selectedCount() || step() === 'saving'">
         @if (step() === 'saving') {
           Salvando…
         } @else {

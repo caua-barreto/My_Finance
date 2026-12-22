@@ -9,7 +9,7 @@ import { TransactionsPanel } from '../../components/transactions-panel/transacti
 
 @Component({
   imports: [TransactionsPanel],
-  selector: 'app-despesas',
+  selector: 'app-expenses',
   styleUrl: './expenses.css',
   templateUrl: './expenses.html',
 })

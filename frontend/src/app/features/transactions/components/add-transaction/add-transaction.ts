@@ -7,7 +7,7 @@
 //                aparecem numa tabela de revisão antes de serem gravados.
 // USADO POR: transactions-panel
 //
-// Uso:  <app-adicionar-transacao #dialog kind="despesa" [categories]="..."
+// Uso:  <app-add-transaction #dialog kind="despesa" [categories]="..."
 //                                (added)="..." />
 //       dialog.open()
 // =====================================================================
@@ -21,7 +21,7 @@ import { Transaction, TRANSACTION_TYPE_CODE, TransactionKind } from '../../model
 const NEW_CATEGORY = '__new__';
 
 @Component({
-  selector: 'app-adicionar-transacao',
+  selector: 'app-add-transaction',
   templateUrl: './add-transaction.html',
   styleUrl: './add-transaction.css',
   imports: [ImportReview],

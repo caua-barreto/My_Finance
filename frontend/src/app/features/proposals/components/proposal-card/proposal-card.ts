@@ -12,7 +12,7 @@ import { describeProposal } from '../../data/proposal-description';
 import { ChatProposal, PROPOSAL_ACTION, PROPOSAL_STATE } from '../../models/proposal.model';
 
 @Component({
-  selector: 'app-cartao-proposta',
+  selector: 'app-proposal-card',
   templateUrl: './proposal-card.html',
   styleUrl: './proposal-card.css',
 })

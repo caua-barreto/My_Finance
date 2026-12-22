@@ -1,47 +1,47 @@
 /* O próprio componente é o painel */
 :host {
   display: block;
-  border: 1px solid var(--cor-borda);
-  border-radius: var(--raio-grande);
-  background: var(--cor-superficie);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
   overflow: hidden;
 }
 
 /* ================= BUSCA E RESUMO ================= */
 
-.barra-superior {
+.toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1rem;
   padding: 1rem 1.25rem;
-  border-bottom: 1px solid var(--cor-borda);
+  border-bottom: 1px solid var(--color-border);
 }
 
-.busca {
+.search {
   flex: 1;
   max-width: 20rem;
 }
 
-.busca input {
+.search input {
   padding-left: 2.25rem;
   border-radius: 999px;
-  background: var(--cor-fundo)
+  background: var(--color-background)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none'%3E%3Ccircle cx='7' cy='7' r='5' stroke='%235b6b61' stroke-width='1.6'/%3E%3Cpath stroke='%235b6b61' stroke-linecap='round' stroke-width='1.6' d='m11 11 3 3'/%3E%3C/svg%3E")
     no-repeat 0.8rem center;
 }
 
-.resumo {
+.summary {
   display: flex;
   align-items: baseline;
   gap: 0.75rem;
-  color: var(--cor-texto-suave);
+  color: var(--color-text-muted);
   font-size: 0.875rem;
 }
 
-.resumo strong {
-  color: var(--cor-tinta);
+.summary strong {
+  color: var(--color-ink);
   font-size: 1rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -50,7 +50,7 @@
 /* ================= TABELA ================= */
 
 /* Altura limitada: a tabela rola por dentro e o cabeçalho fica fixo */
-.rolagem {
+.scroll-area {
   max-height: 34rem;
   overflow: auto;
 }
@@ -66,8 +66,8 @@ thead th {
   top: 0;
   z-index: 1;
   padding: 0;
-  border-bottom: 1px solid var(--cor-borda);
-  background: var(--cor-superficie);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
   text-align: left;
 }
 
@@ -79,7 +79,7 @@ thead button {
   padding: 0.75rem 1.25rem;
   border: 0;
   background: none;
-  color: var(--cor-texto-suave);
+  color: var(--color-text-muted);
   font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
@@ -88,16 +88,16 @@ thead button {
 thead button:hover,
 th[aria-sort='ascending'] button,
 th[aria-sort='descending'] button {
-  color: var(--cor-verde);
+  color: var(--color-green);
 }
 
-th.numero button {
+th.number button {
   justify-content: flex-end;
 }
 
 td {
   padding: 0.75rem 1.25rem;
-  border-bottom: 1px solid var(--cor-borda);
+  border-bottom: 1px solid var(--color-border);
 }
 
 tbody tr:last-child td {
@@ -105,20 +105,20 @@ tbody tr:last-child td {
 }
 
 tbody tr:hover td {
-  background: var(--cor-fundo);
+  background: var(--color-background);
 }
 
-.data {
-  color: var(--cor-texto-suave);
+.date {
+  color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-td.nome {
+td.name {
   font-weight: 500;
 }
 
-.numero {
+.number {
   font-variant-numeric: tabular-nums;
   font-weight: 500;
   text-align: right;
@@ -126,41 +126,41 @@ td.nome {
 }
 
 /* Categoria como etiqueta discreta */
-.etiqueta {
+.tag {
   display: inline-block;
   padding: 0.125rem 0.625rem;
   border-radius: 999px;
-  background: var(--cor-broto);
-  color: var(--cor-verde-forte);
+  background: var(--color-sprout);
+  color: var(--color-green-strong);
   font-size: 0.8125rem;
   font-weight: 500;
   white-space: nowrap;
 }
 
-.vazio {
+.empty {
   padding: 3rem 1.25rem;
-  color: var(--cor-texto-suave);
+  color: var(--color-text-muted);
   text-align: center;
 }
 
 /* ================= CELULAR: cada linha vira um item de lista ================= */
 
 @media (max-width: 640px) {
-  .barra-superior {
+  .toolbar {
     padding: 1rem;
   }
 
-  .busca {
+  .search {
     flex-basis: 100%;
     max-width: none;
   }
 
-  .resumo {
+  .summary {
     width: 100%;
     justify-content: space-between;
   }
 
-  .rolagem {
+  .scroll-area {
     max-height: none;
   }
 
@@ -177,7 +177,7 @@ td.nome {
     grid-template-columns: 1fr auto;
     gap: 0.25rem 0.75rem;
     padding: 0.875rem 1rem;
-    border-bottom: 1px solid var(--cor-borda);
+    border-bottom: 1px solid var(--color-border);
   }
 
   tbody tr:last-child {
@@ -193,12 +193,12 @@ td.nome {
     background: none;
   }
 
-  td.nome { grid-area: 1 / 1; }
-  td.numero { grid-area: 1 / 2; }
-  td.data { grid-area: 2 / 1; font-size: 0.8125rem; }
-  td.cat { grid-area: 2 / 2; justify-self: end; }
+  td.name { grid-area: 1 / 1; }
+  td.number { grid-area: 1 / 2; }
+  td.date { grid-area: 2 / 1; font-size: 0.8125rem; }
+  td.category { grid-area: 2 / 2; justify-self: end; }
 
-  td.vazio {
+  td.empty {
     grid-column: 1 / -1;
     padding: 2rem 0;
   }

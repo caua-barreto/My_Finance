@@ -8,7 +8,7 @@
 // Clicar numa categoria avisa o painel (output "categorySelected"), que
 // filtra a tabela por ela. Clicar de novo desfaz.
 //
-// Uso:  <app-grafico-categorias [totals]="..." [unit]="..."
+// Uso:  <app-category-chart [totals]="..." [unit]="..."
 //                               [selected]="..." (categorySelected)="..." />
 // =====================================================================
 
@@ -30,7 +30,7 @@ const MAX_SLICES = 5;
 const PIE_COLORS = ['#1f7a4d', '#56b483', '#a9dcbd', '#0f4d30', '#86c9a3', '#d3ddd6'];
 
 @Component({
-  selector: 'app-grafico-categorias',
+  selector: 'app-category-chart',
   templateUrl: './category-chart.html',
   styleUrl: './category-chart.css',
 })
@@ -98,6 +98,6 @@ export class CategoryChart {
       return segment;
     });
 
-    return parts.length ? `conic-gradient(${parts.join(', ')})` : 'var(--cor-broto)';
+    return parts.length ? `conic-gradient(${parts.join(', ')})` : 'var(--color-sprout)';
   });
 }

@@ -25,7 +25,7 @@ import { Transaction, TRANSACTION_KIND, TransactionKind } from '../transactions/
 
 @Component({
   imports: [AnalysisBlock, AiText],
-  selector: 'app-relatorio',
+  selector: 'app-overview',
   styleUrl: './overview.css',
   templateUrl: './overview.html',
 })

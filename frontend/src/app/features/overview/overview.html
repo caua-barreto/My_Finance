@@ -1,9 +1,9 @@
-<section class="pagina">
+<section class="page">
   <h1 class="sr-only">Resumo</h1>
 
   <!-- ===== Indicadores ===== -->
-  <div class="indicadores">
-    <p class="data">{{ todayLabel }}</p>
+  <div class="indicators">
+    <p class="date">{{ todayLabel }}</p>
     @if (indicators(); as ind) {
       <dl>
         <div><dt>Dólar</dt><dd class="num">{{ ind.dollar === null ? '—' : 'R$ ' + decimal(ind.dollar) }}</dd></div>
@@ -12,28 +12,28 @@
         <div><dt><abbr title="IGP-M acumulado em 12 meses">IGP-M 12m</abbr></dt><dd class="num">{{ decimal(ind.igpm) }}{{ ind.igpm === null ? '' : '%' }}</dd></div>
       </dl>
     } @else {
-      <p class="sem-indicadores">Indicadores indisponíveis no momento.</p>
+      <p class="no-indicators">Indicadores indisponíveis no momento.</p>
     }
   </div>
 
   <!-- ===== Análise do mês ===== -->
   @if (state() === 'error') {
-    <div class="aviso-erro" role="alert">
+    <div class="error-notice" role="alert">
       <span>Não foi possível carregar as transações. Confira se a API está rodando.</span>
-      <button type="button" class="botao secundario pequeno" (click)="load()">Tentar de novo</button>
+      <button type="button" class="button secondary small" (click)="load()">Tentar de novo</button>
     </div>
   } @else {
-    <app-bloco-analise section="resumo" title="Como está seu mês" [context]="context()" [highlighted]="true" />
+    <app-analysis-block section="resumo" title="Como está seu mês" [context]="context()" [highlighted]="true" />
   }
 
   <!-- ===== Insights ===== -->
   @if (insights().length) {
     <section aria-labelledby="insights-title">
-      <h2 id="insights-title" class="titulo-secao">Em destaque</h2>
+      <h2 id="insights-title" class="section-title">Em destaque</h2>
       <ul class="insights">
         @for (i of insights(); track i.title) {
-          <li [class]="i.tone">
-            <span class="icone" aria-hidden="true">
+          <li [class.warning]="i.tone === TONE.warning" [class.positive]="i.tone === TONE.positive" [class.tip]="i.tone === TONE.tip">
+            <span class="icon" aria-hidden="true">
               @switch (i.tone) {
                 @case (TONE.warning) { ! }
                 @case (TONE.positive) { ✓ }
@@ -41,8 +41,8 @@
               }
             </span>
             <span class="sr-only">{{ i.tone === TONE.warning ? 'Atenção:' : i.tone === TONE.positive ? 'Boa notícia:' : 'Sugestão:' }}</span>
-            <strong><app-texto-ia [text]="i.title" [inline]="true" /></strong>
-            <p><app-texto-ia [text]="i.text" [inline]="true" /></p>
+            <strong><app-ai-text [text]="i.title" [inline]="true" /></strong>
+            <p><app-ai-text [text]="i.text" [inline]="true" /></p>
           </li>
         }
       </ul>

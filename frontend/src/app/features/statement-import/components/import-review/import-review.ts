@@ -34,7 +34,7 @@ const ACCEPTED_FILES = '.ofx,.csv,.txt,.xlsx,.xlsm,.pdf,.png,.jpg,.jpeg,.webp';
 const NEEDS_AI = /\.(pdf|png|jpe?g|webp)$/i;
 
 @Component({
-  selector: 'app-revisao-importacao',
+  selector: 'app-import-review',
   templateUrl: './import-review.html',
   styleUrl: './import-review.css',
 })

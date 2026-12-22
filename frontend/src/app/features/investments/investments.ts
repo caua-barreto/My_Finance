@@ -25,7 +25,7 @@ const CLASS_COLORS: Record<AssetClass, string> = {
 };
 
 @Component({
-  selector: 'app-investimentos',
+  selector: 'app-investments',
   imports: [AnalysisBlock],
   styleUrl: './investments.css',
   templateUrl: './investments.html',

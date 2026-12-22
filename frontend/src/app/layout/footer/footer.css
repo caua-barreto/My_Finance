@@ -1,15 +1,15 @@
-.rodape {
-  max-width: var(--largura);
+.footer {
+  max-width: var(--content-width);
   margin: 0 auto;
   padding: 1.5rem;
-  border-top: 1px solid var(--cor-borda);
-  color: var(--cor-texto-suave);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
   font-size: 0.8125rem;
 }
 
 /* espaço para a barra de abas fixa do celular */
 @media (max-width: 760px) {
-  .rodape {
+  .footer {
     padding: 1.25rem 1rem calc(5.5rem + env(safe-area-inset-bottom));
     text-align: center;
   }

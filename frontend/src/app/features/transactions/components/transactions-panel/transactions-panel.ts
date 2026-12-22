@@ -7,7 +7,7 @@
 //   3. calcula o que cada filho recebe
 // USADO POR: expenses e income
 //
-// Uso:  <app-painel-transacoes kind="despesa" title="Despesas" />
+// Uso:  <app-transactions-panel kind="despesa" title="Despesas" />
 //
 // FLUXO:
 //   TransactionsPanel ──filters──► TransactionFilters
@@ -37,7 +37,7 @@ import { TransactionTable } from '../transaction-table/transaction-table';
 type LoadState = 'loading' | 'ready' | 'error';
 
 @Component({
-  selector: 'app-painel-transacoes',
+  selector: 'app-transactions-panel',
   imports: [TransactionFilters, CategoryChart, TransactionTable, AnalysisBlock, AddTransaction],
   templateUrl: './transactions-panel.html',
   styleUrl: './transactions-panel.css',

@@ -1,93 +1,93 @@
-<section class="pagina">
-  <header class="pagina-topo">
+<section class="page">
+  <header class="page-header">
     <div>
       <h1>Guardado nas suas metas</h1>
-      <strong class="valor-destaque">{{ formatCurrency(totalSaved()) }}</strong>
+      <strong class="highlight-amount">{{ formatCurrency(totalSaved()) }}</strong>
     </div>
-    <p class="resumo">
+    <p class="summary">
       de {{ formatCurrency(totalTarget()) }}, com {{ completedCount() }}
       {{ completedCount() === 1 ? 'meta concluída' : 'metas concluídas' }}
     </p>
   </header>
 
-  <div class="progresso geral" role="progressbar" aria-label="Progresso de todas as metas"
+  <div class="progress overall" role="progressbar" aria-label="Progresso de todas as metas"
        [attr.aria-valuenow]="round(overallProgress())" aria-valuemin="0" aria-valuemax="100">
     <span [style.width.%]="overallProgress()"></span>
   </div>
 
   <!-- ===== Sobre você ===== -->
-  <section class="superficie sobre">
+  <section class="surface about">
     <h2><label for="profile">Sobre você</label></h2>
-    <p class="ajuda" id="profile-help">Conte seu momento de vida e o que quer conquistar nos próximos anos. A IA usa isso para analisar e sugerir metas.</p>
+    <p class="help" id="profile-help">Conte seu momento de vida e o que quer conquistar nos próximos anos. A IA usa isso para analisar e sugerir metas.</p>
     <textarea
       id="profile"
       aria-describedby="profile-help"
-      class="campo-texto"
+      class="text-field"
       rows="4"
       placeholder="Ex.: Tenho 28 anos, moro de aluguel em São Paulo e quero comprar um apartamento em 5 anos. Também penso em fazer um mestrado fora."
       [value]="profile()"
       (input)="onProfileInput($event)"
     ></textarea>
-    <p class="salvo">{{ profile().trim() ? 'Salvo neste navegador' : 'Opcional' }}</p>
+    <p class="saved">{{ profile().trim() ? 'Salvo neste navegador' : 'Opcional' }}</p>
   </section>
 
   <!-- ===== Análise da IA + sugestões ===== -->
   @if (loadFailed()) {
-    <div class="aviso-erro" role="alert">
+    <div class="error-notice" role="alert">
       <span>Não foi possível carregar as transações, então a IA não analisa as metas agora.</span>
-      <button type="button" class="botao secundario pequeno" (click)="load()">Tentar de novo</button>
+      <button type="button" class="button secondary small" (click)="load()">Tentar de novo</button>
     </div>
   }
-  <app-bloco-analise section="metas" title="Análise das suas metas" [context]="context()">
+  <app-analysis-block section="metas" title="Análise das suas metas" [context]="context()">
     @if (suggestions().length) {
-      <div class="sugestoes">
+      <div class="suggestions">
         <h3>Metas sugeridas</h3>
         <ul>
           @for (s of suggestions(); track s.name) {
             <li>
-              <div class="sugestao-texto">
+              <div class="suggestion-text">
                 <strong>{{ s.name }}</strong>
                 <span class="num">{{ formatCurrency(s.target) }} até {{ deadlineLabel(s.deadline) }}, cerca de {{ formatCurrency(perMonth({ target: s.target, saved: 0, deadline: s.deadline })) }} por mês</span>
-                <small><app-texto-ia [text]="s.reason" [inline]="true" /></small>
+                <small><app-ai-text [text]="s.reason" [inline]="true" /></small>
               </div>
-              <div class="sugestao-acoes">
-                <button type="button" class="botao secundario pequeno" (click)="discard(s)">Descartar</button>
-                <button type="button" class="botao pequeno" (click)="accept(s)">Adicionar</button>
+              <div class="suggestion-actions">
+                <button type="button" class="button secondary small" (click)="discard(s)">Descartar</button>
+                <button type="button" class="button small" (click)="accept(s)">Adicionar</button>
               </div>
             </li>
           }
         </ul>
       </div>
     }
-  </app-bloco-analise>
+  </app-analysis-block>
 
   <!-- ===== Metas atuais ===== -->
-  <h2 class="titulo-secao">Suas metas</h2>
+  <h2 class="section-title">Suas metas</h2>
 
-  <ul class="metas">
+  <ul class="goals">
     @for (goal of goals(); track goal.id) {
-      <li class="superficie meta" [class.concluida]="percentage(goal) >= 100">
-        <div class="meta-topo">
+      <li class="surface goal" [class.completed]="percentage(goal) >= 100">
+        <div class="goal-header">
           <h3>{{ goal.name }}</h3>
-          <span class="selo">
+          <span class="badge">
             {{ percentage(goal) >= 100 ? 'Concluída' : 'até ' + deadlineLabel(goal.deadline) }}
           </span>
         </div>
         @if (goal.source === 'ia') {
-          <span class="origem">Sugerida pela IA</span>
+          <span class="source">Sugerida pela IA</span>
         }
 
-        <p class="valores">
+        <p class="amounts">
           <strong class="num">{{ formatCurrency(goal.saved) }}</strong>
           <span class="num">de {{ formatCurrency(goal.target) }}</span>
         </p>
 
-        <div class="progresso" role="progressbar" [attr.aria-label]="'Progresso de ' + goal.name"
+        <div class="progress" role="progressbar" [attr.aria-label]="'Progresso de ' + goal.name"
              [attr.aria-valuenow]="round(percentage(goal))" aria-valuemin="0" aria-valuemax="100">
           <span [style.width.%]="percentage(goal)"></span>
         </div>
 
-        <p class="dica">
+        <p class="hint">
           @if (percentage(goal) < 100) {
             Faltam {{ formatCurrency(remaining(goal)) }}, cerca de <strong>{{ formatCurrency(perMonth(goal)) }}</strong> por mês
           } @else {
@@ -96,63 +96,63 @@
         </p>
 
         @if (removingId() === goal.id) {
-          <div class="confirmar" role="group" [attr.aria-label]="'Remover ' + goal.name">
+          <div class="confirm" role="group" [attr.aria-label]="'Remover ' + goal.name">
             <span>Remover esta meta?</span>
-            <button type="button" class="botao secundario pequeno" (click)="removingId.set(null)">Cancelar</button>
-            <button type="button" class="botao perigo pequeno" (click)="remove(goal.id)">Remover</button>
+            <button type="button" class="button secondary small" (click)="removingId.set(null)">Cancelar</button>
+            <button type="button" class="button danger small" (click)="remove(goal.id)">Remover</button>
           </div>
         } @else {
-          <div class="meta-rodape">
+          <div class="goal-footer">
             @if (percentage(goal) < 100) {
-              <button type="button" class="botao secundario pequeno"
+              <button type="button" class="button secondary small"
                       [attr.aria-expanded]="openGoalId() === goal.id" (click)="toggleField(goal.id)">
                 Guardar valor
               </button>
             }
-            <button type="button" class="remover" (click)="removingId.set(goal.id)" [attr.aria-label]="'Remover ' + goal.name">
+            <button type="button" class="remove" (click)="removingId.set(goal.id)" [attr.aria-label]="'Remover ' + goal.name">
               Remover
             </button>
           </div>
         }
 
         @if (openGoalId() === goal.id && removingId() !== goal.id) {
-          <form class="guardar" (submit)="$event.preventDefault(); addSavings(goal.id, amount)">
+          <form class="add-savings" (submit)="$event.preventDefault(); addSavings(goal.id, amount)">
             <label class="sr-only" [for]="'valor-' + goal.id">Valor a guardar em {{ goal.name }}</label>
-            <input #amount class="campo-texto" type="number" min="1" step="0.01" inputmode="decimal"
+            <input #amount class="text-field" type="number" min="1" step="0.01" inputmode="decimal"
                    placeholder="R$ 0,00" [id]="'valor-' + goal.id" />
-            <button type="submit" class="botao">Guardar</button>
+            <button type="submit" class="button">Guardar</button>
           </form>
         }
       </li>
     }
 
     <!-- Nova meta -->
-    <li class="nova">
+    <li class="new-goal">
       @if (creating()) {
-        <form class="superficie form-nova" (submit)="create($event)">
+        <form class="surface new-goal-form" (submit)="create($event)">
           <h3>Nova meta</h3>
           <label>
             <span>Nome</span>
-            <input class="campo-texto" name="name" required placeholder="Ex.: Curso de inglês" />
+            <input class="text-field" name="name" required placeholder="Ex.: Curso de inglês" />
           </label>
-          <div class="duas">
+          <div class="two-columns">
             <label>
               <span>Valor da meta</span>
-              <input class="campo-texto" name="target" type="number" min="1" step="0.01" inputmode="decimal" required placeholder="R$ 0,00" />
+              <input class="text-field" name="target" type="number" min="1" step="0.01" inputmode="decimal" required placeholder="R$ 0,00" />
             </label>
             <label>
               <span>Prazo</span>
-              <input class="campo-texto" name="deadline" type="month" />
+              <input class="text-field" name="deadline" type="month" />
             </label>
           </div>
-          <div class="acoes">
-            <button type="button" class="botao secundario" (click)="creating.set(false)">Cancelar</button>
-            <button type="submit" class="botao">Criar meta</button>
+          <div class="actions">
+            <button type="button" class="button secondary" (click)="creating.set(false)">Cancelar</button>
+            <button type="submit" class="button">Criar meta</button>
           </div>
         </form>
       } @else {
-        <button type="button" class="adicionar" (click)="creating.set(true)">
-          <span class="mais" aria-hidden="true">+</span>
+        <button type="button" class="add" (click)="creating.set(true)">
+          <span class="plus" aria-hidden="true">+</span>
           Criar nova meta
         </button>
       }

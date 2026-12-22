@@ -1,66 +1,66 @@
 /* receitas ganham o verde no número grande; despesas ficam na cor da tinta */
-.valor-destaque.receita {
-  color: var(--cor-verde);
+.highlight-amount.income {
+  color: var(--color-green);
 }
 
-.contagem {
-  color: var(--cor-texto-suave);
+.count {
+  color: var(--color-text-muted);
   font-size: 0.9375rem;
 }
 
 /* Gráfico e tabela: um abaixo do outro, lado a lado em telas largas */
-.grade {
+.grid {
   display: grid;
   gap: 1.25rem;
   align-items: start;
 }
 
 @media (min-width: 1080px) {
-  .grade {
+  .grid {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   }
 }
 
 /* ---------- Carregando ---------- */
-.esqueleto {
+.skeleton {
   width: 14rem;
   max-width: 70vw;
   height: 1em;
-  border-radius: var(--raio-pequeno);
-  background: var(--cor-broto);
-  animation: pulsar 1.2s ease-in-out infinite alternate;
+  border-radius: var(--radius-small);
+  background: var(--color-sprout);
+  animation: pulse 1.2s ease-in-out infinite alternate;
 }
 
-.bloco-carregando {
+.loading-block {
   min-height: 20rem;
-  animation: pulsar 1.2s ease-in-out infinite alternate;
+  animation: pulse 1.2s ease-in-out infinite alternate;
 }
 
-@keyframes pulsar {
+@keyframes pulse {
   from { opacity: 1; }
   to { opacity: 0.55; }
 }
 
 /* ---------- Erro ---------- */
-.aviso {
+.notice {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 1rem;
   padding: 1.5rem;
-  color: var(--cor-texto-suave);
+  color: var(--color-text-muted);
 }
 
-.aviso code {
+.notice code {
   padding: 0.1rem 0.35rem;
   border-radius: 4px;
-  background: var(--cor-fundo);
-  color: var(--cor-tinta);
+  background: var(--color-background);
+  color: var(--color-ink);
   font-size: 0.875em;
 }
 
 /* ---------- Lado direito do topo: contagem + botão de adicionar ---------- */
-.lado {
+.side {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -81,14 +81,14 @@
 .toast p {
   padding: 0.625rem 1.125rem;
   border-radius: 999px;
-  background: var(--cor-tinta);
+  background: var(--color-ink);
   color: #fff;
   font-size: 0.9375rem;
   white-space: nowrap;
-  animation: subir 0.2s ease-out;
+  animation: slide-up 0.2s ease-out;
 }
 
-@keyframes subir {
+@keyframes slide-up {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
@@ -100,7 +100,7 @@
 }
 
 @media (max-width: 640px) {
-  .lado {
+  .side {
     justify-content: space-between;
     width: 100%;
   }

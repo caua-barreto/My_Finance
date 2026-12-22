@@ -1,20 +1,20 @@
-<article class="cartao" [class.perigosa]="isDangerous()" [attr.data-estado]="proposal().state" [attr.aria-busy]="busy()">
-  <div class="texto">
-    <p class="titulo">{{ description().title }}</p>
+<article class="card" [class.dangerous]="isDangerous()" [class.confirmed]="proposal().state === STATE.confirmed" [class.discarded]="proposal().state === STATE.discarded" [attr.aria-busy]="busy()">
+  <div class="text">
+    <p class="title">{{ description().title }}</p>
     @if (description().detail) {
-      <p class="detalhe">{{ description().detail }}</p>
+      <p class="detail">{{ description().detail }}</p>
     }
     @if (proposal().reason) {
-      <p class="motivo">{{ proposal().reason }}</p>
+      <p class="reason">{{ proposal().reason }}</p>
     }
     @if (proposal().error) {
-      <p class="erro" role="alert">{{ proposal().error }}</p>
+      <p class="error" role="alert">{{ proposal().error }}</p>
     }
   </div>
 
   @switch (proposal().state) {
     @case (STATE.confirmed) {
-      <p class="estado feito">
+      <p class="state done">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
           <path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
@@ -22,12 +22,12 @@
       </p>
     }
     @case (STATE.discarded) {
-      <p class="estado">Descartado</p>
+      <p class="state">Descartado</p>
     }
     @default {
-      <div class="acoes">
-        <button type="button" class="botao secundario pequeno" (click)="discard.emit()" [disabled]="busy()">Descartar</button>
-        <button type="button" class="botao pequeno" [class.perigo]="isDangerous()" (click)="confirm.emit()" [disabled]="busy()">
+      <div class="actions">
+        <button type="button" class="button secondary small" (click)="discard.emit()" [disabled]="busy()">Descartar</button>
+        <button type="button" class="button small" [class.danger]="isDangerous()" (click)="confirm.emit()" [disabled]="busy()">
           {{ busy() ? 'Salvando…' : isDangerous() ? 'Excluir' : 'Confirmar' }}
         </button>
       </div>
