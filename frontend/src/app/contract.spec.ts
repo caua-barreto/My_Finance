@@ -17,9 +17,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Despesas } from './components/pages/despesas/despesas';
-import { Metas } from './components/pages/metas/metas';
-import { Relatorio } from './components/pages/relatorio/relatorio';
+import { Despesas } from './features/transactions/pages/expenses/expenses';
+import { Metas } from './features/goals/goals';
+import { Relatorio } from './features/overview/overview';
 
 const API = 'http://localhost:5036/api';
 

@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import {BarraCima} from './components/barra-cima/barra-cima';
-import { Rodape } from './components/rodape/rodape';
+import {BarraCima} from './layout/top-bar/top-bar';
+import { Rodape } from './layout/footer/footer';
 
 @Component({
   imports: [RouterOutlet, BarraCima, Rodape],
