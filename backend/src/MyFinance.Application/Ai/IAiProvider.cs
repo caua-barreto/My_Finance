@@ -1,43 +1,47 @@
 // =====================================================================
-// PROVEDOR DE IA (a costura que permite trocar de modelo)
+// I AI PROVIDER (contrato: o modelo de IA)
 //
-// O resto do backend só conhece esta interface. Hoje a implementação é o
-// DeepSeek; um ClaudeProvedor, por exemplo, entraria aqui sem mudar mais nada.
+// CAMADA:    Application (regra do sistema, sem HTTP e sem SQLite).
+// USADO POR: FinancialAnalyst, ChatAgent, AiStatementExtractor.
+//            Implementado por DeepSeekProvider
+//
+// O resto do backend só conhece esta interface. Para trocar de modelo, crie outra
+// classe que a implemente e registre no DependencyInjection da Infrastructure.
 // =====================================================================
 
 namespace MyFinance.Application.Ai;
 
 /// <summary>
-/// Uma mensagem para o modelo. Papel: "system", "user", "assistant" ou "tool".
-/// Chamadas: ferramentas que o assistente pediu. IdDaChamada: a qual chamada um "tool" responde.
+/// Uma mensagem para o modelo. Role: "system", "user", "assistant" ou "tool".
+/// ToolCalls: ferramentas que o assistente pediu. ToolCallId: a qual chamada um "tool" responde.
 /// </summary>
-public record MensagemIA(string Papel, string Conteudo, IReadOnlyList<ChamadaDeFerramenta>? Chamadas = null, string? IdDaChamada = null);
+public record AiMessage(string Role, string Content, IReadOnlyList<ToolCall>? ToolCalls = null, string? ToolCallId = null);
 
-/// <summary>Uma ferramenta pedida pelo modelo. Argumentos: JSON em texto, ainda não conferido.</summary>
-public record ChamadaDeFerramenta(string Id, string Nome, string Argumentos);
+/// <summary>Uma ferramenta pedida pelo modelo. Arguments: JSON em texto, ainda não conferido.</summary>
+public record ToolCall(string Id, string Name, string Arguments);
 
 /// <summary>Resposta de uma rodada com ferramentas: texto final OU chamadas a executar.</summary>
-public record RespostaComFerramentas(string? Texto, IReadOnlyList<ChamadaDeFerramenta> Chamadas);
+public record ToolCompletion(string? Text, IReadOnlyList<ToolCall> ToolCalls);
 
-public interface IProvedorIA
+public interface IAiProvider
 {
     /// <summary>false quando falta a chave de API.</summary>
-    bool Configurado { get; }
+    bool IsConfigured { get; }
 
     /// <summary>Devolve o texto da resposta. Com json = true, pede um objeto JSON.</summary>
-    Task<string> CompletarAsync(IReadOnlyList<MensagemIA> mensagens, bool json, CancellationToken ct);
+    Task<string> CompleteAsync(IReadOnlyList<AiMessage> messages, bool json, CancellationToken ct);
 
     /// <summary>
     /// Uma rodada com ferramentas (formato "tools" da OpenAI). O provedor só DEVOLVE as chamadas;
-    /// quem executa é o AgenteDoChat. Padrão: provedor sem ferramentas responde só com texto.
+    /// quem executa é o ChatAgent. Padrão: provedor sem ferramentas responde só com texto.
     /// </summary>
-    async Task<RespostaComFerramentas> CompletarComFerramentasAsync(
-        IReadOnlyList<MensagemIA> mensagens, System.Text.Json.Nodes.JsonArray ferramentas, CancellationToken ct) =>
-        new(await CompletarAsync(mensagens.Where(m => m.Papel != "tool" && m.Chamadas is null).ToList(), json: false, ct), []);
+    async Task<ToolCompletion> CompleteWithToolsAsync(
+        IReadOnlyList<AiMessage> messages, System.Text.Json.Nodes.JsonArray tools, CancellationToken ct) =>
+        new(await CompleteAsync(messages.Where(m => m.Role != "tool" && m.ToolCalls is null).ToList(), json: false, ct), []);
 }
 
 /// <summary>Falha ao falar com o provedor (rede, chave inválida, limite, resposta vazia).</summary>
-public class FalhaDoProvedorException(string mensagem, Exception? causa = null) : Exception(mensagem, causa);
+public class AiProviderException(string message, Exception? cause = null) : Exception(message, cause);
 
 /// <summary>O provedor respondeu, mas sem conteúdo (no modo JSON, sinal de que não conseguiu gerar JSON).</summary>
-public class RespostaVaziaException() : FalhaDoProvedorException("A IA devolveu uma resposta vazia.");
+public class EmptyAiResponseException() : AiProviderException("A IA devolveu uma resposta vazia.");

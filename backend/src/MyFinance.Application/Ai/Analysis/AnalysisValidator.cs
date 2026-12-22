@@ -1,91 +1,95 @@
 // =====================================================================
-// VALIDADOR DE ANÁLISE
+// ANALYSIS VALIDATOR (validador de análise)
+//
+// CAMADA:    Application (regra do sistema, sem HTTP e sem SQLite).
+// USADO POR: FinancialAnalyst, ChatAgent
 //
 // O modelo devolve JSON, mas nada garante que venha certo. Aqui o texto
-// vira uma Analise limpa: campos obrigatórios, limites de quantidade,
+// vira uma FinancialAnalysis limpa: campos obrigatórios, limites de quantidade,
 // tons válidos e sugestões de metas plausíveis e não repetidas.
 //
-// LimparTexto é a garantia de estilo que não depende do prompt:
+// CleanText é a garantia de estilo que não depende do prompt:
 // sem travessão explicativo e sem "**" solto.
 // =====================================================================
 
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using MyFinance.Application.Ai.Dtos;
 using MyFinance.Application.Ai.Options;
 
 namespace MyFinance.Application.Ai.Analysis;
 
-public class FormatoInvalidoException(string mensagem) : Exception(mensagem);
+public class InvalidAnalysisFormatException(string message) : Exception(message);
 
-public static partial class ValidadorDeAnalise
+public static partial class AnalysisValidator
 {
-    private static readonly HashSet<string> Tons = ["alerta", "positivo", "dica"];
+    private static readonly HashSet<string> Tones = ["alerta", "positivo", "dica"];
 
     [GeneratedRegex(@"^\d{4}-(0[1-9]|1[0-2])$")]
-    private static partial Regex FormatoPrazo();
+    private static partial Regex DeadlineFormat();
 
     /// <summary>Travessão (— ou –) usado como marcador no começo da linha.</summary>
     [GeneratedRegex(@"^[ \t]*[—–][ \t]*", RegexOptions.Multiline)]
-    private static partial Regex TravessaoDeLista();
+    private static partial Regex ListDash();
 
     /// <summary>Travessão no meio da frase (aposto): vira vírgula.</summary>
     [GeneratedRegex(@"[ \t]*[—–][ \t]*")]
-    private static partial Regex Travessao();
+    private static partial Regex Dash();
 
     [GeneratedRegex(@"[ \t]+([,.;:])")]
-    private static partial Regex EspacoAntesDePontuacao();
+    private static partial Regex SpaceBeforePunctuation();
 
     [GeneratedRegex(@",(\s*,)+")]
-    private static partial Regex VirgulasRepetidas();
+    private static partial Regex RepeatedCommas();
 
     [GeneratedRegex(@"[ \t]{2,}")]
-    private static partial Regex EspacosRepetidos();
+    private static partial Regex RepeatedSpaces();
 
-    private record Bruta(List<string>? Topicos, List<Insight>? Insights, List<MetaSugerida>? SugestoesDeMetas, List<string>? ParaOResumo);
+    private record RawAnalysis([property: JsonPropertyName("topicos")] List<string>? Topics, List<Insight>? Insights, [property: JsonPropertyName("sugestoesDeMetas")] List<SuggestedGoal>? SuggestedGoals, [property: JsonPropertyName("paraOResumo")] List<string>? OverviewHighlights);
 
-    public static Analise Validar(string json, IEnumerable<string> metasExistentes, DateOnly hoje, DateTime agora, AnaliseOpcoes? limites = null, string? secao = null)
+    public static FinancialAnalysis Validate(string json, IEnumerable<string> existingGoals, DateOnly today, DateTime now, AnalysisOptions? limits = null, string? section = null)
     {
-        limites ??= new AnaliseOpcoes();
-        Bruta? bruta;
+        limits ??= new AnalysisOptions();
+        RawAnalysis? raw;
         try
         {
-            bruta = JsonSerializer.Deserialize<Bruta>(json, JsonSerializerOptions.Web);
+            raw = JsonSerializer.Deserialize<RawAnalysis>(json, JsonSerializerOptions.Web);
         }
         catch (JsonException)
         {
-            throw new FormatoInvalidoException("A resposta não é um JSON válido.");
+            throw new InvalidAnalysisFormatException("A resposta não é um JSON válido.");
         }
 
-        var topicos = Limpos(bruta?.Topicos, limites.MaxTopicos);
-        if (topicos.Count == 0)
-            throw new FormatoInvalidoException("A resposta não tem tópicos.");
+        var topics = CleanList(raw?.Topics, limits.MaxTopics);
+        if (topics.Count == 0)
+            throw new InvalidAnalysisFormatException("A resposta não tem tópicos.");
 
-        var insights = (bruta!.Insights ?? [])
-            .Where(i => i is not null && Tons.Contains(i.Tom?.Trim().ToLowerInvariant() ?? "")
-                        && !string.IsNullOrWhiteSpace(i.Titulo) && !string.IsNullOrWhiteSpace(i.Texto))
-            .Select(i => new Insight(i.Tom.Trim().ToLowerInvariant(), LimparTexto(i.Titulo), LimparTexto(i.Texto)))
-            .Take(limites.MaxInsights)
+        var insights = (raw!.Insights ?? [])
+            .Where(i => i is not null && Tones.Contains(i.Tone?.Trim().ToLowerInvariant() ?? "")
+                        && !string.IsNullOrWhiteSpace(i.Title) && !string.IsNullOrWhiteSpace(i.Text))
+            .Select(i => new Insight(i.Tone.Trim().ToLowerInvariant(), CleanText(i.Title), CleanText(i.Text)))
+            .Take(limits.MaxInsights)
             .ToList();
 
-        var mesAtual = hoje.ToString("yyyy-MM");
-        var nomesUsados = metasExistentes.Select(Normalizar).ToHashSet();
-        var sugestoes = new List<MetaSugerida>();
-        foreach (var s in bruta.SugestoesDeMetas ?? [])
+        var currentMonth = today.ToString("yyyy-MM");
+        var usedNames = existingGoals.Select(Normalize).ToHashSet();
+        var suggestions = new List<SuggestedGoal>();
+        foreach (var s in raw.SuggestedGoals ?? [])
         {
-            if (sugestoes.Count >= limites.MaxSugestoesDeMetas) break;
-            if (s is null || string.IsNullOrWhiteSpace(s.Nome) || s.Alvo <= 0) continue;
-            var prazo = s.Prazo?.Trim() ?? "";
-            if (!FormatoPrazo().IsMatch(prazo) || string.CompareOrdinal(prazo, mesAtual) <= 0) continue;
-            var nome = LimparTexto(s.Nome).Replace("**", "");
-            if (!nomesUsados.Add(Normalizar(nome))) continue; // repetida ou já existe
-            sugestoes.Add(new MetaSugerida(nome, Math.Round(s.Alvo, 2), prazo, LimparTexto(s.Motivo ?? "")));
+            if (suggestions.Count >= limits.MaxSuggestedGoals) break;
+            if (s is null || string.IsNullOrWhiteSpace(s.Name) || s.Target <= 0) continue;
+            var deadline = s.Deadline?.Trim() ?? "";
+            if (!DeadlineFormat().IsMatch(deadline) || string.CompareOrdinal(deadline, currentMonth) <= 0) continue;
+            var name = CleanText(s.Name).Replace("**", "");
+            if (!usedNames.Add(Normalize(name))) continue; // repetida ou já existe
+            suggestions.Add(new SuggestedGoal(name, Math.Round(s.Target, 2), deadline, CleanText(s.Reason ?? "")));
         }
 
         // Destaques para o Resumo: só fazem sentido nas seções de área.
-        var paraOResumo = secao == "resumo" ? [] : Limpos(bruta.ParaOResumo, limites.MaxDestaquesParaResumo);
+        var overviewHighlights = section == "resumo" ? [] : CleanList(raw.OverviewHighlights, limits.MaxHighlightsForOverview);
 
-        return new Analise(topicos, agora, insights, sugestoes, paraOResumo);
+        return new FinancialAnalysis(topics, now, insights, suggestions, overviewHighlights);
     }
 
     /// <summary>
@@ -95,36 +99,36 @@ public static partial class ValidadorDeAnalise
     /// - "**" com número ímpar de marcadores é removido, para não aparecer solto na tela;
     /// - espaços repetidos e vírgulas duplicadas são limpos. Quebras de linha são mantidas.
     /// </summary>
-    public static string LimparTexto(string texto)
+    public static string CleanText(string text)
     {
-        if (string.IsNullOrWhiteSpace(texto)) return "";
+        if (string.IsNullOrWhiteSpace(text)) return "";
 
-        var t = TravessaoDeLista().Replace(texto, "- ");
-        t = Travessao().Replace(t, ", ");
-        t = EspacoAntesDePontuacao().Replace(t, "$1");
-        t = VirgulasRepetidas().Replace(t, ",");
+        var t = ListDash().Replace(text, "- ");
+        t = Dash().Replace(t, ", ");
+        t = SpaceBeforePunctuation().Replace(t, "$1");
+        t = RepeatedCommas().Replace(t, ",");
 
-        var marcadores = (t.Length - t.Replace("**", "").Length) / 2;
-        if (marcadores % 2 == 1) t = t.Replace("**", "");
+        var markers = (t.Length - t.Replace("**", "").Length) / 2;
+        if (markers % 2 == 1) t = t.Replace("**", "");
 
-        t = EspacosRepetidos().Replace(t, " ");
+        t = RepeatedSpaces().Replace(t, " ");
         return t.Trim();
     }
 
-    private static List<string> Limpos(IEnumerable<string>? textos, int maximo) =>
-        (textos ?? [])
+    private static List<string> CleanList(IEnumerable<string>? texts, int max) =>
+        (texts ?? [])
             .Where(t => !string.IsNullOrWhiteSpace(t))
-            .Select(LimparTexto)
+            .Select(CleanText)
             .Where(t => t.Length > 0)
-            .Take(maximo)
+            .Take(max)
             .ToList();
 
     /// <summary>Compara nomes sem acento, caixa ou espaços extras.</summary>
-    public static string Normalizar(string texto)
+    public static string Normalize(string text)
     {
-        var semAcento = new string(texto.Normalize(System.Text.NormalizationForm.FormD)
+        var withoutAccents = new string(text.Normalize(System.Text.NormalizationForm.FormD)
             .Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)
             .ToArray());
-        return Regex.Replace(semAcento.ToLowerInvariant(), @"\s+", " ").Trim();
+        return Regex.Replace(withoutAccents.ToLowerInvariant(), @"\s+", " ").Trim();
     }
 }

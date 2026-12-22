@@ -1,5 +1,8 @@
 // =====================================================================
-// PROVEDOR DEEPSEEK
+// DEEP SEEK PROVIDER (cliente do DeepSeek)
+//
+// CAMADA:    Infrastructure (fala com o mundo de fora).
+// USADO POR: todos que pedem IAiProvider
 //
 // Chama POST {BaseUrl}/chat/completions (formato compatível com a OpenAI).
 // Usa HttpClient direto porque o DeepSeek tem o campo "thinking"
@@ -23,99 +26,99 @@ using MyFinance.Application.Ai.Options;
 
 namespace MyFinance.Infrastructure.Ai;
 
-public class DeepSeekProvedor(
+public class DeepSeekProvider(
     HttpClient http,
-    IOptionsMonitor<DeepSeekOpcoes> opcoes,
-    LimiteDeChamadas limite,
-    ILogger<DeepSeekProvedor> log) : IProvedorIA
+    IOptionsMonitor<AiModelOptions> options,
+    CallLimiter limit,
+    ILogger<DeepSeekProvider> log) : IAiProvider
 {
-    public bool Configurado => !string.IsNullOrWhiteSpace(opcoes.CurrentValue.ApiKey);
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(options.CurrentValue.ApiKey);
 
-    public async Task<string> CompletarAsync(IReadOnlyList<MensagemIA> mensagens, bool json, CancellationToken ct)
+    public async Task<string> CompleteAsync(IReadOnlyList<AiMessage> messages, bool json, CancellationToken ct)
     {
-        var resposta = await limite.Executar(() => Chamar(MontarCorpo(opcoes.CurrentValue, mensagens, json), ct), ct);
+        var response = await limit.RunAsync(() => Call(BuildBody(options.CurrentValue, messages, json), ct), ct);
         // No modo JSON, o DeepSeek pode devolver só espaços quando falha em gerar JSON.
-        if (string.IsNullOrWhiteSpace(resposta.Texto)) throw new RespostaVaziaException();
-        return resposta.Texto;
+        if (string.IsNullOrWhiteSpace(response.Text)) throw new EmptyAiResponseException();
+        return response.Text;
     }
 
-    public async Task<RespostaComFerramentas> CompletarComFerramentasAsync(
-        IReadOnlyList<MensagemIA> mensagens, JsonArray ferramentas, CancellationToken ct)
+    public async Task<ToolCompletion> CompleteWithToolsAsync(
+        IReadOnlyList<AiMessage> messages, JsonArray tools, CancellationToken ct)
     {
-        var corpo = MontarCorpo(opcoes.CurrentValue, mensagens, json: false);
-        corpo["tools"] = ferramentas.DeepClone();
-        corpo["tool_choice"] = "auto";
-        var resposta = await limite.Executar(() => Chamar(corpo, ct), ct);
-        if (resposta.Chamadas.Count == 0 && string.IsNullOrWhiteSpace(resposta.Texto)) throw new RespostaVaziaException();
-        return resposta;
+        var body = BuildBody(options.CurrentValue, messages, json: false);
+        body["tools"] = tools.DeepClone();
+        body["tool_choice"] = "auto";
+        var response = await limit.RunAsync(() => Call(body, ct), ct);
+        if (response.ToolCalls.Count == 0 && string.IsNullOrWhiteSpace(response.Text)) throw new EmptyAiResponseException();
+        return response;
     }
 
     /// <summary>Corpo do pedido, montado a partir da configuração atual.</summary>
-    public static JsonObject MontarCorpo(DeepSeekOpcoes o, IReadOnlyList<MensagemIA> mensagens, bool json)
+    public static JsonObject BuildBody(AiModelOptions o, IReadOnlyList<AiMessage> messages, bool json)
     {
-        var corpo = new JsonObject
+        var body = new JsonObject
         {
-            ["model"] = o.Modelo,
-            ["messages"] = new JsonArray(mensagens.Select(Mensagem).ToArray()),
+            ["model"] = o.Model,
+            ["messages"] = new JsonArray(messages.Select(BuildMessage).ToArray()),
             ["max_tokens"] = o.MaxTokens,
             ["stream"] = false,
-            ["thinking"] = new JsonObject { ["type"] = o.Pensar ? "enabled" : "disabled" },
+            ["thinking"] = new JsonObject { ["type"] = o.Think ? "enabled" : "disabled" },
         };
-        if (o.Pensar) corpo["reasoning_effort"] = o.EsforcoRaciocinio;
-        else corpo["temperature"] = o.Temperatura;
-        if (json) corpo["response_format"] = new JsonObject { ["type"] = "json_object" };
-        return corpo;
+        if (o.Think) body["reasoning_effort"] = o.ReasoningEffort;
+        else body["temperature"] = o.Temperature;
+        if (json) body["response_format"] = new JsonObject { ["type"] = "json_object" };
+        return body;
     }
 
-    private static JsonNode Mensagem(MensagemIA m)
+    private static JsonNode BuildMessage(AiMessage m)
     {
-        var no = new JsonObject { ["role"] = m.Papel, ["content"] = m.Conteudo };
-        if (m.IdDaChamada is not null) no["tool_call_id"] = m.IdDaChamada;
-        if (m.Chamadas is { Count: > 0 })
-            no["tool_calls"] = new JsonArray(m.Chamadas.Select(c => (JsonNode)new JsonObject
+        var node = new JsonObject { ["role"] = m.Role, ["content"] = m.Content };
+        if (m.ToolCallId is not null) node["tool_call_id"] = m.ToolCallId;
+        if (m.ToolCalls is { Count: > 0 })
+            node["tool_calls"] = new JsonArray(m.ToolCalls.Select(c => (JsonNode)new JsonObject
             {
                 ["id"] = c.Id,
                 ["type"] = "function",
-                ["function"] = new JsonObject { ["name"] = c.Nome, ["arguments"] = c.Argumentos },
+                ["function"] = new JsonObject { ["name"] = c.Name, ["arguments"] = c.Arguments },
             }).ToArray());
-        return no;
+        return node;
     }
 
-    private async Task<RespostaComFerramentas> Chamar(JsonObject corpo, CancellationToken ct)
+    private async Task<ToolCompletion> Call(JsonObject body, CancellationToken ct)
     {
-        var o = opcoes.CurrentValue;
+        var o = options.CurrentValue;
 
         // Timeout por chamada (relido do configs.json a cada pedido).
-        using var prazo = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        prazo.CancelAfter(TimeSpan.FromSeconds(o.TimeoutSegundos));
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        deadline.CancelAfter(TimeSpan.FromSeconds(o.TimeoutSeconds));
 
-        using var pedido = new HttpRequestMessage(HttpMethod.Post, o.BaseUrl.TrimEnd('/') + "/chat/completions")
+        using var request = new HttpRequestMessage(HttpMethod.Post, o.BaseUrl.TrimEnd('/') + "/chat/completions")
         {
-            Content = new StringContent(corpo.ToJsonString(), System.Text.Encoding.UTF8, "application/json"),
+            Content = new StringContent(body.ToJsonString(), System.Text.Encoding.UTF8, "application/json"),
         };
-        pedido.Headers.Authorization = new AuthenticationHeaderValue("Bearer", o.ApiKey);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", o.ApiKey);
 
-        HttpResponseMessage resposta;
+        HttpResponseMessage response;
         try
         {
-            resposta = await http.SendAsync(pedido, prazo.Token);
+            response = await http.SendAsync(request, deadline.Token);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            throw new FalhaDoProvedorException($"O DeepSeek não respondeu em {o.TimeoutSegundos} segundos.");
+            throw new AiProviderException($"O DeepSeek não respondeu em {o.TimeoutSeconds} segundos.");
         }
         catch (HttpRequestException e)
         {
-            throw new FalhaDoProvedorException("Não foi possível falar com o DeepSeek.", e);
+            throw new AiProviderException("Não foi possível falar com o DeepSeek.", e);
         }
 
-        using (resposta)
+        using (response)
         {
-            if (!resposta.IsSuccessStatusCode)
+            if (!response.IsSuccessStatusCode)
             {
                 // Só o código: o corpo do erro pode ecoar parte do pedido.
-                log.LogWarning("DeepSeek respondeu {Status}", (int)resposta.StatusCode);
-                var motivo = (int)resposta.StatusCode switch
+                log.LogWarning("DeepSeek respondeu {Status}", (int)response.StatusCode);
+                var reason = (int)response.StatusCode switch
                 {
                     400 => "O DeepSeek recusou o pedido. Confira o modelo e os parâmetros no configs.json.",
                     401 => "A chave do DeepSeek é inválida.",
@@ -123,29 +126,29 @@ public class DeepSeekProvedor(
                     429 => "O DeepSeek está limitando os pedidos. Tente de novo em instantes.",
                     _ => "O DeepSeek não conseguiu responder agora.",
                 };
-                throw new FalhaDoProvedorException(motivo);
+                throw new AiProviderException(reason);
             }
 
-            using var doc = await JsonDocument.ParseAsync(await resposta.Content.ReadAsStreamAsync(prazo.Token), cancellationToken: prazo.Token);
-            return Ler(doc.RootElement);
+            using var doc = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(deadline.Token), cancellationToken: deadline.Token);
+            return Parse(doc.RootElement);
         }
     }
 
     /// <summary>Lê choices[0].message: texto e, se houver, tool_calls.</summary>
-    public static RespostaComFerramentas Ler(JsonElement raiz)
+    public static ToolCompletion Parse(JsonElement root)
     {
-        var mensagem = raiz.GetProperty("choices")[0].GetProperty("message");
-        var texto = mensagem.TryGetProperty("content", out var c) && c.ValueKind == JsonValueKind.String ? c.GetString() : null;
-        var chamadas = new List<ChamadaDeFerramenta>();
-        if (mensagem.TryGetProperty("tool_calls", out var lista) && lista.ValueKind == JsonValueKind.Array)
-            foreach (var chamada in lista.EnumerateArray())
+        var message = root.GetProperty("choices")[0].GetProperty("message");
+        var text = message.TryGetProperty("content", out var c) && c.ValueKind == JsonValueKind.String ? c.GetString() : null;
+        var calls = new List<ToolCall>();
+        if (message.TryGetProperty("tool_calls", out var list) && list.ValueKind == JsonValueKind.Array)
+            foreach (var call in list.EnumerateArray())
             {
-                var funcao = chamada.GetProperty("function");
-                chamadas.Add(new(
-                    chamada.GetProperty("id").GetString() ?? "",
-                    funcao.GetProperty("name").GetString() ?? "",
-                    funcao.TryGetProperty("arguments", out var a) ? a.GetString() ?? "{}" : "{}"));
+                var function = call.GetProperty("function");
+                calls.Add(new(
+                    call.GetProperty("id").GetString() ?? "",
+                    function.GetProperty("name").GetString() ?? "",
+                    function.TryGetProperty("arguments", out var a) ? a.GetString() ?? "{}" : "{}"));
             }
-        return new(texto, chamadas);
+        return new(text, calls);
     }
 }

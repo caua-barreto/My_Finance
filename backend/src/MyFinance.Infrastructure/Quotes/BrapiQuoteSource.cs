@@ -1,5 +1,8 @@
 // =====================================================================
-// BRAPI (fonte principal para a B3)
+// BRAPI QUOTE SOURCE (brapi: fonte principal para a B3)
+//
+// CAMADA:    Infrastructure (fala com o mundo de fora).
+// USADO POR: QuoteService, por IQuoteSource
 //
 // GET {BaseUrlBrapi}/api/v2/stocks/quote?symbols=PETR4
 //   cabeçalho Authorization: Bearer <token>   (nunca na URL)
@@ -22,140 +25,140 @@ using MyFinance.Domain.Investments;
 
 namespace MyFinance.Infrastructure.Quotes;
 
-public class BrapiFonte(
-    IHttpClientFactory fabrica,
-    IOptionsMonitor<CotacoesOpcoes> opcoes,
-    TimeProvider relogio,
-    ILogger<BrapiFonte> log) : IFonteDeCotacao
+public class BrapiQuoteSource(
+    IHttpClientFactory httpClientFactory,
+    IOptionsMonitor<QuoteOptions> options,
+    TimeProvider clock,
+    ILogger<BrapiQuoteSource> log) : IQuoteSource
 {
-    public const string Cliente = "brapi";
+    public const string ClientName = "brapi";
 
-    private readonly SemaphoreSlim _umPorVez = new(1, 1);
-    private DateTimeOffset _pausadaAte = DateTimeOffset.MinValue;
+    private readonly SemaphoreSlim _oneAtATime = new(1, 1);
+    private DateTimeOffset _pausedUntil = DateTimeOffset.MinValue;
 
-    public string Nome => "brapi";
+    public string Name => "brapi";
 
     /// <summary>Até quando a brapi fica de fora (cota no fim ou limite atingido).</summary>
-    public DateTimeOffset PausadaAte => _pausadaAte;
+    public DateTimeOffset PausedUntil => _pausedUntil;
 
-    public bool Atende(string ticker) =>
-        Tickers.EhB3(ticker)
-        && !string.IsNullOrWhiteSpace(opcoes.CurrentValue.BrapiToken)
-        && relogio.GetUtcNow() >= _pausadaAte;
+    public bool Supports(string ticker) =>
+        TickerRules.IsB3(ticker)
+        && !string.IsNullOrWhiteSpace(options.CurrentValue.BrapiToken)
+        && clock.GetUtcNow() >= _pausedUntil;
 
-    public async Task<Cotacao?> BuscarAsync(string ticker, CancellationToken ct)
+    public async Task<Quote?> FetchAsync(string ticker, CancellationToken ct)
     {
-        var o = opcoes.CurrentValue;
-        await _umPorVez.WaitAsync(ct);
+        var o = options.CurrentValue;
+        await _oneAtATime.WaitAsync(ct);
         try
         {
             // Pode ter sido pausada enquanto este pedido esperava a vez.
-            if (relogio.GetUtcNow() < _pausadaAte)
-                throw new FonteIndisponivelException("brapi pausada (cota).");
+            if (clock.GetUtcNow() < _pausedUntil)
+                throw new QuoteSourceUnavailableException("brapi pausada (cota).");
 
-            using var tempo = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            tempo.CancelAfter(TimeSpan.FromSeconds(o.TimeoutSegundos));
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(o.TimeoutSeconds));
 
             var url = $"{o.BaseUrlBrapi.TrimEnd('/')}/api/v2/stocks/quote?symbols={Uri.EscapeDataString(ticker)}";
-            using var pedido = new HttpRequestMessage(HttpMethod.Get, url);
-            pedido.Headers.Authorization = new AuthenticationHeaderValue("Bearer", o.BrapiToken);
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", o.BrapiToken);
 
-            HttpResponseMessage resposta;
+            HttpResponseMessage response;
             try
             {
-                resposta = await fabrica.CreateClient(Cliente).SendAsync(pedido, tempo.Token);
+                response = await httpClientFactory.CreateClient(ClientName).SendAsync(request, timeout.Token);
             }
             catch (Exception ex) when (ex is HttpRequestException || (ex is OperationCanceledException && !ct.IsCancellationRequested))
             {
-                throw new FonteIndisponivelException("brapi não respondeu.", ex);
+                throw new QuoteSourceUnavailableException("brapi não respondeu.", ex);
             }
 
-            using (resposta)
+            using (response)
             {
-                if (resposta.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.PaymentRequired or HttpStatusCode.Forbidden)
+                if (response.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.PaymentRequired or HttpStatusCode.Forbidden)
                 {
-                    Pausar(resposta, TimeSpan.FromHours(1));
-                    throw new FonteIndisponivelException($"brapi recusou ({(int)resposta.StatusCode}).");
+                    Pause(response, TimeSpan.FromHours(1));
+                    throw new QuoteSourceUnavailableException($"brapi recusou ({(int)response.StatusCode}).");
                 }
-                if (resposta.StatusCode == HttpStatusCode.NotFound) return null;
-                if (resposta.StatusCode == HttpStatusCode.Unauthorized)
+                if (response.StatusCode == HttpStatusCode.NotFound) return null;
+                if (response.StatusCode == HttpStatusCode.Unauthorized)
                 {
-                    Pausar(resposta, TimeSpan.FromHours(1));
-                    throw new FonteIndisponivelException("Token da brapi inválido (401). Confira Cotacoes:BrapiToken.");
+                    Pause(response, TimeSpan.FromHours(1));
+                    throw new QuoteSourceUnavailableException("Token da brapi inválido (401). Confira Cotacoes:BrapiToken.");
                 }
-                if (!resposta.IsSuccessStatusCode)
-                    throw new FonteIndisponivelException($"brapi respondeu {(int)resposta.StatusCode}.");
+                if (!response.IsSuccessStatusCode)
+                    throw new QuoteSourceUnavailableException($"brapi respondeu {(int)response.StatusCode}.");
 
-                VerificarCota(resposta, o.ReservaMinimaBrapi);
+                CheckQuota(response, o.BrapiMinimumReserve);
 
-                var json = await resposta.Content.ReadAsStringAsync(tempo.Token);
-                return Ler(json, ticker);
+                var json = await response.Content.ReadAsStringAsync(timeout.Token);
+                return Parse(json, ticker);
             }
         }
         finally
         {
-            _umPorVez.Release();
+            _oneAtATime.Release();
         }
     }
 
     /// <summary>Lê results[0].data da resposta v2.</summary>
-    public static Cotacao? Ler(string json, string ticker)
+    public static Quote? Parse(string json, string ticker)
     {
         using var doc = JsonDocument.Parse(json);
-        if (!doc.RootElement.TryGetProperty("results", out var resultados) || resultados.GetArrayLength() == 0)
+        if (!doc.RootElement.TryGetProperty("results", out var results) || results.GetArrayLength() == 0)
             return null;
 
-        foreach (var r in resultados.EnumerateArray())
+        foreach (var r in results.EnumerateArray())
         {
             if (!r.TryGetProperty("data", out var d) || d.ValueKind != JsonValueKind.Object) continue;
-            if (!d.TryGetProperty("regularMarketPrice", out var preco) || preco.ValueKind != JsonValueKind.Number) continue;
+            if (!d.TryGetProperty("regularMarketPrice", out var price) || price.ValueKind != JsonValueKind.Number) continue;
 
-            DateTimeOffset? horario = d.TryGetProperty("regularMarketTime", out var h) && h.ValueKind == JsonValueKind.String
+            DateTimeOffset? quotedAt = d.TryGetProperty("regularMarketTime", out var h) && h.ValueKind == JsonValueKind.String
                 && DateTimeOffset.TryParse(h.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var dt)
                 ? dt : null;
 
-            return new Cotacao(
+            return new Quote(
                 Ticker: ticker,
-                Nome: Texto(d, "longName") ?? Texto(d, "shortName"),
-                Preco: preco.GetDecimal(),
-                Moeda: Texto(d, "currency") ?? "BRL",
-                PrecoEmReais: null,
-                VariacaoDiaPercentual: d.TryGetProperty("regularMarketChangePercent", out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDecimal() : null,
-                Horario: horario,
-                Fonte: "brapi");
+                Name: TextProperty(d, "longName") ?? TextProperty(d, "shortName"),
+                Price: price.GetDecimal(),
+                Currency: TextProperty(d, "currency") ?? "BRL",
+                PriceInReais: null,
+                DayChangePercentage: d.TryGetProperty("regularMarketChangePercent", out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDecimal() : null,
+                QuotedAt: quotedAt,
+                Source: "brapi");
         }
         return null;
     }
 
-    private static string? Texto(JsonElement e, string nome) =>
-        e.TryGetProperty(nome, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+    private static string? TextProperty(JsonElement e, string name) =>
+        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 
     /// <summary>
     /// Perto do fim da cota, pausa a brapi até a renovação. O limite usado é o menor entre
     /// ReservaMinimaBrapi e 10% do total: assim uma janela curta (20 por minuto) não pausa à toa.
     /// </summary>
-    private void VerificarCota(HttpResponseMessage resposta, int reserva)
+    private void CheckQuota(HttpResponseMessage response, int reserve)
     {
-        var restante = Numero(resposta, "RateLimit-Remaining") ?? Numero(resposta, "X-RateLimit-Remaining");
-        if (restante is null) return;
-        var total = Numero(resposta, "RateLimit-Limit") ?? Numero(resposta, "X-RateLimit-Limit");
-        var limite = total is { } t ? Math.Min(reserva, t / 10) : reserva;
-        if (restante <= limite)
+        var remaining = NumberHeader(response, "RateLimit-Remaining") ?? NumberHeader(response, "X-RateLimit-Remaining");
+        if (remaining is null) return;
+        var total = NumberHeader(response, "RateLimit-Limit") ?? NumberHeader(response, "X-RateLimit-Limit");
+        var limit = total is { } t ? Math.Min(reserve, t / 10) : reserve;
+        if (remaining <= limit)
         {
-            Pausar(resposta, TimeSpan.FromHours(1));
-            log.LogWarning("Cota da brapi quase no fim ({Restante} restantes). Usando o Yahoo até {Ate:u}.", restante, _pausadaAte);
+            Pause(response, TimeSpan.FromHours(1));
+            log.LogWarning("Cota da brapi quase no fim ({Restante} restantes). Usando o Yahoo até {Ate:u}.", remaining, _pausedUntil);
         }
     }
 
-    private void Pausar(HttpResponseMessage resposta, TimeSpan padrao)
+    private void Pause(HttpResponseMessage response, TimeSpan fallback)
     {
-        TimeSpan espera = padrao;
-        if (resposta.Headers.RetryAfter?.Delta is { } delta) espera = delta;
-        else if (Numero(resposta, "RateLimit-Reset") is { } segundos && segundos > 0) espera = TimeSpan.FromSeconds(Math.Min(segundos, 31L * 24 * 3600));
-        _pausadaAte = relogio.GetUtcNow() + espera;
+        TimeSpan delay = fallback;
+        if (response.Headers.RetryAfter?.Delta is { } delta) delay = delta;
+        else if (NumberHeader(response, "RateLimit-Reset") is { } seconds && seconds > 0) delay = TimeSpan.FromSeconds(Math.Min(seconds, 31L * 24 * 3600));
+        _pausedUntil = clock.GetUtcNow() + delay;
     }
 
-    private static long? Numero(HttpResponseMessage r, string cabecalho) =>
-        r.Headers.TryGetValues(cabecalho, out var valores)
-        && long.TryParse(valores.FirstOrDefault(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : null;
+    private static long? NumberHeader(HttpResponseMessage r, string header) =>
+        r.Headers.TryGetValues(header, out var values)
+        && long.TryParse(values.FirstOrDefault(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : null;
 }

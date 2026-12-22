@@ -1,49 +1,77 @@
 // =====================================================================
-// CONTEXTO FINANCEIRO (o que o Angular envia para a IA)
+// FINANCIAL CONTEXT (contexto financeiro: o que o frontend envia para a IA)
 //
-// Espelha ia/contexto.ts do frontend. Cada aba manda só as partes que
-// importam para ela; por isso quase tudo é opcional.
+// CAMADA:    Application (regra do sistema, sem HTTP e sem SQLite).
+// USADO POR: FinancialAnalyst, ChatAgent, FactSheetBuilder
+//
+// Espelha features/ai/data/financial-context.dto.ts do frontend. Cada aba manda
+// só as partes que importam para ela; por isso quase tudo é opcional.
 // É dado sensível: nunca registrar em log.
 // =====================================================================
 
+using System.Text.Json.Serialization;
+
 namespace MyFinance.Application.Ai.Dtos;
 
-public record TotalCategoria(string Categoria, decimal Valor, decimal Percentual);
+public record CategoryTotal(
+    [property: JsonPropertyName("categoria")] string Category,
+    [property: JsonPropertyName("valor")] decimal Amount,
+    [property: JsonPropertyName("percentual")] decimal Percentage);
 
-public record PeriodoAnterior(decimal Total, List<TotalCategoria> PorCategoria);
-
-public record ResumoTransacoes(
+public record PreviousPeriod(
     decimal Total,
-    int Quantidade,
-    List<TotalCategoria> PorCategoria,
-    PeriodoAnterior? Anterior);
+    [property: JsonPropertyName("porCategoria")] List<CategoryTotal> ByCategory);
 
-public record MesEmAndamento(int Dia, int DiasNoMes);
+public record TransactionSummary(
+    decimal Total,
+    [property: JsonPropertyName("quantidade")] int Count,
+    [property: JsonPropertyName("porCategoria")] List<CategoryTotal> ByCategory,
+    [property: JsonPropertyName("anterior")] PreviousPeriod? Previous);
 
-public record MetaNoContexto(string Nome, decimal Alvo, decimal Guardado, string Prazo, int MesesRestantes);
+public record MonthInProgress(
+    [property: JsonPropertyName("dia")] int Day,
+    [property: JsonPropertyName("diasNoMes")] int DaysInMonth);
 
-public record TotalClasse(string Classe, decimal Valor, decimal Percentual);
+public record GoalContext(
+    [property: JsonPropertyName("nome")] string Name,
+    [property: JsonPropertyName("alvo")] decimal Target,
+    [property: JsonPropertyName("guardado")] decimal Saved,
+    [property: JsonPropertyName("prazo")] string Deadline,
+    [property: JsonPropertyName("mesesRestantes")] int MonthsLeft);
 
-public record AtivoNoContexto(string Nome, string Classe, decimal Atual, decimal Rendimento);
+public record AssetClassTotal(
+    [property: JsonPropertyName("classe")] string AssetClass,
+    [property: JsonPropertyName("valor")] decimal Amount,
+    [property: JsonPropertyName("percentual")] decimal Percentage);
 
-public record CarteiraNoContexto(
-    decimal Patrimonio,
-    decimal Investido,
-    decimal Rentabilidade,
-    List<TotalClasse> Classes,
-    List<AtivoNoContexto> Ativos);
+public record AssetContext(
+    [property: JsonPropertyName("nome")] string Name,
+    [property: JsonPropertyName("classe")] string AssetClass,
+    [property: JsonPropertyName("atual")] decimal CurrentValue,
+    [property: JsonPropertyName("rendimento")] decimal ReturnPercentage);
+
+public record PortfolioContext(
+    [property: JsonPropertyName("patrimonio")] decimal NetWorth,
+    [property: JsonPropertyName("investido")] decimal Invested,
+    [property: JsonPropertyName("rentabilidade")] decimal ReturnPercentage,
+    List<AssetClassTotal> Classes,
+    [property: JsonPropertyName("ativos")] List<AssetContext> Assets);
 
 /// <summary>null = indicador indisponível (a linha sai da folha de fatos). IPCA e IGP-M em 12 meses.</summary>
-public record IndicadoresNoContexto(decimal? Dolar, decimal? Selic, decimal? Ipca, decimal? Igpm);
+public record IndicatorsContext(
+    [property: JsonPropertyName("dolar")] decimal? Dollar,
+    decimal? Selic,
+    decimal? Ipca,
+    decimal? Igpm);
 
-public record ContextoFinanceiro(
-    string Periodo,
-    MesEmAndamento? MesEmAndamento = null,
-    ResumoTransacoes? Receitas = null,
-    ResumoTransacoes? Despesas = null,
-    decimal? SobraMediaMensal = null,
-    decimal? DespesaMediaMensal = null,
-    List<MetaNoContexto>? Metas = null,
-    string? Perfil = null,
-    CarteiraNoContexto? Carteira = null,
-    IndicadoresNoContexto? Indicadores = null);
+public record FinancialContext(
+    [property: JsonPropertyName("periodo")] string Period,
+    [property: JsonPropertyName("mesEmAndamento")] MonthInProgress? MonthInProgress = null,
+    [property: JsonPropertyName("receitas")] TransactionSummary? Income = null,
+    [property: JsonPropertyName("despesas")] TransactionSummary? Expenses = null,
+    [property: JsonPropertyName("sobraMediaMensal")] decimal? AverageMonthlySurplus = null,
+    [property: JsonPropertyName("despesaMediaMensal")] decimal? AverageMonthlyExpenses = null,
+    [property: JsonPropertyName("metas")] List<GoalContext>? Goals = null,
+    [property: JsonPropertyName("perfil")] string? Profile = null,
+    [property: JsonPropertyName("carteira")] PortfolioContext? Portfolio = null,
+    [property: JsonPropertyName("indicadores")] IndicatorsContext? Indicators = null);

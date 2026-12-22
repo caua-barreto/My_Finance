@@ -1,34 +1,50 @@
+// =====================================================================
+// ANALYSIS OPTIONS (configuração das análises)
+//
+// CAMADA:    Application (regra do sistema, sem HTTP e sem SQLite).
+// USADO POR: FinancialAnalyst, AnalysisValidator
+//
+// Seção "Analise" do configs.json (raiz do repositório).
+// =====================================================================
+
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using MyFinance.Application.Common;
 
 namespace MyFinance.Application.Ai.Options;
 
-public class AnaliseOpcoes
+public class AnalysisOptions
 {
-    public const string Secao = "Analise";
+    public const string SectionName = "Analise";
 
-    public int CacheMinutos { get; set; } = 60;
-    public int TentativasExtras { get; set; } = 1;
-    public int MaxTopicos { get; set; } = 5;
+    [ConfigurationKeyName("CacheMinutos")]
+    public int CacheMinutes { get; set; } = 60;
+    [ConfigurationKeyName("TentativasExtras")]
+    public int ExtraAttempts { get; set; } = 1;
+    [ConfigurationKeyName("MaxTopicos")]
+    public int MaxTopics { get; set; } = 5;
     public int MaxInsights { get; set; } = 4;
-    public int MaxSugestoesDeMetas { get; set; } = 3;
+    [ConfigurationKeyName("MaxSugestoesDeMetas")]
+    public int MaxSuggestedGoals { get; set; } = 3;
     /// <summary>true: o Resumo lê as análises das 4 áreas (fan-in). false: 1 chamada só.</summary>
-    public bool ResumoUsaEspecialistas { get; set; } = true;
+    [ConfigurationKeyName("ResumoUsaEspecialistas")]
+    public bool OverviewUsesSpecialists { get; set; } = true;
     /// <summary>Quantos destaques cada área entrega ao Resumo.</summary>
-    public int MaxDestaquesParaResumo { get; set; } = 4;
+    [ConfigurationKeyName("MaxDestaquesParaResumo")]
+    public int MaxHighlightsForOverview { get; set; } = 4;
 }
 
-public class ValidarAnalise : IValidateOptions<AnaliseOpcoes>
+public class AnalysisOptionsValidator : IValidateOptions<AnalysisOptions>
 {
-    public ValidateOptionsResult Validate(string? name, AnaliseOpcoes o)
+    public ValidateOptionsResult Validate(string? name, AnalysisOptions o)
     {
-        var erros = new List<string>();
-        if (o.CacheMinutos < 0) erros.Add("Analise.CacheMinutos não pode ser negativo (0 desliga o cache).");
-        if (o.TentativasExtras < 0) erros.Add("Analise.TentativasExtras não pode ser negativo.");
-        if (o.MaxTopicos <= 0) erros.Add("Analise.MaxTopicos precisa ser maior que zero.");
-        if (o.MaxInsights < 0) erros.Add("Analise.MaxInsights não pode ser negativo.");
-        if (o.MaxSugestoesDeMetas < 0) erros.Add("Analise.MaxSugestoesDeMetas não pode ser negativo.");
-        if (o.MaxDestaquesParaResumo < 0) erros.Add("Analise.MaxDestaquesParaResumo não pode ser negativo.");
-        return ValidacaoDeOpcoes.Resultado(erros, "configs.json");
+        var errors = new List<string>();
+        if (o.CacheMinutes < 0) errors.Add("Analise.CacheMinutos não pode ser negativo (0 desliga o cache).");
+        if (o.ExtraAttempts < 0) errors.Add("Analise.TentativasExtras não pode ser negativo.");
+        if (o.MaxTopics <= 0) errors.Add("Analise.MaxTopicos precisa ser maior que zero.");
+        if (o.MaxInsights < 0) errors.Add("Analise.MaxInsights não pode ser negativo.");
+        if (o.MaxSuggestedGoals < 0) errors.Add("Analise.MaxSugestoesDeMetas não pode ser negativo.");
+        if (o.MaxHighlightsForOverview < 0) errors.Add("Analise.MaxDestaquesParaResumo não pode ser negativo.");
+        return OptionsValidation.Result(errors, "configs.json");
     }
 }

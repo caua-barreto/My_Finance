@@ -1,5 +1,7 @@
 // =====================================================================
-// ROTAS DE PROPOSTAS
+// PROPOSAL ENDPOINTS (rotas de propostas)
+//
+// CAMADA:    Api (entrada HTTP: recebe, chama o serviço e responde).
 //
 //   POST /api/propostas/aplicar  { propostas: [...] }
 //     200 → o que foi gravado · 400 → erros por item (nada foi gravado)
@@ -11,16 +13,16 @@ using MyFinance.Application.Proposals.Dtos;
 
 namespace MyFinance.Api.Endpoints;
 
-public static class PropostasEndpoints
+public static class ProposalEndpoints
 {
-    public static void MapPropostasEndpoints(this WebApplication app)
+    public static void MapProposalEndpoints(this WebApplication app)
     {
-        app.MapPost("/api/propostas/aplicar", async (PedidoAplicar pedido, AplicadorDePropostas aplicador, CancellationToken ct) =>
+        app.MapPost("/api/propostas/aplicar", async (ApplyProposalsRequest request, ProposalApplier applier, CancellationToken ct) =>
         {
-            var propostas = pedido.Propostas ?? [];
-            var erros = await aplicador.ValidarAsync(propostas, ct);
-            if (erros.Count > 0) return Results.BadRequest(new { erros });
-            return Results.Ok(await aplicador.AplicarAsync(propostas, ct));
+            var proposals = request.Proposals ?? [];
+            var errors = await applier.ValidateAsync(proposals, ct);
+            if (errors.Count > 0) return Results.BadRequest(new { erros = errors });
+            return Results.Ok(await applier.ApplyAsync(proposals, ct));
         })
         .WithTags("Propostas")
         .WithSummary("Aplicar propostas confirmadas")
@@ -33,7 +35,7 @@ Grava as propostas que o usuário confirmou na tela (vindas do chat ou da import
 
 Atenção: grava de verdade no `myfinance.db`.
 """)
-        .Produces<ResultadoAplicar>(StatusCodes.Status200OK)
+        .Produces<ApplyProposalsResult>(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status400BadRequest);
     }
 }

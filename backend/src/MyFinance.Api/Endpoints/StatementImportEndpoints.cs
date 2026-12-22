@@ -1,8 +1,14 @@
 // =====================================================================
-// POST /api/importacao: lê um extrato e devolve PROPOSTAS (nada é gravado).
+// STATEMENT IMPORT ENDPOINTS (rota de importação de extratos)
+//
+// CAMADA:    Api (entrada HTTP: recebe, chama o serviço e responde).
+//
+//   POST /api/importacao   arquivo (multipart) ─► PROPOSTAS, sem gravar nada
+//
 // A tela mostra a revisão e manda as aceitas para /api/propostas/aplicar.
 // =====================================================================
 
+using Microsoft.AspNetCore.Mvc;
 using MyFinance.Api.Contracts;
 using MyFinance.Application.Ai;
 using MyFinance.Application.StatementImport;
@@ -10,28 +16,28 @@ using MyFinance.Application.StatementImport.Dtos;
 
 namespace MyFinance.Api.Endpoints;
 
-public static class ImportacaoEndpoints
+public static class StatementImportEndpoints
 {
-    public static void MapImportacaoEndpoints(this WebApplication app)
+    public static void MapStatementImportEndpoints(this WebApplication app)
     {
-        app.MapPost("/api/importacao", async (IFormFile? arquivo, string? aba, ServicoDeImportacao servico, CancellationToken ct) =>
+        app.MapPost("/api/importacao", async ([FromForm(Name = "arquivo")] IFormFile? file, [FromQuery(Name = "aba")] string? tab, StatementImportService service, CancellationToken ct) =>
         {
-            if (aba is not (null or "receita" or "despesa"))
-                return Results.BadRequest(new ErroDaApi("O parâmetro 'aba' aceita só 'receita' ou 'despesa'."));
-            if (arquivo is null || arquivo.Length == 0)
-                return Results.BadRequest(new ErroDaApi("Envie um arquivo no campo 'arquivo'."));
-            if (arquivo.Length > ServicoDeImportacao.TamanhoMaximo)
-                return Results.BadRequest(new ErroDaApi("O arquivo passa de 10 MB."));
+            if (tab is not (null or "receita" or "despesa"))
+                return Results.BadRequest(new ErrorResponse("O parâmetro 'aba' aceita só 'receita' ou 'despesa'."));
+            if (file is null || file.Length == 0)
+                return Results.BadRequest(new ErrorResponse("Envie um arquivo no campo 'arquivo'."));
+            if (file.Length > StatementImportService.MaxFileSize)
+                return Results.BadRequest(new ErrorResponse("O arquivo passa de 10 MB."));
 
-            var bytes = new byte[arquivo.Length];
-            await using (var stream = arquivo.OpenReadStream())
+            var bytes = new byte[file.Length];
+            await using (var stream = file.OpenReadStream())
                 await stream.ReadExactlyAsync(bytes, ct);
             try
             {
-                return Results.Ok(await servico.ImportarAsync(arquivo.FileName, bytes, ct, aba));
+                return Results.Ok(await service.ImportAsync(file.FileName, bytes, ct, tab));
             }
-            catch (ArquivoInvalidoException e) { return Results.BadRequest(new ErroDaApi(e.Message)); }
-            catch (FalhaDoProvedorException e) { return Results.Json(new ErroDaApi(e.Message), statusCode: 502); }
+            catch (InvalidFileException e) { return Results.BadRequest(new ErrorResponse(e.Message)); }
+            catch (AiProviderException e) { return Results.Json(new ErrorResponse(e.Message), statusCode: 502); }
         })
         .DisableAntiforgery()
         .WithTags("Importação")
@@ -46,8 +52,8 @@ public static class ImportacaoEndpoints
             "Cada proposta vem com `duplicada: true` quando já existe um lançamento igual (mesma impressão, ou mesmo valor com até 1 dia de diferença). " +
             "Para gravar, envie as propostas aceitas para `POST /api/propostas/aplicar`.")
         .Accepts<IFormFile>("multipart/form-data")
-        .Produces<ResultadoDaImportacao>()
-        .Produces<ErroDaApi>(StatusCodes.Status400BadRequest)
-        .Produces<ErroDaApi>(StatusCodes.Status502BadGateway);
+        .Produces<StatementImportResult>()
+        .Produces<ErrorResponse>(StatusCodes.Status400BadRequest)
+        .Produces<ErrorResponse>(StatusCodes.Status502BadGateway);
     }
 }

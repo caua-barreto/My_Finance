@@ -1,6 +1,11 @@
 // =====================================================================
-// SERVIÇO DE IMPORTAÇÃO: arquivo → propostas para a tela de revisão.
+// STATEMENT IMPORT SERVICE (serviço de importação de extratos)
 //
+// O QUE FAZ: lê um arquivo e devolve propostas para a tela de revisão.
+// CAMADA:    Application (regra do sistema, sem HTTP e sem SQLite).
+// USADO POR: StatementImportEndpoints
+//
+// FLUXO:
 //   OFX ............ leitor próprio (exato, sem IA)
 //   CSV / Excel .... mapeamento de colunas por nome; IA só se não reconhecer
 //   PDF ............ texto por página (PdfPig) → IA → lançamentos
@@ -20,134 +25,134 @@ using MyFinance.Domain.Transactions;
 
 namespace MyFinance.Application.StatementImport;
 
-public class ServicoDeImportacao(
+public class StatementImportService(
     IAppDbContext db,
-    ExtratorPorIA ia,
-    ILeitorDePlanilha planilha,
-    ILeitorDePdf leitorDePdf,
-    IOcr ocr,
-    TimeProvider relogio,
-    ILogger<ServicoDeImportacao> log)
+    AiStatementExtractor ia,
+    ISpreadsheetReader spreadsheetReader,
+    IPdfReader pdfReader,
+    IOcrEngine ocr,
+    TimeProvider clock,
+    ILogger<StatementImportService> log)
 {
-    public const long TamanhoMaximo = 10 * 1024 * 1024;
+    public const long MaxFileSize = 10 * 1024 * 1024;
 
-    private static readonly string[] Imagens = [".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".bmp"];
+    private static readonly string[] ImageExtensions = [".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".bmp"];
 
-    /// <param name="aba">"receita" ou "despesa": de qual aba a importação foi aberta (opcional).</param>
-    public async Task<ResultadoDaImportacao> ImportarAsync(string nomeDoArquivo, byte[] bytes, CancellationToken ct, string? aba = null)
+    /// <param name="tab">"receita" ou "despesa": de qual aba a importação foi aberta (opcional).</param>
+    public async Task<StatementImportResult> ImportAsync(string fileName, byte[] bytes, CancellationToken ct, string? tab = null)
     {
-        var receitas = aba == "receita";
-        if (bytes.Length == 0) throw new ArquivoInvalidoException("O arquivo está vazio.");
-        var extensao = Path.GetExtension(nomeDoArquivo).ToLowerInvariant();
+        var isIncome = tab == "receita";
+        if (bytes.Length == 0) throw new InvalidFileException("O arquivo está vazio.");
+        var extension = Path.GetExtension(fileName).ToLowerInvariant();
 
-        var existentes = await db.Transactions.AsNoTracking()
-            .Select(t => new { t.Description, t.Category, t.Date, t.Amount, t.Impressao })
+        var existing = await db.Transactions.AsNoTracking()
+            .Select(t => new { t.Description, t.Category, t.Date, t.Amount, Impressao = t.Fingerprint })
             .ToListAsync(ct);
-        var categorias = existentes.Select(e => e.Category).Where(c => !string.IsNullOrWhiteSpace(c))
+        var categories = existing.Select(e => e.Category).Where(c => !string.IsNullOrWhiteSpace(c))
             .GroupBy(c => c!).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList();
-        var hoje = DateOnly.FromDateTime(relogio.GetLocalNow().DateTime);
+        var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
 
-        var leitura = extensao switch
+        var reading = extension switch
         {
-            ".ofx" => LeitorOfx.Ler(bytes),
-            ".csv" or ".txt" => await TabelaAsync(LeitorDeTabela.LinhasDoCsv(bytes), "csv", receitas, ct),
-            ".xlsx" or ".xlsm" => await TabelaAsync(planilha.LinhasDoExcel(bytes), "excel", receitas, ct),
-            ".xls" => throw new ArquivoInvalidoException("O formato .xls antigo não é suportado. Abra no Excel ou LibreOffice e salve como .xlsx."),
-            ".pdf" => await PdfAsync(bytes, hoje.Year, categorias, ct),
-            _ when Imagens.Contains(extensao) => await ImagemAsync(bytes, hoje.Year, categorias, ct),
-            _ => throw new ArquivoInvalidoException("Formato não suportado. Use OFX, CSV, Excel (.xlsx), PDF ou imagem (PNG/JPG)."),
+            ".ofx" => OfxReader.Read(bytes),
+            ".csv" or ".txt" => await ReadTableAsync(TableReader.ReadCsvRows(bytes), "csv", isIncome, ct),
+            ".xlsx" or ".xlsm" => await ReadTableAsync(spreadsheetReader.ReadRows(bytes), "excel", isIncome, ct),
+            ".xls" => throw new InvalidFileException("O formato .xls antigo não é suportado. Abra no Excel ou LibreOffice e salve como .xlsx."),
+            ".pdf" => await ReadPdfAsync(bytes, today.Year, categories, ct),
+            _ when ImageExtensions.Contains(extension) => await ReadImageAsync(bytes, today.Year, categories, ct),
+            _ => throw new InvalidFileException("Formato não suportado. Use OFX, CSV, Excel (.xlsx), PDF ou imagem (PNG/JPG)."),
         };
 
         // ---------- lançamentos → propostas ----------
-        var categorizador = new Categorizador(existentes.Select(e => (e.Description, e.Category)));
-        var impressoes = existentes.Where(e => e.Impressao is not null).Select(e => e.Impressao!).ToHashSet();
-        var porValor = existentes.ToLookup(e => Math.Abs(e.Amount));
-        var avisos = new List<string>(leitura.Avisos);
-        var propostas = new List<Proposta>();
-        var futuras = 0;
+        var categorizer = new EntryCategorizer(existing.Select(e => (e.Description, e.Category)));
+        var fingerprints = existing.Where(e => e.Impressao is not null).Select(e => e.Impressao!).ToHashSet();
+        var byAmount = existing.ToLookup(e => Math.Abs(e.Amount));
+        var warnings = new List<string>(reading.Warnings);
+        var proposals = new List<Proposal>();
+        var futureCount = 0;
 
-        foreach (var l in leitura.Lancamentos)
+        foreach (var l in reading.Entries)
         {
-            var data = l.Data;
-            if (DateOnly.FromDateTime(data) > hoje)
+            var date = l.Date;
+            if (DateOnly.FromDateTime(date) > today)
             {
                 // fatura de dezembro lida em janeiro: o ano provável errou por um
-                if (leitura.Origem is "pdf-texto" or "ocr" && DateOnly.FromDateTime(data.AddYears(-1)) <= hoje) data = data.AddYears(-1);
-                else { futuras++; continue; }
+                if (reading.Source is "pdf-texto" or "ocr" && DateOnly.FromDateTime(date.AddYears(-1)) <= today) date = date.AddYears(-1);
+                else { futureCount++; continue; }
             }
 
-            var valor = Math.Abs(l.Valor);
-            var duplicada = impressoes.Contains(Impressao.Calcular(data, valor, l.Descricao))
-                || porValor[valor].Any(e => Math.Abs((e.Date.Date - data.Date).TotalDays) <= 1);
+            var amount = Math.Abs(l.Amount);
+            var isDuplicate = fingerprints.Contains(TransactionFingerprint.Compute(date, amount, l.Description))
+                || byAmount[amount].Any(e => Math.Abs((e.Date.Date - date.Date).TotalDays) <= 1);
 
-            propostas.Add(new Proposta(
-                Acoes.Criar, Entidades.Transacao, null,
-                new DadosDaTransacao(
-                    l.Descricao, valor, data,
-                    l.Valor > 0 ? TransactionType.Income : TransactionType.Expense,
-                    l.Categoria ?? categorizador.Categorizar(l.Descricao, l.Valor)),
+            proposals.Add(new Proposal(
+                ProposalActions.Create, ProposalEntities.Transaction, null,
+                new TransactionData(
+                    l.Description, amount, date,
+                    l.Amount > 0 ? TransactionType.Income : TransactionType.Expense,
+                    l.Category ?? categorizer.Categorize(l.Description, l.Amount)),
                 null,
-                Motivo(leitura.Origem),
-                duplicada,
+                Reason(reading.Source),
+                isDuplicate,
                 "importacao"));
         }
 
-        if (futuras > 0) avisos.Add($"{futuras} lançamento(s) com data futura foram ignorados (parcelas ou agendamentos).");
-        var repetidas = propostas.Count(p => p.Duplicada);
-        if (repetidas > 0) avisos.Add($"{repetidas} lançamento(s) já parecem existir no banco e vieram desmarcados.");
-        if (propostas.Count == 0) avisos.Add("Não encontrei lançamentos neste arquivo.");
+        if (futureCount > 0) warnings.Add($"{futureCount} lançamento(s) com data futura foram ignorados (parcelas ou agendamentos).");
+        var duplicateCount = proposals.Count(p => p.IsDuplicate);
+        if (duplicateCount > 0) warnings.Add($"{duplicateCount} lançamento(s) já parecem existir no banco e vieram desmarcados.");
+        if (proposals.Count == 0) warnings.Add("Não encontrei lançamentos neste arquivo.");
 
         log.LogInformation("Importação {Origem}: {Quantidade} lançamento(s), {Duplicadas} duplicado(s)",
-            leitura.Origem, propostas.Count, repetidas);
-        return new(propostas.OrderBy(p => p.Transacao!.Data).ToList(), avisos, leitura.Origem);
+            reading.Source, proposals.Count, duplicateCount);
+        return new(proposals.OrderBy(p => p.Transaction!.Date).ToList(), warnings, reading.Source);
     }
 
-    private async Task<ResultadoDaLeitura> TabelaAsync(List<string[]> linhas, string origem, bool receitas, CancellationToken ct)
+    private async Task<StatementReadResult> ReadTableAsync(List<string[]> rows, string source, bool isIncome, CancellationToken ct)
     {
-        var achado = LeitorDeTabela.Mapear(linhas);
-        var avisos = new List<string>();
-        if (achado is null)
+        var found = TableReader.DetectColumns(rows);
+        var warnings = new List<string>();
+        if (found is null)
         {
-            if (!ia.Configurado)
-                throw new ArquivoInvalidoException("Não reconheci as colunas. Renomeie o cabeçalho para Data, Descrição e Valor e tente de novo.");
-            var mapa = await ia.MapearColunasAsync(LeitorDeTabela.Amostra(linhas), ct)
-                ?? throw new ArquivoInvalidoException("Não reconheci as colunas. Renomeie o cabeçalho para Data, Descrição e Valor e tente de novo.");
+            if (!ia.IsConfigured)
+                throw new InvalidFileException("Não reconheci as colunas. Renomeie o cabeçalho para Data, Descrição e Valor e tente de novo.");
+            var map = await ia.MapColumnsAsync(TableReader.Sample(rows), ct)
+                ?? throw new InvalidFileException("Não reconheci as colunas. Renomeie o cabeçalho para Data, Descrição e Valor e tente de novo.");
             // o cabeçalho fica logo antes da primeira linha com data válida
-            var primeira = linhas.FindIndex(l => mapa.Data < l.Length && Conversao.Data(l[mapa.Data]) is not null);
-            achado = (Math.Max(primeira - 1, -1), mapa);
-            avisos.Add("As colunas foram identificadas pela IA (só o cabeçalho e 3 linhas foram enviados). Confira na revisão.");
+            var firstRow = rows.FindIndex(l => map.Date < l.Length && BrazilianTextParser.ParseDate(l[map.Date]) is not null);
+            found = (Math.Max(firstRow - 1, -1), map);
+            warnings.Add("As colunas foram identificadas pela IA (só o cabeçalho e 3 linhas foram enviados). Confira na revisão.");
         }
-        var (lancamentos, extras) = LeitorDeTabela.Extrair(linhas, achado.Value.Linha, achado.Value.Mapa, receitas);
-        avisos.AddRange(extras);
-        return new(lancamentos, avisos, origem);
+        var (entries, moreWarnings) = TableReader.ExtractEntries(rows, found.Value.Row, found.Value.Map, isIncome);
+        warnings.AddRange(moreWarnings);
+        return new(entries, warnings, source);
     }
 
-    private async Task<ResultadoDaLeitura> PdfAsync(byte[] pdf, int ano, List<string> categorias, CancellationToken ct)
+    private async Task<StatementReadResult> ReadPdfAsync(byte[] pdf, int year, List<string> categories, CancellationToken ct)
     {
-        ExigirIA();
-        var (paginas, avisos) = await leitorDePdf.LerAsync(pdf, ct);
-        var lancamentos = new List<LancamentoLido>();
-        foreach (var pagina in paginas)
-            lancamentos.AddRange(await ia.ExtrairAsync(pagina.Texto, ano, categorias, ct));
-        avisos.Add("Os lançamentos foram lidos pela IA. Confira valores e datas antes de adicionar.");
-        return new(lancamentos, avisos, paginas.Any(p => p.PorOcr) ? "ocr" : "pdf-texto");
+        RequireAi();
+        var (pages, warnings) = await pdfReader.ReadAsync(pdf, ct);
+        var entries = new List<ParsedEntry>();
+        foreach (var page in pages)
+            entries.AddRange(await ia.ExtractAsync(page.Text, year, categories, ct));
+        warnings.Add("Os lançamentos foram lidos pela IA. Confira valores e datas antes de adicionar.");
+        return new(entries, warnings, pages.Any(p => p.FromOcr) ? "ocr" : "pdf-texto");
     }
 
-    private async Task<ResultadoDaLeitura> ImagemAsync(byte[] imagem, int ano, List<string> categorias, CancellationToken ct)
+    private async Task<StatementReadResult> ReadImageAsync(byte[] image, int year, List<string> categories, CancellationToken ct)
     {
-        ExigirIA();
-        var texto = await ocr.ImagemParaTextoAsync(imagem, ct);
-        var lancamentos = await ia.ExtrairAsync(texto, ano, categorias, ct);
-        return new(lancamentos, ["Imagem lida por OCR e organizada pela IA. Confira valores e datas antes de adicionar."], "ocr");
+        RequireAi();
+        var text = await ocr.ImageToTextAsync(image, ct);
+        var entries = await ia.ExtractAsync(text, year, categories, ct);
+        return new(entries, ["Imagem lida por OCR e organizada pela IA. Confira valores e datas antes de adicionar."], "ocr");
     }
 
-    private void ExigirIA()
+    private void RequireAi()
     {
-        if (!ia.Configurado)
-            throw new ArquivoInvalidoException("Para ler PDF e imagens é preciso a chave do DeepSeek (dotnet user-secrets set \"DeepSeek:ApiKey\" ...). OFX, CSV e Excel funcionam sem ela.");
+        if (!ia.IsConfigured)
+            throw new InvalidFileException("Para ler PDF e imagens é preciso a chave do DeepSeek (dotnet user-secrets set \"DeepSeek:ApiKey\" ...). OFX, CSV e Excel funcionam sem ela.");
     }
 
-    private static string Motivo(string origem) => origem switch
+    private static string Reason(string source) => source switch
     {
         "ofx" => "Lido do OFX",
         "csv" => "Lido do CSV",

@@ -1,9 +1,12 @@
 // =====================================================================
-// DOCUMENTAÇÃO DA API (o que aparece no topo do /scalar)
+// API DOCUMENTATION (documentação que aparece no topo do /scalar)
+//
+// CAMADA:    Api (entrada HTTP: recebe, chama o serviço e responde).
+// USADO POR: Program.cs
 //
 // Título, descrição geral e a explicação de cada grupo de rotas.
-// A documentação de cada rota fica junto dela, em FinanceEndpoints.cs e
-// IaEndpoints.cs (.WithSummary / .WithDescription).
+// A documentação de cada rota fica junto dela, na pasta Endpoints
+// (.WithSummary / .WithDescription).
 // =====================================================================
 
 using Microsoft.AspNetCore.OpenApi;
@@ -11,9 +14,9 @@ using Microsoft.OpenApi;
 
 namespace MyFinance.Api.OpenApi;
 
-public class DocumentacaoDaApi : IOpenApiDocumentTransformer
+public class ApiDocumentation : IOpenApiDocumentTransformer
 {
-    private static readonly (string Nome, string Descricao)[] Grupos =
+    private static readonly (string Name, string Description)[] Groups =
     [
         ("Transações", "Receitas e despesas. É a base de quase todas as telas e das análises da IA."),
         ("Investimentos", "Renda variável (ações, FIIs, ETFs) e renda fixa. Ainda sem cotação atual."),
@@ -45,7 +48,7 @@ public class DocumentacaoDaApi : IOpenApiDocumentTransformer
                 """,
         };
 
-        document.Tags = new HashSet<OpenApiTag>(Grupos.Select(g => new OpenApiTag { Name = g.Nome, Description = g.Descricao }));
+        document.Tags = new HashSet<OpenApiTag>(Groups.Select(g => new OpenApiTag { Name = g.Name, Description = g.Description }));
         return Task.CompletedTask;
     }
 }

@@ -1,7 +1,14 @@
 // =====================================================================
-// OFX (Open Financial Exchange): o "extrato para Money/Quicken" dos bancos.
-// Cada lançamento é um bloco <STMTTRN> com TRNAMT (valor com sinal),
-// DTPOSTED (AAAAMMDD...) e MEMO/NAME. Lido sem IA: resultado exato.
+// OFX READER (leitor de OFX)
+//
+// O QUE FAZ: lê o "extrato para Money/Quicken" dos bancos, sem IA: resultado exato.
+// CAMADA:    Application (regra do sistema, sem HTTP e sem SQLite).
+// USADO POR: StatementImportService
+//
+// Cada lançamento é um bloco <STMTTRN>:
+//   TRNAMT   = valor com sinal
+//   DTPOSTED = data (AAAAMMDD...)
+//   MEMO/NAME = descrição
 // =====================================================================
 
 using System.Globalization;
@@ -10,55 +17,55 @@ using MyFinance.Application.Common;
 
 namespace MyFinance.Application.StatementImport.Readers;
 
-public static partial class LeitorOfx
+public static partial class OfxReader
 {
-    public static ResultadoDaLeitura Ler(byte[] bytes)
+    public static StatementReadResult Read(byte[] bytes)
     {
-        var texto = Conversao.Texto(bytes);
-        var lancamentos = new List<LancamentoLido>();
-        var avisos = new List<string>();
+        var text = BrazilianTextParser.DecodeText(bytes);
+        var entries = new List<ParsedEntry>();
+        var warnings = new List<string>();
 
-        foreach (Match bloco in Bloco().Matches(texto))
+        foreach (Match block in TransactionBlock().Matches(text))
         {
-            var corpo = bloco.Groups[1].Value;
-            var data = Campo(corpo, "DTPOSTED") is { Length: >= 8 } d ? Conversao.Data(d[..8]) : null;
-            var valor = Valor(Campo(corpo, "TRNAMT"));
-            var descricao = Campo(corpo, "MEMO") ?? Campo(corpo, "NAME") ?? "Sem descrição";
-            if (data is null || valor is null or 0)
+            var body = block.Groups[1].Value;
+            var date = Field(body, "DTPOSTED") is { Length: >= 8 } d ? BrazilianTextParser.ParseDate(d[..8]) : null;
+            var amount = ParseOfxAmount(Field(body, "TRNAMT"));
+            var description = Field(body, "MEMO") ?? Field(body, "NAME") ?? "Sem descrição";
+            if (date is null || amount is null or 0)
             {
-                avisos.Add($"Um lançamento do OFX foi ignorado por falta de data ou valor ({descricao}).");
+                warnings.Add($"Um lançamento do OFX foi ignorado por falta de data ou valor ({description}).");
                 continue;
             }
-            lancamentos.Add(new(data.Value, valor.Value, descricao.Trim()));
+            entries.Add(new(date.Value, amount.Value, description.Trim()));
         }
 
-        if (lancamentos.Count == 0 && !texto.Contains("<OFX>", StringComparison.OrdinalIgnoreCase))
-            throw new ArquivoInvalidoException("Este arquivo não parece um OFX válido.");
-        return new(lancamentos, avisos, "ofx");
+        if (entries.Count == 0 && !text.Contains("<OFX>", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidFileException("Este arquivo não parece um OFX válido.");
+        return new(entries, warnings, "ofx");
     }
 
     /// <summary>Valor de uma tag; no OFX 1.x as tags simples não têm fechamento.</summary>
-    private static string? Campo(string corpo, string tag)
+    private static string? Field(string body, string tag)
     {
-        var m = Regex.Match(corpo, $@"<{tag}>([^<\r\n]+)", RegexOptions.IgnoreCase);
+        var m = Regex.Match(body, $@"<{tag}>([^<\r\n]+)", RegexOptions.IgnoreCase);
         return m.Success ? m.Groups[1].Value.Trim() : null;
     }
 
     [GeneratedRegex(@"<STMTTRN>(.*?)(?:</STMTTRN>|(?=<STMTTRN>)|(?=</BANKTRANLIST>))", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
-    private static partial Regex Bloco();
+    private static partial Regex TransactionBlock();
 
     /// <summary>
     /// O padrão OFX usa ponto decimal sem milhar ("-45.500" = -45,50). Alguns bancos
     /// mandam vírgula decimal ("-45,50"). Só formatos com milhar ("1.234,56") caem
-    /// no Conversao.Valor, que entende o jeito brasileiro.
+    /// no BrazilianTextParser.ParseAmount, que entende o jeito brasileiro.
     /// </summary>
-    private static decimal? Valor(string? bruto)
+    private static decimal? ParseOfxAmount(string? raw)
     {
-        if (string.IsNullOrWhiteSpace(bruto)) return null;
-        var texto = bruto.Trim();
-        var simples = texto.Count(c => c is '.' or ',') <= 1 ? texto.Replace(',', '.') : null;
-        return simples is not null && decimal.TryParse(simples, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var v)
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var text = raw.Trim();
+        var simple = text.Count(c => c is '.' or ',') <= 1 ? text.Replace(',', '.') : null;
+        return simple is not null && decimal.TryParse(simple, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var v)
             ? v
-            : Conversao.Valor(texto);
+            : BrazilianTextParser.ParseAmount(text);
     }
 }

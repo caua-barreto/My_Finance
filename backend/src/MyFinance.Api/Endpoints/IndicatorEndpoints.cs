@@ -21,9 +21,9 @@ public static class IndicatorEndpoints
 
         api.MapGet("/indicadores", async (IEconomicIndicators indicators, CancellationToken ct) =>
         {
-            var r = await indicators.BuscarAsync(ct);
-            return r is { Dolar: null, Selic: null, Ipca: null, Igpm: null }
-                ? Results.Json(new ErroDaApi("Nenhuma fonte de indicadores respondeu. Tente de novo em alguns minutos."), statusCode: 503)
+            var r = await indicators.GetAsync(ct);
+            return r is { Dollar: null, Selic: null, Ipca: null, Igpm: null }
+                ? Results.Json(new ErrorResponse("Nenhuma fonte de indicadores respondeu. Tente de novo em alguns minutos."), statusCode: 503)
                 : Results.Ok(r);
         })
         .WithTags("Indicadores")
@@ -42,6 +42,6 @@ Cada valor fica **6 horas** em cache. As fontes são independentes: se uma falha
 devolve o último valor válido, ou `null` se nunca respondeu. A rota só responde **503** quando nenhuma das quatro tem valor.
 """)
         .Produces<IndicatorsResponse>(StatusCodes.Status200OK)
-        .Produces<ErroDaApi>(StatusCodes.Status503ServiceUnavailable);
+        .Produces<ErrorResponse>(StatusCodes.Status503ServiceUnavailable);
     }
 }

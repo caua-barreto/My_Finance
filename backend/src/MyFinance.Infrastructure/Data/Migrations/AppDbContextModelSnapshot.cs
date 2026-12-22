@@ -85,18 +85,21 @@ namespace MyFinance.Infrastructure.Data.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Impressao")
-                        .HasColumnType("TEXT");
+                    b.Property<string>("Fingerprint")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Impressao");
 
-                    b.Property<string>("Origem")
-                        .HasColumnType("TEXT");
+                    b.Property<string>("Source")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Origem");
 
                     b.Property<int>("Type")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Impressao");
+                    b.HasIndex("Fingerprint")
+                        .HasDatabaseName("IX_Transactions_Impressao");
 
                     b.ToTable("Transactions");
                 });

@@ -1,7 +1,9 @@
 // =====================================================================
-// ROTAS DE IA
+// AI ENDPOINTS (rotas de IA)
 //
-//   POST /api/ia/analise   { secao, contexto }                       → Analise
+// CAMADA:    Api (entrada HTTP: recebe, chama o serviço e responde).
+//
+//   POST /api/ia/analise   { secao, contexto }                       → FinancialAnalysis
 //   POST /api/ia/conversa  { secao, contexto, historico, pergunta }  → { texto }
 //
 // Erros devolvem { mensagem } com texto pronto para mostrar na tela:
@@ -17,32 +19,32 @@ using MyFinance.Application.Ai.Prompts;
 
 namespace MyFinance.Api.Endpoints;
 
-public static class IaEndpoints
+public static class AiEndpoints
 {
-    private static IResult Erro(int status, string mensagem) => Results.Json(new ErroDaApi(mensagem), statusCode: status);
+    private static IResult Error(int status, string message) => Results.Json(new ErrorResponse(message), statusCode: status);
 
-    private static IResult? Conferir(AnalistaIA analista, string? secao, ContextoFinanceiro? contexto)
+    private static IResult? Check(FinancialAnalyst analyst, string? section, FinancialContext? context)
     {
-        if (secao is null || !Especialistas.Secoes.Contains(secao)) return Erro(400, "Seção desconhecida.");
-        if (contexto is null) return Erro(400, "Faltou o contexto financeiro.");
-        if (!analista.Configurado)
-            return Erro(503, "A IA não está configurada no servidor. Defina a chave DeepSeek:ApiKey.");
+        if (section is null || !SpecialistPrompts.Sections.Contains(section)) return Error(400, "Seção desconhecida.");
+        if (context is null) return Error(400, "Faltou o contexto financeiro.");
+        if (!analyst.IsConfigured)
+            return Error(503, "A IA não está configurada no servidor. Defina a chave DeepSeek:ApiKey.");
         return null;
     }
 
-    public static void MapIaEndpoints(this WebApplication app)
+    public static void MapAiEndpoints(this WebApplication app)
     {
         var ia = app.MapGroup("/api/ia");
 
-        ia.MapPost("/analise", async (PedidoAnalise pedido, AnalistaIA analista, CancellationToken ct) =>
+        ia.MapPost("/analise", async (AnalysisRequest request, FinancialAnalyst analyst, CancellationToken ct) =>
         {
-            if (Conferir(analista, pedido.Secao, pedido.Contexto) is { } erro) return erro;
+            if (Check(analyst, request.Section, request.Context) is { } error) return error;
             try
             {
-                return Results.Ok(await analista.AnalisarAsync(pedido.Secao, pedido.Contexto, ct));
+                return Results.Ok(await analyst.AnalyzeAsync(request.Section, request.Context, ct));
             }
-            catch (FalhaDoProvedorException e) { return Erro(502, e.Message); }
-            catch (FormatoInvalidoException) { return Erro(502, "A IA respondeu num formato inesperado. Tente de novo."); }
+            catch (AiProviderException e) { return Error(502, e.Message); }
+            catch (InvalidAnalysisFormatException) { return Error(502, "A IA respondeu num formato inesperado. Tente de novo."); }
         })
         .WithTags("IA")
         .WithSummary("Gerar análise de uma aba")
@@ -62,23 +64,23 @@ Gera o texto de análise de uma aba a partir do `contexto` que o frontend monta.
 
 Parâmetros do modelo e textos dos prompts: `configs.json` e `system_prompt.json`, na raiz do repositório.
 """)
-        .Produces<Analise>(StatusCodes.Status200OK)
-        .Produces<ErroDaApi>(StatusCodes.Status400BadRequest)
-        .Produces<ErroDaApi>(StatusCodes.Status502BadGateway)
-        .Produces<ErroDaApi>(StatusCodes.Status503ServiceUnavailable);
+        .Produces<FinancialAnalysis>(StatusCodes.Status200OK)
+        .Produces<ErrorResponse>(StatusCodes.Status400BadRequest)
+        .Produces<ErrorResponse>(StatusCodes.Status502BadGateway)
+        .Produces<ErrorResponse>(StatusCodes.Status503ServiceUnavailable);
 
-        ia.MapPost("/conversa", async (PedidoConversa pedido, AnalistaIA analista, AgenteDoChat agente, CancellationToken ct) =>
+        ia.MapPost("/conversa", async (ChatRequest request, FinancialAnalyst analyst, ChatAgent agent, CancellationToken ct) =>
         {
-            if (Conferir(analista, pedido.Secao, pedido.Contexto) is { } erro) return erro;
-            if (string.IsNullOrWhiteSpace(pedido.Pergunta)) return Erro(400, "Escreva uma pergunta.");
-            if (pedido.Pergunta.Length > agente.TamanhoMaximoDaPergunta)
-                return Erro(400, $"A pergunta pode ter até {agente.TamanhoMaximoDaPergunta} caracteres.");
+            if (Check(analyst, request.Section, request.Context) is { } error) return error;
+            if (string.IsNullOrWhiteSpace(request.Question)) return Error(400, "Escreva uma pergunta.");
+            if (request.Question.Length > agent.MaxQuestionLength)
+                return Error(400, $"A pergunta pode ter até {agent.MaxQuestionLength} caracteres.");
             try
             {
-                var resposta = await agente.ConversarAsync(pedido.Secao, pedido.Contexto, pedido.Historico ?? [], pedido.Pergunta, ct);
-                return Results.Ok(new RespostaConversa(resposta.Texto, resposta.Propostas));
+                var response = await agent.ReplyAsync(request.Section, request.Context, request.History ?? [], request.Question, ct);
+                return Results.Ok(new ChatResponse(response.Text, response.Proposals));
             }
-            catch (FalhaDoProvedorException e) { return Erro(502, e.Message); }
+            catch (AiProviderException e) { return Error(502, e.Message); }
         })
         .WithTags("IA")
         .WithSummary("Conversar sobre uma aba")
@@ -94,9 +96,9 @@ Não passa pelo cache: cada pergunta é uma chamada ao modelo.
 fazem a IA consultar o banco (só leitura) e devolver `propostas`. Nada é gravado aqui: a tela mostra um cartão
 e, ao confirmar, envia as propostas para `POST /api/propostas/aplicar`. No máximo 4 rodadas de ferramentas por pergunta.
 """)
-        .Produces<RespostaConversa>(StatusCodes.Status200OK)
-        .Produces<ErroDaApi>(StatusCodes.Status400BadRequest)
-        .Produces<ErroDaApi>(StatusCodes.Status502BadGateway)
-        .Produces<ErroDaApi>(StatusCodes.Status503ServiceUnavailable);
+        .Produces<ChatResponse>(StatusCodes.Status200OK)
+        .Produces<ErrorResponse>(StatusCodes.Status400BadRequest)
+        .Produces<ErrorResponse>(StatusCodes.Status502BadGateway)
+        .Produces<ErrorResponse>(StatusCodes.Status503ServiceUnavailable);
     }
 }

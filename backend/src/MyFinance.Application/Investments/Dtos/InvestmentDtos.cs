@@ -1,3 +1,10 @@
+// =====================================================================
+// INVESTMENT DTOS (dados que entram e saem das rotas de investimentos)
+//
+// CAMADA:    Application (regra do sistema, sem HTTP e sem SQLite).
+// USADO POR: InvestmentService, InvestmentEndpoints, ProposalApplier
+// =====================================================================
+
 using System.ComponentModel;
 using MyFinance.Domain.Investments;
 

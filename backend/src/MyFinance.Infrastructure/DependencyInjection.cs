@@ -44,9 +44,9 @@ public static class DependencyInjection
         AddAi(services);
         AddQuotes(services);
 
-        services.AddSingleton<ILeitorDePlanilha, LeitorDeExcel>();
-        services.AddSingleton<ILeitorDePdf, LeitorDePdf>();
-        services.AddSingleton<IOcr, TesseractOcr>();
+        services.AddSingleton<ISpreadsheetReader, ExcelReader>();
+        services.AddSingleton<IPdfReader, PdfReader>();
+        services.AddSingleton<IOcrEngine, TesseractOcrEngine>();
 
         return services;
     }
@@ -54,24 +54,24 @@ public static class DependencyInjection
     private static void AddAi(IServiceCollection services)
     {
         // O timeout de cada chamada vem do configs.json; o do HttpClient fica desligado.
-        services.AddHttpClient<IProvedorIA, DeepSeekProvedor>(http => http.Timeout = Timeout.InfiniteTimeSpan);
+        services.AddHttpClient<IAiProvider, DeepSeekProvider>(http => http.Timeout = Timeout.InfiniteTimeSpan);
         services.AddSingleton(sp =>
-            new LimiteDeChamadas(sp.GetRequiredService<IOptions<DeepSeekOpcoes>>().Value.ChamadasSimultaneas));
+            new CallLimiter(sp.GetRequiredService<IOptions<AiModelOptions>>().Value.MaxConcurrentCalls));
     }
 
     private static void AddQuotes(IServiceCollection services)
     {
-        services.AddHttpClient(BrapiFonte.Cliente, http => http.Timeout = Timeout.InfiniteTimeSpan);
-        services.AddHttpClient(YahooFonte.Cliente, http =>
+        services.AddHttpClient(BrapiQuoteSource.ClientName, http => http.Timeout = Timeout.InfiniteTimeSpan);
+        services.AddHttpClient(YahooQuoteSource.ClientName, http =>
         {
             http.Timeout = Timeout.InfiniteTimeSpan;
             http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (X11; Linux x86_64) MyFinance/1.0");
         });
 
         // Singletons porque guardam estado: fila de uma chamada por vez e pausa da brapi.
-        services.AddSingleton<BrapiFonte>();
-        services.AddSingleton<IFonteDeCotacao>(sp => sp.GetRequiredService<BrapiFonte>()); // a ordem importa: brapi primeiro
-        services.AddSingleton<IFonteDeCotacao, YahooFonte>();
-        services.AddSingleton<IClassificadorDeAtivos, ClassificadorDeAtivos>();
+        services.AddSingleton<BrapiQuoteSource>();
+        services.AddSingleton<IQuoteSource>(sp => sp.GetRequiredService<BrapiQuoteSource>()); // a ordem importa: brapi primeiro
+        services.AddSingleton<IQuoteSource, YahooQuoteSource>();
+        services.AddSingleton<IAssetClassifier, BrapiAssetClassifier>();
     }
 }

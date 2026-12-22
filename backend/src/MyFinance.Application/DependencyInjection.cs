@@ -38,20 +38,20 @@ public static class DependencyInjection
         services.AddScoped<IncomeService>();
 
         // IA
-        services.AddSingleton<ChamadasEmAndamento>();
-        services.AddSingleton<Especialistas>();
-        services.AddScoped<AnalistaIA>();
-        services.AddScoped<ExecutorDeFerramentas>();
-        services.AddScoped<AgenteDoChat>();
+        services.AddSingleton<AnalysisInFlightCalls>();
+        services.AddSingleton<SpecialistPrompts>();
+        services.AddScoped<FinancialAnalyst>();
+        services.AddScoped<ChatToolExecutor>();
+        services.AddScoped<ChatAgent>();
 
         // Cotações e carteira
-        services.AddSingleton<ServicoDeCotacoes>();
-        services.AddScoped<ServicoDeCarteira>();
+        services.AddSingleton<QuoteService>();
+        services.AddScoped<PortfolioService>();
 
         // Propostas: chat e importação só mudam o banco por aqui
-        services.AddScoped<AplicadorDePropostas>();
-        services.AddScoped<ExtratorPorIA>();
-        services.AddScoped<ServicoDeImportacao>();
+        services.AddScoped<ProposalApplier>();
+        services.AddScoped<AiStatementExtractor>();
+        services.AddScoped<StatementImportService>();
 
         return services;
     }
@@ -62,16 +62,16 @@ public static class DependencyInjection
     /// </summary>
     private static void AddValidatedOptions(IServiceCollection services)
     {
-        services.AddOptions<DeepSeekOpcoes>().BindConfiguration(DeepSeekOpcoes.Secao).ValidateOnStart();
-        services.AddOptions<AnaliseOpcoes>().BindConfiguration(AnaliseOpcoes.Secao).ValidateOnStart();
-        services.AddOptions<ConversaOpcoes>().BindConfiguration(ConversaOpcoes.Secao).ValidateOnStart();
-        services.AddOptions<SystemPromptOpcoes>().BindConfiguration(SystemPromptOpcoes.Secao).ValidateOnStart();
-        services.AddOptions<CotacoesOpcoes>().BindConfiguration(CotacoesOpcoes.Secao).ValidateOnStart();
+        services.AddOptions<AiModelOptions>().BindConfiguration(AiModelOptions.SectionName).ValidateOnStart();
+        services.AddOptions<AnalysisOptions>().BindConfiguration(AnalysisOptions.SectionName).ValidateOnStart();
+        services.AddOptions<ChatOptions>().BindConfiguration(ChatOptions.SectionName).ValidateOnStart();
+        services.AddOptions<SystemPromptOptions>().BindConfiguration(SystemPromptOptions.SectionName).ValidateOnStart();
+        services.AddOptions<QuoteOptions>().BindConfiguration(QuoteOptions.SectionName).ValidateOnStart();
 
-        services.AddSingleton<IValidateOptions<DeepSeekOpcoes>, ValidarDeepSeek>();
-        services.AddSingleton<IValidateOptions<AnaliseOpcoes>, ValidarAnalise>();
-        services.AddSingleton<IValidateOptions<ConversaOpcoes>, ValidarConversa>();
-        services.AddSingleton<IValidateOptions<SystemPromptOpcoes>, ValidarSystemPrompt>();
-        services.AddSingleton<IValidateOptions<CotacoesOpcoes>, ValidarCotacoes>();
+        services.AddSingleton<IValidateOptions<AiModelOptions>, AiModelOptionsValidator>();
+        services.AddSingleton<IValidateOptions<AnalysisOptions>, AnalysisOptionsValidator>();
+        services.AddSingleton<IValidateOptions<ChatOptions>, ChatOptionsValidator>();
+        services.AddSingleton<IValidateOptions<SystemPromptOptions>, SystemPromptOptionsValidator>();
+        services.AddSingleton<IValidateOptions<QuoteOptions>, QuoteOptionsValidator>();
     }
 }

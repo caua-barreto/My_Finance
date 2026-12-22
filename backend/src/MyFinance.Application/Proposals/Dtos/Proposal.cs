@@ -1,60 +1,73 @@
 // =====================================================================
-// PROPOSTAS
+// PROPOSAL (proposta de mudança)
 //
-// Tudo que a IA ou a importação quer mudar no banco vira uma Proposta.
-// Nada é gravado até o usuário confirmar na tela: a tela manda as propostas
-// aceitas para POST /api/propostas/aplicar, que valida e grava tudo de uma vez.
+// CAMADA:    Application (regra do sistema, sem HTTP e sem SQLite).
+// USADO POR: ChatToolExecutor, StatementImportService, ProposalApplier
+//
+// Tudo que a IA ou a importação quer mudar no banco vira uma Proposal.
+// Nada é gravado até a pessoa confirmar na tela:
+//
+//   chat ou extrato ─► Proposal ─► cartão na tela ─► Confirmar
+//                                      ─► POST /api/propostas/aplicar ─► banco
+//
+// LEGENDA (os valores vão no JSON, por isso ficam em português):
+//   ProposalActions  = criar, alterar, excluir
+//   ProposalEntities = transacao, investimento
 // =====================================================================
 
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 using MyFinance.Application.Investments.Dtos;
 using MyFinance.Application.Transactions.Dtos;
 using MyFinance.Domain.Transactions;
 
 namespace MyFinance.Application.Proposals.Dtos;
 
-public static class Acoes
+public static class ProposalActions
 {
-    public const string Criar = "criar";
-    public const string Alterar = "alterar";
-    public const string Excluir = "excluir";
+    public const string Create = "criar";
+    public const string Update = "alterar";
+    public const string Delete = "excluir";
 }
 
-public static class Entidades
+public static class ProposalEntities
 {
-    public const string Transacao = "transacao";
-    public const string Investimento = "investimento";
+    public const string Transaction = "transacao";
+    public const string Investment = "investimento";
 }
 
-public record DadosDaTransacao(
-    string? Descricao,
-    [property: Description("Valor positivo, em reais.")] decimal? Valor,
-    DateTime? Data,
-    [property: Description("1 = receita, 2 = despesa.")] TransactionType? Tipo,
-    string? Categoria);
+public record TransactionData(
+    [property: JsonPropertyName("descricao")] string? Description,
+    [property: JsonPropertyName("valor"), Description("Valor positivo, em reais.")] decimal? Amount,
+    [property: JsonPropertyName("data")] DateTime? Date,
+    [property: JsonPropertyName("tipo"), Description("1 = receita, 2 = despesa.")] TransactionType? Type,
+    [property: JsonPropertyName("categoria")] string? Category);
 
-public record DadosDoInvestimento(
+public record InvestmentData(
     string? Ticker,
-    int? Quantidade,
-    [property: Description("Preço médio, em reais.")] decimal? PrecoMedio,
-    DateTime? Data);
+    [property: JsonPropertyName("quantidade")] int? Quantity,
+    [property: JsonPropertyName("precoMedio"), Description("Preço médio, em reais.")] decimal? AveragePrice,
+    [property: JsonPropertyName("data")] DateTime? Date);
 
-public record Proposta(
-    [property: Description("criar, alterar ou excluir.")] string Acao,
-    [property: Description("transacao ou investimento.")] string Entidade,
+public record Proposal(
+    [property: JsonPropertyName("acao"), Description("criar, alterar ou excluir.")] string Action,
+    [property: JsonPropertyName("entidade"), Description("transacao ou investimento.")] string Entity,
     [property: Description("Id do registro, para alterar ou excluir.")] int? Id,
-    DadosDaTransacao? Transacao,
-    DadosDoInvestimento? Investimento,
-    [property: Description("Por que a IA ou a importação propôs isso.")] string? Motivo,
-    [property: Description("true quando já existe um lançamento igual no banco.")] bool Duplicada = false,
-    [property: Description("chat ou importacao.")] string? Origem = null);
+    [property: JsonPropertyName("transacao")] TransactionData? Transaction,
+    [property: JsonPropertyName("investimento")] InvestmentData? Investment,
+    [property: JsonPropertyName("motivo"), Description("Por que a IA ou a importação propôs isso.")] string? Reason,
+    [property: JsonPropertyName("duplicada"), Description("true quando já existe um lançamento igual no banco.")] bool IsDuplicate = false,
+    [property: JsonPropertyName("origem"), Description("chat ou importacao.")] string? Source = null);
 
-public record PedidoAplicar([property: Description("As propostas aceitas pelo usuário (até 200).")] List<Proposta> Propostas);
+public record ApplyProposalsRequest(
+    [property: JsonPropertyName("propostas"), Description("As propostas aceitas pelo usuário (até 200).")] List<Proposal> Proposals);
 
-public record ErroDeProposta(int Indice, string Mensagem);
+public record ProposalError(
+    [property: JsonPropertyName("indice")] int Index,
+    [property: JsonPropertyName("mensagem")] string Message);
 
-public record ResultadoAplicar(
-    [property: Description("Transações criadas ou alteradas.")] List<TransactionResponse> Transacoes,
-    [property: Description("Ids de transações excluídas.")] List<int> TransacoesExcluidas,
-    [property: Description("Investimentos criados ou alterados.")] List<InvestmentResponse> Investimentos,
-    [property: Description("Ids de investimentos excluídos.")] List<int> InvestimentosExcluidos);
+public record ApplyProposalsResult(
+    [property: JsonPropertyName("transacoes"), Description("Transações criadas ou alteradas.")] List<TransactionResponse> Transactions,
+    [property: JsonPropertyName("transacoesExcluidas"), Description("Ids de transações excluídas.")] List<int> DeletedTransactions,
+    [property: JsonPropertyName("investimentos"), Description("Investimentos criados ou alterados.")] List<InvestmentResponse> Investments,
+    [property: JsonPropertyName("investimentosExcluidos"), Description("Ids de investimentos excluídos.")] List<int> DeletedInvestments);

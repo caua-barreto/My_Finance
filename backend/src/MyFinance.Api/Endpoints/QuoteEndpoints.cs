@@ -1,5 +1,7 @@
 // =====================================================================
-// ROTAS DE COTAÇÕES
+// QUOTE ENDPOINTS (rotas de cotações e carteira)
+//
+// CAMADA:    Api (entrada HTTP: recebe, chama o serviço e responde).
 //
 //   GET /api/cotacoes?tickers=PETR4,AAPL,USD  → preço atual de cada ticker
 //   GET /api/carteira                         → investimentos do banco com o preço atual
@@ -12,22 +14,22 @@ using MyFinance.Application.Quotes;
 
 namespace MyFinance.Api.Endpoints;
 
-public static class CotacoesEndpoints
+public static class QuoteEndpoints
 {
-    private const int MaximoDeTickers = 20;
+    private const int MaxTickers = 20;
 
-    public static void MapCotacoesEndpoints(this WebApplication app)
+    public static void MapQuoteEndpoints(this WebApplication app)
     {
         var api = app.MapGroup("/api").WithTags("Cotações");
 
-        api.MapGet("/cotacoes", async (string? tickers, ServicoDeCotacoes servico, CancellationToken ct) =>
+        api.MapGet("/cotacoes", async (string? tickers, QuoteService service, CancellationToken ct) =>
         {
-            var lista = (tickers ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            if (lista.Length == 0)
-                return Results.Json(new ErroDaApi("Informe ao menos um ticker. Ex.: ?tickers=PETR4,AAPL"), statusCode: 400);
-            if (lista.Length > MaximoDeTickers)
-                return Results.Json(new ErroDaApi($"No máximo {MaximoDeTickers} tickers por pedido."), statusCode: 400);
-            return Results.Ok(await servico.BuscarVariasAsync(lista, ct));
+            var list = (tickers ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (list.Length == 0)
+                return Results.Json(new ErrorResponse("Informe ao menos um ticker. Ex.: ?tickers=PETR4,AAPL"), statusCode: 400);
+            if (list.Length > MaxTickers)
+                return Results.Json(new ErrorResponse($"No máximo {MaxTickers} tickers por pedido."), statusCode: 400);
+            return Results.Ok(await service.GetManyAsync(list, ct));
         })
         .WithSummary("Cotação atual de tickers")
         .WithDescription("""
@@ -41,11 +43,11 @@ Preço atual de até 20 tickers, separados por vírgula.
 
 Precisa do token da brapi em `Cotacoes:BrapiToken` (user-secrets). Sem ele, tudo vem do Yahoo.
 """)
-        .Produces<List<Cotacao>>(StatusCodes.Status200OK)
-        .Produces<ErroDaApi>(StatusCodes.Status400BadRequest);
+        .Produces<List<Quote>>(StatusCodes.Status200OK)
+        .Produces<ErrorResponse>(StatusCodes.Status400BadRequest);
 
-        api.MapGet("/carteira", async (ServicoDeCarteira carteira, CancellationToken ct) =>
-            Results.Ok(await carteira.MontarAsync(ct)))
+        api.MapGet("/carteira", async (PortfolioService portfolio, CancellationToken ct) =>
+            Results.Ok(await portfolio.BuildAsync(ct)))
         .WithSummary("Carteira com preço atual")
         .WithDescription("""
 Os investimentos do banco já calculados, do maior para o menor valor atual.
@@ -55,6 +57,6 @@ Os investimentos do banco já calculados, do maior para o menor valor atual.
 - **Classe:** vem da brapi (ações, FIIs, ETFs, BDRs); fora da B3 é Internacional.
 - Sem cotação, o ativo aparece pelo valor aplicado com `fonte: "sem cotação"` e `desatualizada: true`.
 """)
-        .Produces<List<ItemDaCarteira>>(StatusCodes.Status200OK);
+        .Produces<List<PortfolioItem>>(StatusCodes.Status200OK);
     }
 }

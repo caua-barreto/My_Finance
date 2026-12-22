@@ -28,7 +28,7 @@ builder.AddProjectConfigurationFiles();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
-builder.Services.AddOpenApi(o => o.AddDocumentTransformer<DocumentacaoDaApi>());
+builder.Services.AddOpenApi(o => o.AddDocumentTransformer<ApiDocumentation>());
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddCors(options => options.AddPolicy(AngularDevPolicy, policy =>
     policy.WithOrigins("http://localhost:4200").AllowAnyHeader().AllowAnyMethod()));
@@ -52,12 +52,12 @@ app.MapTransactionEndpoints();
 app.MapInvestmentEndpoints();
 app.MapIncomeEndpoints();
 app.MapIndicatorEndpoints();
-app.MapIaEndpoints();
-app.MapCotacoesEndpoints();
-app.MapPropostasEndpoints();
-app.MapImportacaoEndpoints();
+app.MapAiEndpoints();
+app.MapQuoteEndpoints();
+app.MapProposalEndpoints();
+app.MapStatementImportEndpoints();
 
 // Aplica migrations novas e completa dados antigos antes de atender pedidos.
-await PreparacaoDoBanco.PrepararAsync(app.Services);
+await DatabaseInitializer.InitializeAsync(app.Services);
 
 app.Run();

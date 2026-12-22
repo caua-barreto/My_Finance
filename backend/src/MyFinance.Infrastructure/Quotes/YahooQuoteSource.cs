@@ -1,5 +1,8 @@
 // =====================================================================
-// YAHOO FINANCE (reserva da B3 e fonte de EUA e moedas)
+// YAHOO QUOTE SOURCE (Yahoo Finance: reserva da B3 e fonte de EUA e moedas)
+//
+// CAMADA:    Infrastructure (fala com o mundo de fora).
+// USADO POR: QuoteService, por IQuoteSource
 //
 // GET {BaseUrlYahoo}/v8/finance/chart/{símbolo}?range=1d&interval=1d
 //   WEGE3 → WEGE3.SA   ·   USD → USDBRL=X   ·   AAPL → AAPL
@@ -15,76 +18,76 @@ using MyFinance.Domain.Investments;
 
 namespace MyFinance.Infrastructure.Quotes;
 
-public class YahooFonte(IHttpClientFactory fabrica, IOptionsMonitor<CotacoesOpcoes> opcoes) : IFonteDeCotacao
+public class YahooQuoteSource(IHttpClientFactory httpClientFactory, IOptionsMonitor<QuoteOptions> options) : IQuoteSource
 {
-    public const string Cliente = "yahoo";
+    public const string ClientName = "yahoo";
 
-    public string Nome => "yahoo";
+    public string Name => "yahoo";
 
-    public bool Atende(string ticker) => !string.IsNullOrWhiteSpace(ticker);
+    public bool Supports(string ticker) => !string.IsNullOrWhiteSpace(ticker);
 
-    public async Task<Cotacao?> BuscarAsync(string ticker, CancellationToken ct)
+    public async Task<Quote?> FetchAsync(string ticker, CancellationToken ct)
     {
-        var o = opcoes.CurrentValue;
-        using var tempo = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        tempo.CancelAfter(TimeSpan.FromSeconds(o.TimeoutSegundos));
+        var o = options.CurrentValue;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(o.TimeoutSeconds));
 
-        var simbolo = Uri.EscapeDataString(SimboloYahoo(ticker));
-        var url = $"{o.BaseUrlYahoo.TrimEnd('/')}/v8/finance/chart/{simbolo}?range=1d&interval=1d";
+        var symbol = Uri.EscapeDataString(ToYahooSymbol(ticker));
+        var url = $"{o.BaseUrlYahoo.TrimEnd('/')}/v8/finance/chart/{symbol}?range=1d&interval=1d";
 
-        HttpResponseMessage resposta;
+        HttpResponseMessage response;
         try
         {
-            resposta = await fabrica.CreateClient(Cliente).GetAsync(url, tempo.Token);
+            response = await httpClientFactory.CreateClient(ClientName).GetAsync(url, timeout.Token);
         }
         catch (Exception ex) when (ex is HttpRequestException || (ex is OperationCanceledException && !ct.IsCancellationRequested))
         {
-            throw new FonteIndisponivelException("Yahoo não respondeu.", ex);
+            throw new QuoteSourceUnavailableException("Yahoo não respondeu.", ex);
         }
 
-        using (resposta)
+        using (response)
         {
-            if (resposta.StatusCode == HttpStatusCode.NotFound) return null;
-            if (!resposta.IsSuccessStatusCode)
-                throw new FonteIndisponivelException($"Yahoo respondeu {(int)resposta.StatusCode}.");
-            return Ler(await resposta.Content.ReadAsStringAsync(tempo.Token), ticker);
+            if (response.StatusCode == HttpStatusCode.NotFound) return null;
+            if (!response.IsSuccessStatusCode)
+                throw new QuoteSourceUnavailableException($"Yahoo respondeu {(int)response.StatusCode}.");
+            return Parse(await response.Content.ReadAsStringAsync(timeout.Token), ticker);
         }
     }
 
     /// <summary>Lê chart.result[0].meta.</summary>
-    public static Cotacao? Ler(string json, string ticker)
+    public static Quote? Parse(string json, string ticker)
     {
         using var doc = JsonDocument.Parse(json);
         if (!doc.RootElement.TryGetProperty("chart", out var chart)
-            || !chart.TryGetProperty("result", out var resultado)
-            || resultado.ValueKind != JsonValueKind.Array || resultado.GetArrayLength() == 0
-            || !resultado[0].TryGetProperty("meta", out var m)
-            || !m.TryGetProperty("regularMarketPrice", out var preco) || preco.ValueKind != JsonValueKind.Number)
+            || !chart.TryGetProperty("result", out var result)
+            || result.ValueKind != JsonValueKind.Array || result.GetArrayLength() == 0
+            || !result[0].TryGetProperty("meta", out var m)
+            || !m.TryGetProperty("regularMarketPrice", out var price) || price.ValueKind != JsonValueKind.Number)
             return null;
 
-        var atual = preco.GetDecimal();
-        decimal? variacao = m.TryGetProperty("chartPreviousClose", out var ant) && ant.ValueKind == JsonValueKind.Number && ant.GetDecimal() != 0
-            ? Math.Round((atual / ant.GetDecimal() - 1) * 100, 2) : null;
-        DateTimeOffset? horario = m.TryGetProperty("regularMarketTime", out var h) && h.ValueKind == JsonValueKind.Number
+        var current = price.GetDecimal();
+        decimal? change = m.TryGetProperty("chartPreviousClose", out var previous) && previous.ValueKind == JsonValueKind.Number && previous.GetDecimal() != 0
+            ? Math.Round((current / previous.GetDecimal() - 1) * 100, 2) : null;
+        DateTimeOffset? quotedAt = m.TryGetProperty("regularMarketTime", out var h) && h.ValueKind == JsonValueKind.Number
             ? DateTimeOffset.FromUnixTimeSeconds(h.GetInt64()) : null;
 
-        return new Cotacao(
+        return new Quote(
             Ticker: ticker,
-            Nome: Texto(m, "longName") ?? Texto(m, "shortName"),
-            Preco: atual,
-            Moeda: Texto(m, "currency") ?? "USD",
-            PrecoEmReais: null,
-            VariacaoDiaPercentual: variacao,
-            Horario: horario,
-            Fonte: "yahoo");
+            Name: TextProperty(m, "longName") ?? TextProperty(m, "shortName"),
+            Price: current,
+            Currency: TextProperty(m, "currency") ?? "USD",
+            PriceInReais: null,
+            DayChangePercentage: change,
+            QuotedAt: quotedAt,
+            Source: "yahoo");
     }
 
     /// <summary>Como o Yahoo chama o ativo: WEGE3 → WEGE3.SA, USD → USDBRL=X, AAPL → AAPL.</summary>
-    public static string SimboloYahoo(string ticker) =>
-        Tickers.EhB3(ticker) ? $"{ticker}.SA" :
-        Tickers.EhMoeda(ticker) ? $"{ticker}BRL=X" :
+    public static string ToYahooSymbol(string ticker) =>
+        TickerRules.IsB3(ticker) ? $"{ticker}.SA" :
+        TickerRules.IsCurrency(ticker) ? $"{ticker}BRL=X" :
         ticker;
 
-    private static string? Texto(JsonElement e, string nome) =>
-        e.TryGetProperty(nome, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+    private static string? TextProperty(JsonElement e, string name) =>
+        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 }

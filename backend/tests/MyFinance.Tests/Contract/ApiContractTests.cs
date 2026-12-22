@@ -16,9 +16,8 @@ using MyFinance.Application.Portfolio.Dtos;
 using MyFinance.Application.Proposals.Dtos;
 using MyFinance.Application.Quotes;
 using MyFinance.Application.StatementImport.Dtos;
-using MyFinance.Application.Transactions.Dtos;
 
-namespace MyFinance.Tests;
+namespace MyFinance.Tests.Contract;
 
 public partial class ApiContractTests
 {
@@ -59,8 +58,8 @@ public partial class ApiContractTests
     [Fact]
     public void Analysis_request_and_response_keep_their_names()
     {
-        AssertRoundTrip<PedidoAnalise>($$$"""{"secao":"resumo","contexto":{{{Context}}}}""");
-        AssertRoundTrip<Analise>("""
+        AssertRoundTrip<AnalysisRequest>($$$"""{"secao":"resumo","contexto":{{{Context}}}}""");
+        AssertRoundTrip<FinancialAnalysis>("""
             {"topicos":["Um."],"geradaEm":"2026-12-19T12:00:00Z",
              "insights":[{"tom":"dica","titulo":"T","texto":"X"}],
              "sugestoesDeMetas":[{"nome":"Carro","alvo":5000,"prazo":"2027-12","motivo":"m"}],
@@ -71,35 +70,35 @@ public partial class ApiContractTests
     [Fact]
     public void Chat_request_and_response_keep_their_names()
     {
-        AssertRoundTrip<PedidoConversa>($$$"""
+        AssertRoundTrip<ChatRequest>($$$"""
             {"secao":"despesas","contexto":{{{Context}}},
              "historico":[{"autor":"voce","texto":"Oi","em":"2026-12-19T12:00:00"}],"pergunta":"Quanto?"}
             """);
-        AssertRoundTrip<RespostaConversa>($$$"""{"texto":"Ok","propostas":[{{{Proposal}}}]}""");
+        AssertRoundTrip<ChatResponse>($$$"""{"texto":"Ok","propostas":[{{{Proposal}}}]}""");
     }
 
     [Fact]
     public void Proposals_keep_their_names()
     {
-        AssertRoundTrip<PedidoAplicar>($$$"""{"propostas":[{{{Proposal}}}]}""");
-        AssertRoundTrip<ErroDeProposta>("""{"indice":1,"mensagem":"m"}""");
-        AssertRoundTrip<ResultadoAplicar>("""
+        AssertRoundTrip<ApplyProposalsRequest>($$$"""{"propostas":[{{{Proposal}}}]}""");
+        AssertRoundTrip<ProposalError>("""{"indice":1,"mensagem":"m"}""");
+        AssertRoundTrip<ApplyProposalsResult>("""
             {"transacoes":[{"id":1,"description":"d","amount":10,"date":"2026-12-03T00:00:00","type":2,"category":"c","origem":"chat","impressao":"a1"}],
              "transacoesExcluidas":[2],
              "investimentos":[{"id":3,"quantity":1,"averagePrice":2,"date":"2026-12-03T00:00:00","type":1,"ticker":"PETR4"}],
              "investimentosExcluidos":[4]}
             """);
-        AssertRoundTrip<ResultadoDaImportacao>($$$"""{"propostas":[{{{Proposal}}}],"avisos":["a"],"origem":"csv"}""");
+        AssertRoundTrip<StatementImportResult>($$$"""{"propostas":[{{{Proposal}}}],"avisos":["a"],"origem":"csv"}""");
     }
 
     [Fact]
     public void Quotes_portfolio_and_indicators_keep_their_names()
     {
-        AssertRoundTrip<Cotacao>("""
+        AssertRoundTrip<Quote>("""
             {"ticker":"AAPL","nome":"Apple","preco":300,"moeda":"USD","precoEmReais":1650,"variacaoDiaPercentual":2.75,
              "horario":"2026-12-18T21:00:00+00:00","fonte":"yahoo","desatualizada":true}
             """);
-        AssertRoundTrip<ItemDaCarteira>("""
+        AssertRoundTrip<PortfolioItem>("""
             {"id":1,"nome":"PETR4","ticker":"PETR4","classe":"Ações","quantidade":10,"precoMedio":30,"investido":300,
              "precoAtual":40,"atual":400,"rendimento":33.33,"fonte":"brapi","horario":"2026-12-18T21:00:00+00:00","desatualizada":false}
             """);

@@ -1,3 +1,10 @@
+// =====================================================================
+// INCOME DTOS (dados que entram e saem das rotas de renda)
+//
+// CAMADA:    Application (regra do sistema, sem HTTP e sem SQLite).
+// USADO POR: IncomeService, IncomeEndpoints
+// =====================================================================
+
 using MyFinance.Domain.Incomes;
 
 namespace MyFinance.Application.Incomes.Dtos;

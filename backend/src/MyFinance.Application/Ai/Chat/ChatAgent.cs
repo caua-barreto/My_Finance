@@ -1,13 +1,17 @@
 // =====================================================================
-// AGENTE DO CHAT: conversa que LÊ o banco e PROPÕE mudanças.
+// CHAT AGENT (agente do chat)
 //
+// O QUE FAZ: conversa com a pessoa, consulta o banco e PROPÕE mudanças.
+// CAMADA:    Application (regra do sistema, sem HTTP e sem SQLite).
+// USADO POR: AiEndpoints (POST /api/ia/conversa)
+//
+// FLUXO:
 //   pergunta ─► modelo ─┬─► texto final ─────────────────────────► resposta
 //                       └─► ferramentas ─► C# executa ─► modelo (até 4 rodadas)
 //
-// Ferramentas de LEITURA (buscar_transacoes, listar_investimentos) consultam o
-// banco. Ferramentas de PROPOSTA só guardam uma Proposta: nada é gravado.
-// A tela mostra cada proposta num cartão; só o clique em Confirmar chama
-// POST /api/propostas/aplicar, que valida e grava.
+// As ferramentas ficam em dois arquivos vizinhos:
+//   ChatToolDefinitions = o que o modelo pode pedir
+//   ChatToolExecutor    = o que o C# faz com cada pedido
 // =====================================================================
 
 using System.Diagnostics;
@@ -22,73 +26,73 @@ using MyFinance.Application.Proposals.Dtos;
 
 namespace MyFinance.Application.Ai.Chat;
 
-public record RespostaDoAgente(string Texto, List<Proposta> Propostas);
+public record ChatAgentReply(string Text, List<Proposal> Proposals);
 
-public class AgenteDoChat(
-    ExecutorDeFerramentas ferramentas,
-    IProvedorIA provedor,
-    Especialistas prompts,
-    IOptionsMonitor<SystemPromptOpcoes> textos,
-    IOptionsMonitor<ConversaOpcoes> conversaOpcoes,
-    TimeProvider relogio,
-    ILogger<AgenteDoChat> log)
+public class ChatAgent(
+    ChatToolExecutor tools,
+    IAiProvider provider,
+    SpecialistPrompts prompts,
+    IOptionsMonitor<SystemPromptOptions> texts,
+    IOptionsMonitor<ChatOptions> chatOptions,
+    TimeProvider clock,
+    ILogger<ChatAgent> log)
 {
-    public const int MaximoDeRodadas = 4;
+    public const int MaxRounds = 4;
 
     /// <summary>Limite de caracteres da pergunta (configs.json → Conversa).</summary>
-    public int TamanhoMaximoDaPergunta => conversaOpcoes.CurrentValue.TamanhoMaximoDaPergunta;
+    public int MaxQuestionLength => chatOptions.CurrentValue.MaxQuestionLength;
 
-    public async Task<RespostaDoAgente> ConversarAsync(
-        string secao, ContextoFinanceiro contexto, IEnumerable<Mensagem> historico, string pergunta, CancellationToken ct)
+    public async Task<ChatAgentReply> ReplyAsync(
+        string section, FinancialContext context, IEnumerable<ChatMessage> history, string question, CancellationToken ct)
     {
-        var hoje = DateOnly.FromDateTime(relogio.GetLocalNow().DateTime);
-        var mensagens = new List<MensagemIA>
+        var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
+        var messages = new List<AiMessage>
         {
             new("system",
-                $"{prompts.SistemaConversa(secao, hoje)}\n\n{SystemPromptOpcoes.Juntar(textos.CurrentValue.FerramentasDoChat)}\n\n" +
-                $"HOJE: {hoje:yyyy-MM-dd} ({hoje.ToString("dddd", new CultureInfo("pt-BR"))})"),
-            new("user", prompts.MensagemDeFatos(CalculadoraDeFatos.Montar(contexto))),
-            new("assistant", prompts.AberturaDaConversa),
+                $"{prompts.ChatSystemPrompt(section, today)}\n\n{SystemPromptOptions.JoinLines(texts.CurrentValue.ChatTools)}\n\n" +
+                $"HOJE: {today:yyyy-MM-dd} ({today.ToString("dddd", new CultureInfo("pt-BR"))})"),
+            new("user", prompts.FactsMessage(FactSheetBuilder.Build(context))),
+            new("assistant", prompts.ChatOpening),
         };
-        foreach (var m in historico.TakeLast(conversaOpcoes.CurrentValue.MensagensDeHistorico))
-            if (!string.IsNullOrWhiteSpace(m.Texto))
-                mensagens.Add(new(m.Autor == "ia" ? "assistant" : "user", m.Texto));
-        mensagens.Add(new("user", pergunta.Trim()));
+        foreach (var m in history.TakeLast(chatOptions.CurrentValue.HistoryMessages))
+            if (!string.IsNullOrWhiteSpace(m.Text))
+                messages.Add(new(m.Author == "ia" ? "assistant" : "user", m.Text));
+        messages.Add(new("user", question.Trim()));
 
-        var propostas = new List<Proposta>();
-        var cronometro = Stopwatch.StartNew();
-        for (var rodada = 1; ; rodada++)
+        var proposals = new List<Proposal>();
+        var stopwatch = Stopwatch.StartNew();
+        for (var round = 1; ; round++)
         {
             // Última rodada sem ferramentas: o modelo é obrigado a responder em texto.
-            if (rodada == MaximoDeRodadas)
+            if (round == MaxRounds)
             {
-                var final = await provedor.CompletarAsync(SemFerramentas(mensagens), json: false, ct);
-                return Terminar(final, propostas, secao, rodada, cronometro);
+                var final = await provider.CompleteAsync(WithoutTools(messages), json: false, ct);
+                return Finish(final, proposals, section, round, stopwatch);
             }
 
-            var resposta = await provedor.CompletarComFerramentasAsync(mensagens, DefinicaoDasFerramentas.Ferramentas, ct);
-            if (resposta.Chamadas.Count == 0)
-                return Terminar(resposta.Texto ?? "", propostas, secao, rodada, cronometro);
+            var response = await provider.CompleteWithToolsAsync(messages, ChatToolDefinitions.Tools, ct);
+            if (response.ToolCalls.Count == 0)
+                return Finish(response.Text ?? "", proposals, section, round, stopwatch);
 
-            mensagens.Add(new("assistant", resposta.Texto ?? "", resposta.Chamadas));
-            foreach (var chamada in resposta.Chamadas)
-                mensagens.Add(new("tool", await ferramentas.ExecutarAsync(chamada, propostas, hoje, ct), IdDaChamada: chamada.Id));
+            messages.Add(new("assistant", response.Text ?? "", response.ToolCalls));
+            foreach (var call in response.ToolCalls)
+                messages.Add(new("tool", await tools.ExecuteAsync(call, proposals, today, ct), ToolCallId: call.Id));
         }
     }
 
-    private RespostaDoAgente Terminar(string texto, List<Proposta> propostas, string secao, int rodadas, Stopwatch cronometro)
+    private ChatAgentReply Finish(string text, List<Proposal> proposals, string section, int rounds, Stopwatch stopwatch)
     {
         log.LogInformation("Conversa em {Secao}: {Rodadas} rodada(s), {Propostas} proposta(s), {Ms} ms",
-            secao, rodadas, propostas.Count, cronometro.ElapsedMilliseconds);
-        var limpo = ValidadorDeAnalise.LimparTexto(texto);
-        if (string.IsNullOrWhiteSpace(limpo))
-            limpo = propostas.Count > 0 ? "Preparei as mudanças abaixo. Confira e confirme." : "Não consegui responder agora.";
-        return new(limpo, propostas);
+            section, rounds, proposals.Count, stopwatch.ElapsedMilliseconds);
+        var clean = AnalysisValidator.CleanText(text);
+        if (string.IsNullOrWhiteSpace(clean))
+            clean = proposals.Count > 0 ? "Preparei as mudanças abaixo. Confira e confirme." : "Não consegui responder agora.";
+        return new(clean, proposals);
     }
 
     /// <summary>Histórico sem as trocas de ferramenta, resumidas em texto (para a rodada final).</summary>
-    private static List<MensagemIA> SemFerramentas(List<MensagemIA> mensagens) =>
-        mensagens.Select(m => m.Papel == "tool" ? new MensagemIA("user", $"[resultado da ferramenta] {m.Conteudo}")
-                            : m.Chamadas is not null ? new MensagemIA("assistant", string.IsNullOrWhiteSpace(m.Conteudo) ? "(consultando os dados)" : m.Conteudo)
+    private static List<AiMessage> WithoutTools(List<AiMessage> messages) =>
+        messages.Select(m => m.Role == "tool" ? new AiMessage("user", $"[resultado da ferramenta] {m.Content}")
+                            : m.ToolCalls is not null ? new AiMessage("assistant", string.IsNullOrWhiteSpace(m.Content) ? "(consultando os dados)" : m.Content)
                             : m).ToList();
 }

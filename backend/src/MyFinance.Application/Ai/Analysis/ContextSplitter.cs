@@ -1,15 +1,17 @@
 // =====================================================================
-// DIVISOR DE CONTEXTO (fan-in do Resumo)
+// CONTEXT SPLITTER (divisor de contexto)
 //
-// O contexto do Resumo já traz tudo: receitas e despesas do mês, metas,
-// perfil, carteira e indicadores. Aqui ele é separado em 4 contextos de
-// área, no MESMO formato que cada aba envia. Assim a sub-análise do
+// O QUE FAZ: separa os dados do Resumo em 4 contextos de área.
+// CAMADA:    Application (regra do sistema, sem HTTP e sem SQLite).
+// USADO POR: FinancialAnalyst
+//
+// Cada parte sai no MESMO formato que a aba envia. Assim a sub-análise do
 // Resumo e a análise da aba têm a mesma chave de cache: quem já abriu
 // Despesas não paga de novo por ela no Resumo (e vice-versa).
 //
-// Os textos de período abaixo precisam bater com o frontend:
-//   metas.ts         → periodo: 'os últimos 3 meses'
-//   investimentos.ts → periodo: 'a carteira atual'
+// Os textos de período abaixo precisam bater com os do frontend:
+//   features/goals       → 'os últimos 3 meses'
+//   features/investments → 'a carteira atual'
 // Se não baterem, nada quebra: só se perde o reaproveitamento do cache.
 // =====================================================================
 
@@ -17,33 +19,33 @@ using MyFinance.Application.Ai.Dtos;
 
 namespace MyFinance.Application.Ai.Analysis;
 
-public static class DivisorDeContexto
+public static class ContextSplitter
 {
-    public const string PeriodoDasMetas = "os últimos 3 meses";
-    public const string PeriodoDaCarteira = "a carteira atual";
+    public const string GoalsPeriod = "os últimos 3 meses";
+    public const string PortfolioPeriod = "a carteira atual";
 
     /// <summary>Contexto de cada área presente no contexto do Resumo.</summary>
-    public static Dictionary<string, ContextoFinanceiro> Dividir(ContextoFinanceiro resumo)
+    public static Dictionary<string, FinancialContext> Split(FinancialContext overview)
     {
-        var areas = new Dictionary<string, ContextoFinanceiro>();
+        var areas = new Dictionary<string, FinancialContext>();
 
-        if (resumo.Receitas is not null)
-            areas["receitas"] = new ContextoFinanceiro(resumo.Periodo, resumo.MesEmAndamento, Receitas: resumo.Receitas);
+        if (overview.Income is not null)
+            areas["receitas"] = new FinancialContext(overview.Period, overview.MonthInProgress, Income: overview.Income);
 
-        if (resumo.Despesas is not null)
-            areas["despesas"] = new ContextoFinanceiro(resumo.Periodo, resumo.MesEmAndamento, Despesas: resumo.Despesas);
+        if (overview.Expenses is not null)
+            areas["despesas"] = new FinancialContext(overview.Period, overview.MonthInProgress, Expenses: overview.Expenses);
 
-        if (resumo.Metas is not null)
-            areas["metas"] = new ContextoFinanceiro(PeriodoDasMetas,
-                SobraMediaMensal: resumo.SobraMediaMensal,
-                DespesaMediaMensal: resumo.DespesaMediaMensal,
-                Metas: resumo.Metas,
-                Perfil: resumo.Perfil);
+        if (overview.Goals is not null)
+            areas["metas"] = new FinancialContext(GoalsPeriod,
+                AverageMonthlySurplus: overview.AverageMonthlySurplus,
+                AverageMonthlyExpenses: overview.AverageMonthlyExpenses,
+                Goals: overview.Goals,
+                Profile: overview.Profile);
 
-        if (resumo.Carteira is not null)
-            areas["investimentos"] = new ContextoFinanceiro(PeriodoDaCarteira,
-                Carteira: resumo.Carteira,
-                Indicadores: resumo.Indicadores);
+        if (overview.Portfolio is not null)
+            areas["investimentos"] = new FinancialContext(PortfolioPeriod,
+                Portfolio: overview.Portfolio,
+                Indicators: overview.Indicators);
 
         return areas;
     }

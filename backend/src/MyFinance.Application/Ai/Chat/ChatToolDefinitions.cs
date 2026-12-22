@@ -1,12 +1,23 @@
+// =====================================================================
+// CHAT TOOL DEFINITIONS (ferramentas que o modelo pode pedir)
+//
+// O QUE FAZ: descreve cada ferramenta no formato "tools" da OpenAI.
+// CAMADA:    Application (regra do sistema, sem HTTP e sem SQLite).
+// USADO POR: ChatAgent
+//
+// Este JSON vai para o modelo: mudar um texto daqui muda o comportamento da IA.
+// Quem executa os pedidos é o ChatToolExecutor.
+// =====================================================================
+
 using System.Text.Json.Nodes;
 
 namespace MyFinance.Application.Ai.Chat;
 
-public static class DefinicaoDasFerramentas
+public static class ChatToolDefinitions
 {
     // ---------- definição das ferramentas (formato "tools" da OpenAI) ----------
 
-    public static readonly JsonArray Ferramentas = JsonNode.Parse("""
+    public static readonly JsonArray Tools = JsonNode.Parse("""
     [
       {"type":"function","function":{"name":"buscar_transacoes",
         "description":"Busca lançamentos no banco. Use antes de corrigir ou excluir, para achar o id. Todos os filtros são opcionais.",

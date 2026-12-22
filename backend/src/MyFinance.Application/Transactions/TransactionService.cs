@@ -29,7 +29,7 @@ public class TransactionService(IAppDbContext db)
 
     public async Task<TransactionResponse> CreateAsync(CreateTransactionRequest request)
     {
-        var transaction = new Transaction { Origem = ManualSource };
+        var transaction = new Transaction { Source = ManualSource };
         Fill(transaction, request);
 
         db.Transactions.Add(transaction);
@@ -65,6 +65,6 @@ public class TransactionService(IAppDbContext db)
         transaction.Date = request.Date;
         transaction.Type = request.Type;
         transaction.Category = request.Category;
-        transaction.Impressao = Impressao.Calcular(request.Date, request.Amount, request.Description);
+        transaction.Fingerprint = TransactionFingerprint.Compute(request.Date, request.Amount, request.Description);
     }
 }

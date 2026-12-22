@@ -1,7 +1,14 @@
 // =====================================================================
-// PDF: texto por página com o PdfPig. Página quase sem texto = escaneada,
-// então vira imagem (pdftoppm) e passa pelo OCR. Cada página com texto
-// segue para a IA, que devolve os lançamentos em JSON.
+// PDF READER (leitor de PDF)
+//
+// O QUE FAZ: extrai o texto de cada página.
+// CAMADA:    Infrastructure (fala com o mundo de fora).
+// USADO POR: StatementImportService, por IPdfReader
+//
+// FLUXO:
+//   página com texto ─► PdfPig ─► texto
+//   página escaneada ─► imagem (pdftoppm) ─► OCR ─► texto
+// Depois, a IA transforma o texto em lançamentos.
 // =====================================================================
 
 using UglyToad.PdfPig;
@@ -10,52 +17,52 @@ using MyFinance.Application.StatementImport;
 
 namespace MyFinance.Infrastructure.StatementImport;
 
-public class LeitorDePdf(IOcr ocr) : ILeitorDePdf
+public class PdfReader(IOcrEngine ocr) : IPdfReader
 {
-    public const int MaximoDePaginas = 10;
-    private const int MinimoDeLetrasPorPagina = 40;
+    public const int MaxPages = 10;
+    private const int MinLettersPerPage = 40;
 
-    public async Task<(List<PaginaLida> Paginas, List<string> Avisos)> LerAsync(byte[] pdf, CancellationToken ct)
+    public async Task<(List<PdfPageText> Pages, List<string> Warnings)> ReadAsync(byte[] pdf, CancellationToken ct)
     {
-        var paginas = new List<PaginaLida>();
-        var avisos = new List<string>();
-        var escaneadas = new List<int>();
+        var pages = new List<PdfPageText>();
+        var warnings = new List<string>();
+        var scannedPages = new List<int>();
 
         try
         {
-            using var documento = PdfDocument.Open(pdf);
-            if (documento.NumberOfPages > MaximoDePaginas)
-                avisos.Add($"O PDF tem {documento.NumberOfPages} páginas; li só as {MaximoDePaginas} primeiras.");
-            foreach (var pagina in documento.GetPages().Take(MaximoDePaginas))
+            using var document = PdfDocument.Open(pdf);
+            if (document.NumberOfPages > MaxPages)
+                warnings.Add($"O PDF tem {document.NumberOfPages} páginas; li só as {MaxPages} primeiras.");
+            foreach (var page in document.GetPages().Take(MaxPages))
             {
-                var texto = ContentOrderTextExtractor.GetText(pagina);
-                if (texto.Count(char.IsLetterOrDigit) >= MinimoDeLetrasPorPagina)
-                    paginas.Add(new(pagina.Number, texto, false));
+                var text = ContentOrderTextExtractor.GetText(page);
+                if (text.Count(char.IsLetterOrDigit) >= MinLettersPerPage)
+                    pages.Add(new(page.Number, text, false));
                 else
-                    escaneadas.Add(pagina.Number);
+                    scannedPages.Add(page.Number);
             }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException and not ArquivoInvalidoException)
+        catch (Exception ex) when (ex is not OperationCanceledException and not InvalidFileException)
         {
-            throw new ArquivoInvalidoException("Não consegui abrir este PDF. Ele pode estar protegido por senha ou corrompido.");
+            throw new InvalidFileException("Não consegui abrir este PDF. Ele pode estar protegido por senha ou corrompido.");
         }
 
-        if (escaneadas.Count > 0)
+        if (scannedPages.Count > 0)
         {
-            if (!ocr.Disponivel)
+            if (!ocr.IsAvailable)
             {
-                avisos.Add($"{escaneadas.Count} página(s) parecem escaneadas e precisam de OCR. Instale com: {TesseractOcr.ComoInstalar}");
+                warnings.Add($"{scannedPages.Count} página(s) parecem escaneadas e precisam de OCR. Instale com: {TesseractOcrEngine.InstallCommand}");
             }
             else
             {
-                foreach (var numero in escaneadas)
+                foreach (var number in scannedPages)
                 {
-                    var imagem = await ocr.PaginaDoPdfParaImagemAsync(pdf, numero, ct);
-                    paginas.Add(new(numero, await ocr.ImagemParaTextoAsync(imagem, ct), true));
+                    var image = await ocr.PdfPageToImageAsync(pdf, number, ct);
+                    pages.Add(new(number, await ocr.ImageToTextAsync(image, ct), true));
                 }
             }
         }
 
-        return (paginas.OrderBy(p => p.Numero).ToList(), avisos);
+        return (pages.OrderBy(p => p.Number).ToList(), warnings);
     }
 }
