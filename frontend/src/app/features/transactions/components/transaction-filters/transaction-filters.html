@@ -2,52 +2,52 @@
   <!-- Período: meses com lançamentos + atalhos -->
   <label class="campo">
     <span>Período</span>
-    <select class="campo-texto" (change)="alterar('periodo', valorDe($event))">
-      @for (mes of meses(); track mes) {
-        <option [value]="mes" [selected]="filtros().periodo === mes">{{ nomeMes(mes) }}</option>
+    <select class="campo-texto" (change)="change('period', inputValue($event))">
+      @for (month of months(); track month) {
+        <option [value]="month" [selected]="filters().period === month">{{ monthLabel(month) }}</option>
       }
-      <option value="ultimos-3" [selected]="filtros().periodo === 'ultimos-3'">Últimos 3 meses</option>
-      <option value="tudo" [selected]="filtros().periodo === 'tudo'">Tudo</option>
-      <option value="personalizado" [selected]="filtros().periodo === 'personalizado'">Escolher datas…</option>
+      <option value="last-3-months" [selected]="filters().period === 'last-3-months'">Últimos 3 meses</option>
+      <option value="all" [selected]="filters().period === 'all'">Tudo</option>
+      <option value="custom" [selected]="filters().period === 'custom'">Escolher datas…</option>
     </select>
   </label>
 
   <!-- Datas aparecem só no período personalizado -->
-  @if (filtros().periodo === 'personalizado') {
+  @if (filters().period === 'custom') {
     <label class="campo">
       <span>De</span>
-      <input class="campo-texto" type="date" [value]="filtros().de" (change)="alterar('de', valorDe($event))" />
+      <input class="campo-texto" type="date" [value]="filters().from" (change)="change('from', inputValue($event))" />
     </label>
     <label class="campo">
       <span>Até</span>
-      <input class="campo-texto" type="date" [value]="filtros().ate" (change)="alterar('ate', valorDe($event))" />
+      <input class="campo-texto" type="date" [value]="filters().to" (change)="change('to', inputValue($event))" />
     </label>
   }
 
   <!-- Categoria: valor vazio = todas -->
   <label class="campo">
     <span>Categoria</span>
-    <select class="campo-texto" (change)="alterar('categoria', valorDe($event) || null)">
-      <option value="" [selected]="filtros().categoria === null">Todas</option>
-      @for (categoria of categorias(); track categoria) {
-        <option [value]="categoria" [selected]="filtros().categoria === categoria">{{ categoria }}</option>
+    <select class="campo-texto" (change)="change('category', inputValue($event) || null)">
+      <option value="" [selected]="filters().category === null">Todas</option>
+      @for (category of categories(); track category) {
+        <option [value]="category" [selected]="filters().category === category">{{ category }}</option>
       }
     </select>
   </label>
 
   <!-- Unidade: vale para o gráfico e para a tabela -->
   <div class="campo unidade">
-    <span id="rotulo-unidade">Mostrar em</span>
-    <div class="alternador" role="group" aria-labelledby="rotulo-unidade">
+    <span id="unit-label">Mostrar em</span>
+    <div class="alternador" role="group" aria-labelledby="unit-label">
       <button
         type="button"
-        [attr.aria-pressed]="filtros().unidade === 'valor'"
-        (click)="alterar('unidade', 'valor')"
+        [attr.aria-pressed]="filters().unit === 'amount'"
+        (click)="change('unit', 'amount')"
       >R$</button>
       <button
         type="button"
-        [attr.aria-pressed]="filtros().unidade === 'percentual'"
-        (click)="alterar('unidade', 'percentual')"
+        [attr.aria-pressed]="filters().unit === 'percentage'"
+        (click)="change('unit', 'percentage')"
       >%</button>
     </div>
   </div>

@@ -1,3 +1,9 @@
+// =====================================================================
+// FOOTER (rodapé)
+//
+// USADO POR: app
+// =====================================================================
+
 import { Component } from '@angular/core';
 
 @Component({
@@ -5,4 +11,4 @@ import { Component } from '@angular/core';
   styleUrl: './footer.css',
   templateUrl: './footer.html',
 })
-export class Rodape {}
+export class Footer {}

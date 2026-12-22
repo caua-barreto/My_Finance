@@ -1,174 +1,184 @@
 // =====================================================================
-// IA SIMULADA
+// SIMULATED AI (IA simulada)
 //
-// Escreve análises e respostas a partir dos números do contexto, com
-// regras simples. Serve para desenhar e testar a experiência antes de
-// ligar um modelo de verdade. Funções puras: fáceis de testar.
+// O QUE FAZ: escreve análises e respostas a partir dos números do contexto,
+//            com regras simples. Serve para desenhar e testar a experiência
+//            sem ligar um modelo de verdade.
+// USADO POR: analyst.service, quando USE_SIMULATED_AI está ligado
+//
+// PARTES DO ARQUIVO:
+//   simulateAnalysis         → a análise de cada aba
+//   simulateAnswer           → resposta a uma pergunta do chat
+//   simulateEntryProposals   → "gastei 45 no ifood" vira cartão
+//   simulateChat             → junta os dois últimos
+//
+// Funções puras: fáceis de testar.
 // =====================================================================
 
-import { normalizar, formatarReais } from '../../transactions/data/transaction-calculations';
-import { TotalCategoria } from '../../transactions/models/transaction.model';
-import { daquiAMeses } from '../../../core/sample-mode';
-import { ContextoFinanceiro, MetaNoContexto, ResumoTransacoes } from './financial-context';
-import { Analise, Insight, MetaSugerida, Secao } from '../models/ai.model';
-import type { Proposta } from '../../proposals/data/proposals.service';
+import { formatCurrency } from '../../../shared/currency.utils';
+import { monthKeyFromNow } from '../../../shared/date.utils';
+import { normalizeText } from '../../../shared/text.utils';
+import { Proposal, PROPOSAL_ACTION, PROPOSAL_ENTITY } from '../../proposals/models/proposal.model';
+import { CategoryTotal } from '../../transactions/models/transaction.model';
+import { FinancialAnalysis, Insight, INSIGHT_TONE, Section, SuggestedGoal } from '../models/analysis.model';
+import { FinancialContext, GoalContext, TransactionSummary } from '../models/financial-context.model';
 
 // ---------- Formatação ----------
 
-const r = formatarReais;
+const money = formatCurrency;
 
-/** 12.345 → '12,3%' (ou '12%' com casas = 0) */
-function pct(valor: number, casas = 0): string {
-  return `${valor.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas })}%`;
+/** 12.345 → '12,3%' (ou '12%' com decimals = 0) */
+function percent(value: number, decimals = 0): string {
+  return `${value.toLocaleString('pt-BR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}%`;
 }
 
 /** ['a', 'b', 'c'] → 'a, b e c' */
-const LISTA = new Intl.ListFormat('pt-BR', { style: 'long', type: 'conjunction' });
-function juntar(itens: string[]): string {
-  return LISTA.format(itens);
+const LIST_FORMAT = new Intl.ListFormat('pt-BR', { style: 'long', type: 'conjunction' });
+function joinList(items: string[]): string {
+  return LIST_FORMAT.format(items);
 }
 
-function variacao(atual: number, anterior: number): number {
-  return anterior ? ((atual - anterior) / anterior) * 100 : 0;
+function percentChange(current: number, previous: number): number {
+  return previous ? ((current - previous) / previous) * 100 : 0;
 }
 
 /** Categorias de gasto que costumam ser fixas: não vale sugerir corte nelas. */
-const FIXAS = ['moradia', 'contas', 'saude', 'educacao', 'salario'];
+const FIXED_CATEGORIES = ['moradia', 'contas', 'saude', 'educacao', 'salario'];
 
-function ehFlexivel(categoria: string): boolean {
-  return !FIXAS.includes(normalizar(categoria));
+function isFlexible(category: string): boolean {
+  return !FIXED_CATEGORIES.includes(normalizeText(category));
 }
 
 /** Categoria que mais cresceu em relação ao período anterior (em R$). */
-function maiorAlta(resumo: ResumoTransacoes): { categoria: string; de: number; para: number } | null {
-  if (!resumo.anterior) return null;
-  const antes = new Map(resumo.anterior.porCategoria.map((c) => [c.categoria, c.valor]));
-  let melhor: { categoria: string; de: number; para: number } | null = null;
-  for (const c of resumo.porCategoria) {
-    const de = antes.get(c.categoria) ?? 0;
-    if (c.valor - de > 0 && (!melhor || c.valor - de > melhor.para - melhor.de)) {
-      melhor = { categoria: c.categoria, de, para: c.valor };
+function largestIncrease(summary: TransactionSummary): { category: string; from: number; to: number } | null {
+  if (!summary.previous) return null;
+  const before = new Map(summary.previous.byCategory.map((c) => [c.category, c.amount]));
+  let best: { category: string; from: number; to: number } | null = null;
+  for (const c of summary.byCategory) {
+    const from = before.get(c.category) ?? 0;
+    if (c.amount - from > 0 && (!best || c.amount - from > best.to - best.from)) {
+      best = { category: c.category, from, to: c.amount };
     }
   }
-  return melhor;
+  return best;
 }
 
 /** Quanto falta guardar por mês, somando as metas em aberto. */
-function necessidadeMensal(metas: MetaNoContexto[]): number {
-  return metas
-    .filter((m) => m.guardado < m.alvo)
-    .reduce((s, m) => s + (m.alvo - m.guardado) / m.mesesRestantes, 0);
+function monthlyNeed(goals: GoalContext[]): number {
+  return goals
+    .filter((m) => m.saved < m.target)
+    .reduce((s, m) => s + (m.target - m.saved) / m.monthsLeft, 0);
 }
 
 /** Meta em aberto que pede o maior valor por mês. */
-function metaMaisApertada(metas: MetaNoContexto[]): (MetaNoContexto & { porMes: number }) | null {
-  const abertas = metas
-    .filter((m) => m.guardado < m.alvo)
-    .map((m) => ({ ...m, porMes: (m.alvo - m.guardado) / m.mesesRestantes }))
-    .sort((a, b) => b.porMes - a.porMes);
-  return abertas[0] ?? null;
+function tightestGoal(goals: GoalContext[]): (GoalContext & { perMonth: number }) | null {
+  const openGoals = goals
+    .filter((m) => m.saved < m.target)
+    .map((m) => ({ ...m, perMonth: (m.target - m.saved) / m.monthsLeft }))
+    .sort((a, b) => b.perMonth - a.perMonth);
+  return openGoals[0] ?? null;
 }
 
 // ---------- Análises por seção ----------
 
-function analisarDespesas(ctx: ContextoFinanceiro): string[] {
-  const d = ctx.despesas;
-  if (!d || d.quantidade === 0) {
-    return [`Não há despesas em ${ctx.periodo}. Adicione um lançamento ou escolha outro período para eu analisar.`];
+function analyzeExpenses(ctx: FinancialContext): string[] {
+  const d = ctx.expenses;
+  if (!d || d.count === 0) {
+    return [`Não há despesas em ${ctx.period}. Adicione um lançamento ou escolha outro período para eu analisar.`];
   }
 
-  const [primeira, segunda] = d.porCategoria;
-  const texto = [
-    `Em ${ctx.periodo} você gastou **${r(d.total)}** em ${d.quantidade} lançamentos. ` +
-      `**${primeira.categoria}** foi o maior peso, com ${pct(primeira.percentual)} do total` +
-      (segunda ? `, seguida de ${segunda.categoria} (${pct(segunda.percentual)}).` : '.'),
+  const [first, second] = d.byCategory;
+  const text = [
+    `Em ${ctx.period} você gastou **${money(d.total)}** em ${d.count} lançamentos. ` +
+      `**${first.category}** foi o maior peso, com ${percent(first.percentage)} do total` +
+      (second ? `, seguida de ${second.category} (${percent(second.percentage)}).` : '.'),
   ];
 
-  if (d.anterior && d.anterior.total) {
-    const v = variacao(d.total, d.anterior.total);
-    const alta = maiorAlta(d);
-    const parcial = ctx.mesEmAndamento;
-    let comparacao = parcial
-      ? `O mês ainda está no dia ${parcial.dia} de ${parcial.diasNoMes}, então a comparação é parcial: ` +
+  if (d.previous && d.previous.total) {
+    const v = percentChange(d.total, d.previous.total);
+    const increase = largestIncrease(d);
+    const partial = ctx.monthInProgress;
+    let comparison = partial
+      ? `O mês ainda está no dia ${partial.day} de ${partial.daysInMonth}, então a comparação é parcial: ` +
         (v >= 0
-          ? `você já gastou **${pct(v)} a mais** que no mês anterior inteiro.`
-          : `até agora você gastou ${r(d.total)}, contra ${r(d.anterior.total)} no mês anterior inteiro.`)
+          ? `você já gastou **${percent(v)} a mais** que no mês anterior inteiro.`
+          : `até agora você gastou ${money(d.total)}, contra ${money(d.previous.total)} no mês anterior inteiro.`)
       : Math.abs(v) < 2
         ? 'Os gastos ficaram praticamente iguais aos do período anterior.'
-        : `Comparado ao período anterior, os gastos ${v > 0 ? 'subiram' : 'caíram'} **${pct(Math.abs(v))}** (${r(Math.abs(d.total - d.anterior.total))}).`;
-    if (alta && alta.para - alta.de > 20) {
-      comparacao += parcial
-        ? ` **${alta.categoria}** já passou do mês anterior: ${r(alta.para)} contra ${r(alta.de)}.`
-        : ` A maior alta foi em **${alta.categoria}**, que passou de ${r(alta.de)} para ${r(alta.para)}.`;
+        : `Comparado ao período anterior, os gastos ${v > 0 ? 'subiram' : 'caíram'} **${percent(Math.abs(v))}** (${money(Math.abs(d.total - d.previous.total))}).`;
+    if (increase && increase.to - increase.from > 20) {
+      comparison += partial
+        ? ` **${increase.category}** já passou do mês anterior: ${money(increase.to)} contra ${money(increase.from)}.`
+        : ` A maior alta foi em **${increase.category}**, que passou de ${money(increase.from)} para ${money(increase.to)}.`;
     }
-    texto.push(comparacao);
+    text.push(comparison);
   }
 
-  const flexivel = d.porCategoria.find((c) => ehFlexivel(c.categoria));
-  if (flexivel) {
-    texto.push(
-      `Se quiser economizar, **${flexivel.categoria}** é o gasto mais fácil de ajustar. ` +
-        `Reduzir 20% ali libera cerca de **${r(flexivel.valor * 0.2)}** no período, sem mexer em contas fixas como moradia.`,
+  const flexible = d.byCategory.find((c) => isFlexible(c.category));
+  if (flexible) {
+    text.push(
+      `Se quiser economizar, **${flexible.category}** é o gasto mais fácil de ajustar. ` +
+        `Reduzir 20% ali libera cerca de **${money(flexible.amount * 0.2)}** no período, sem mexer em contas fixas como moradia.`,
     );
   }
-  return texto;
+  return text;
 }
 
-function analisarReceitas(ctx: ContextoFinanceiro): string[] {
-  const rec = ctx.receitas;
-  if (!rec || rec.quantidade === 0) {
-    return [`Não há receitas registradas em ${ctx.periodo}. Escolha outro período para eu analisar.`];
+function analyzeIncome(ctx: FinancialContext): string[] {
+  const summary = ctx.income;
+  if (!summary || summary.count === 0) {
+    return [`Não há receitas registradas em ${ctx.period}. Escolha outro período para eu analisar.`];
   }
 
-  const [principal, ...outras] = rec.porCategoria;
-  const texto = [
-    `Em ${ctx.periodo} entraram **${r(rec.total)}**. ` +
-      `**${principal.categoria}** responde por ${pct(principal.percentual)} disso` +
-      (principal.percentual > 75
+  const [main, ...others] = summary.byCategory;
+  const text = [
+    `Em ${ctx.period} entraram **${money(summary.total)}**. ` +
+      `**${main.category}** responde por ${percent(main.percentage)} disso` +
+      (main.percentage > 75
         ? ', então sua renda depende bastante de uma única fonte.'
         : ', e o restante vem de fontes variadas, o que dá mais segurança.'),
   ];
 
-  if (rec.anterior && rec.anterior.total) {
-    const v = variacao(rec.total, rec.anterior.total);
-    texto.push(
-      ctx.mesEmAndamento
-        ? `O mês ainda não terminou: até agora entrou ${pct((rec.total / rec.anterior.total) * 100)} do que entrou no mês anterior inteiro.`
+  if (summary.previous && summary.previous.total) {
+    const v = percentChange(summary.total, summary.previous.total);
+    text.push(
+      ctx.monthInProgress
+        ? `O mês ainda não terminou: até agora entrou ${percent((summary.total / summary.previous.total) * 100)} do que entrou no mês anterior inteiro.`
         : Math.abs(v) < 2
         ? 'A renda ficou estável em relação ao período anterior.'
-        : `Em relação ao período anterior, a renda ${v > 0 ? 'cresceu' : 'diminuiu'} **${pct(Math.abs(v))}**.`,
+        : `Em relação ao período anterior, a renda ${v > 0 ? 'cresceu' : 'diminuiu'} **${percent(Math.abs(v))}**.`,
     );
   }
 
-  const variavel = outras[0];
-  if (variavel) {
-    texto.push(
-      `Entradas extras como **${variavel.categoria}** (${r(variavel.valor)}) são ótimas para acelerar metas: ` +
+  const extra = others[0];
+  if (extra) {
+    text.push(
+      `Entradas extras como **${extra.category}** (${money(extra.amount)}) são ótimas para acelerar metas: ` +
         'separe uma parte assim que o dinheiro cair, antes que ele se misture com o gasto do mês.',
     );
   }
-  return texto;
+  return text;
 }
 
 /** Sugestões a partir do "Sobre você" e de lacunas comuns (ex.: sem reserva). */
-export function sugerirMetas(ctx: ContextoFinanceiro, hoje = new Date()): MetaSugerida[] {
-  const existentes = (ctx.metas ?? []).map((m) => normalizar(m.nome));
-  const jaExiste = (termo: string) => existentes.some((n) => n.includes(termo));
-  const perfil = normalizar(ctx.perfil ?? '');
-  const sugestoes: MetaSugerida[] = [];
+export function suggestGoals(ctx: FinancialContext, today = new Date()): SuggestedGoal[] {
+  const existing = (ctx.goals ?? []).map((m) => normalizeText(m.name));
+  const exists = (term: string) => existing.some((n) => n.includes(term));
+  const profile = normalizeText(ctx.profile ?? '');
+  const suggestions: SuggestedGoal[] = [];
 
-  if (!jaExiste('reserva') && !jaExiste('emergencia')) {
-    const alvo = Math.round(((ctx.despesaMediaMensal ?? 4000) * 6) / 100) * 100;
-    sugestoes.push({
-      nome: 'Reserva de emergência',
-      alvo,
-      prazo: daquiAMeses(12, hoje),
-      motivo: 'Seis meses dos seus gastos médios cobrem imprevistos sem precisar de empréstimo.',
+  if (!exists('reserva') && !exists('emergencia')) {
+    const target = Math.round(((ctx.averageMonthlyExpenses ?? 4000) * 6) / 100) * 100;
+    suggestions.push({
+      name: 'Reserva de emergência',
+      target,
+      deadline: monthKeyFromNow(12, today),
+      reason: 'Seis meses dos seus gastos médios cobrem imprevistos sem precisar de empréstimo.',
     });
   }
 
   // [padrão no texto, nome, alvo, meses até o prazo, motivo]
-  const porPalavra: [RegExp, string, number, number, string][] = [
+  const byKeyword: [RegExp, string, number, number, string][] = [
     [/viag|viaj/, 'Próxima viagem', 8000, 12, 'Você mencionou viajar no Sobre você.'],
     [/casa|apartamento|imovel/, 'Entrada do imóvel', 60000, 48, 'Você mencionou casa própria no Sobre você.'],
     [/filho|bebe|gravid/, 'Chegada do bebê', 15000, 9, 'Você mencionou filhos no Sobre você.'],
@@ -177,242 +187,242 @@ export function sugerirMetas(ctx: ContextoFinanceiro, hoje = new Date()): MetaSu
     [/casamento|casar/, 'Casamento', 30000, 18, 'Você mencionou casamento no Sobre você.'],
     [/aposent/, 'Aposentadoria: aporte deste ano', 12000, 12, 'Você mencionou aposentadoria no Sobre você.'],
   ];
-  for (const [padrao, nome, alvo, meses, motivo] of porPalavra) {
+  for (const [pattern, name, target, months, reason] of byKeyword) {
     // o mesmo padrão vale para o perfil e para as metas que já existem
-    if (padrao.test(perfil) && !existentes.some((n) => padrao.test(n))) {
-      sugestoes.push({ nome, alvo, prazo: daquiAMeses(meses, hoje), motivo });
+    if (pattern.test(profile) && !existing.some((n) => pattern.test(n))) {
+      suggestions.push({ name, target, deadline: monthKeyFromNow(months, today), reason });
     }
   }
 
-  if (sugestoes.length < 2 && !jaExiste('anuais')) {
-    sugestoes.push({
-      nome: 'Gastos anuais (IPVA, IPTU, material escolar)',
-      alvo: 4000,
-      prazo: daquiAMeses(10, hoje),
-      motivo: 'Separar um pouco por mês evita o aperto do começo do ano.',
+  if (suggestions.length < 2 && !exists('anuais')) {
+    suggestions.push({
+      name: 'Gastos anuais (IPVA, IPTU, material escolar)',
+      target: 4000,
+      deadline: monthKeyFromNow(10, today),
+      reason: 'Separar um pouco por mês evita o aperto do começo do ano.',
     });
   }
 
-  return sugestoes.slice(0, 3);
+  return suggestions.slice(0, 3);
 }
 
-function analisarMetas(ctx: ContextoFinanceiro): string[] {
-  const metas = ctx.metas ?? [];
-  const texto = [
-    ctx.perfil?.trim()
+function analyzeGoals(ctx: FinancialContext): string[] {
+  const goals = ctx.goals ?? [];
+  const text = [
+    ctx.profile?.trim()
       ? 'Levei em conta o que você escreveu em **Sobre você** para pensar nas suas metas.'
       : 'Você ainda não escreveu nada em **Sobre você**. Contar seu momento de vida e seus planos me ajuda a sugerir metas que façam sentido.',
   ];
 
-  if (!metas.length) {
-    texto.push('Você ainda não tem metas. Comece pelas sugestões abaixo ou crie a sua.');
-    return texto;
+  if (!goals.length) {
+    text.push('Você ainda não tem metas. Comece pelas sugestões abaixo ou crie a sua.');
+    return text;
   }
 
-  const guardado = metas.reduce((s, m) => s + m.guardado, 0);
-  const alvo = metas.reduce((s, m) => s + m.alvo, 0);
-  const precisa = necessidadeMensal(metas);
-  let ritmo = `Você já juntou **${r(guardado)}** de ${r(alvo)} (${pct((guardado / alvo) * 100)}).`;
-  if (precisa > 0) {
-    ritmo += ` Para cumprir todas no prazo, precisa guardar cerca de **${r(precisa)} por mês**.`;
-    if (ctx.sobraMediaMensal !== undefined) {
-      ritmo +=
-        ctx.sobraMediaMensal >= precisa
-          ? ` Nos últimos meses sobraram em média ${r(ctx.sobraMediaMensal)}, então o plano cabe no seu orçamento.`
-          : ` Nos últimos meses sobraram em média ${r(ctx.sobraMediaMensal)}, menos que o necessário: vale alongar algum prazo.`;
+  const saved = goals.reduce((s, m) => s + m.saved, 0);
+  const target = goals.reduce((s, m) => s + m.target, 0);
+  const needed = monthlyNeed(goals);
+  let pace = `Você já juntou **${money(saved)}** de ${money(target)} (${percent((saved / target) * 100)}).`;
+  if (needed > 0) {
+    pace += ` Para cumprir todas no prazo, precisa guardar cerca de **${money(needed)} por mês**.`;
+    if (ctx.averageMonthlySurplus !== undefined) {
+      pace +=
+        ctx.averageMonthlySurplus >= needed
+          ? ` Nos últimos meses sobraram em média ${money(ctx.averageMonthlySurplus)}, então o plano cabe no seu orçamento.`
+          : ` Nos últimos meses sobraram em média ${money(ctx.averageMonthlySurplus)}, menos que o necessário: vale alongar algum prazo.`;
     }
   }
-  texto.push(ritmo);
+  text.push(pace);
 
-  const apertada = metaMaisApertada(metas);
-  if (apertada) {
-    texto.push(
-      `A meta que mais pesa no mês é **${apertada.nome}**: faltam ${r(apertada.alvo - apertada.guardado)} ` +
-        `em ${apertada.mesesRestantes} ${apertada.mesesRestantes === 1 ? 'mês' : 'meses'}, ou ${r(apertada.porMes)} por mês.`,
+  const tightest = tightestGoal(goals);
+  if (tightest) {
+    text.push(
+      `A meta que mais pesa no mês é **${tightest.name}**: faltam ${money(tightest.target - tightest.saved)} ` +
+        `em ${tightest.monthsLeft} ${tightest.monthsLeft === 1 ? 'mês' : 'meses'}, ou ${money(tightest.perMonth)} por mês.`,
     );
   }
-  return texto;
+  return text;
 }
 
-function analisarInvestimentos(ctx: ContextoFinanceiro): string[] {
-  const c = ctx.carteira;
-  if (!c || !c.ativos.length) return ['Você ainda não tem investimentos cadastrados.'];
+function analyzeInvestments(ctx: FinancialContext): string[] {
+  const c = ctx.portfolio;
+  if (!c || !c.assets.length) return ['Você ainda não tem investimentos cadastrados.'];
 
-  const [maior, ...demais] = c.classes;
-  const melhor = [...c.ativos].sort((a, b) => b.rendimento - a.rendimento)[0];
-  const negativos = c.ativos.filter((a) => a.rendimento < 0);
-  const internacional = c.classes.find((k) => k.classe === 'Internacional');
+  const [largest, ...others] = c.classes;
+  const best = [...c.assets].sort((a, b) => b.returnPercentage - a.returnPercentage)[0];
+  const negatives = c.assets.filter((a) => a.returnPercentage < 0);
+  const international = c.classes.find((k) => k.assetClass === 'Internacional');
 
-  const texto = [
-    `Sua carteira vale **${r(c.patrimonio)}** e rendeu **${pct(c.rentabilidade, 1)}** sobre os ${r(c.investido)} aplicados.`,
-    `**${maior.classe}** concentra ${pct(maior.percentual)} do patrimônio` +
-      (maior.percentual > 55 ? ', uma carteira mais conservadora' : '') +
-      (ctx.indicadores?.selic != null && maior.classe === 'Renda fixa'
-        ? `. Com a Selic em ${pct(ctx.indicadores.selic, 2)}, isso tem rendido bem sem muito risco.`
+  const text = [
+    `Sua carteira vale **${money(c.netWorth)}** e rendeu **${percent(c.returnPercentage, 1)}** sobre os ${money(c.invested)} aplicados.`,
+    `**${largest.assetClass}** concentra ${percent(largest.percentage)} do patrimônio` +
+      (largest.percentage > 55 ? ', uma carteira mais conservadora' : '') +
+      (ctx.indicators?.selic != null && largest.assetClass === 'Renda fixa'
+        ? `. Com a Selic em ${percent(ctx.indicators.selic, 2)}, isso tem rendido bem sem muito risco.`
         : '.') +
-      (demais.length ? ` O restante está dividido entre ${juntar(demais.map((k) => k.classe.toLowerCase()))}.` : ''),
-    `O destaque é **${melhor.nome}**, com ${pct(melhor.rendimento, 1)}.` +
-      (negativos.length
-        ? ` ${juntar(negativos.map((a) => a.nome))} ${negativos.length === 1 ? 'está' : 'estão'} no negativo: ` +
+      (others.length ? ` O restante está dividido entre ${joinList(others.map((k) => k.assetClass.toLowerCase()))}.` : ''),
+    `O destaque é **${best.name}**, com ${percent(best.returnPercentage, 1)}.` +
+      (negatives.length
+        ? ` ${joinList(negatives.map((a) => a.name))} ${negatives.length === 1 ? 'está' : 'estão'} no negativo: ` +
           'vale entender se é oscilação normal ou se o motivo da compra mudou.'
         : ' Nenhum ativo está no negativo.'),
   ];
 
-  if (!internacional || internacional.percentual < 15) {
-    texto.push(
-      `Só ${pct(internacional?.percentual ?? 0)} está fora do Brasil. Uma fatia internacional maior reduz a dependência da economia brasileira.`,
+  if (!international || international.percentage < 15) {
+    text.push(
+      `Só ${percent(international?.percentage ?? 0)} está fora do Brasil. Uma fatia internacional maior reduz a dependência da economia brasileira.`,
     );
   }
-  texto.push('Esta análise é informativa e não substitui a orientação de um profissional certificado.');
-  return texto;
+  text.push('Esta análise é informativa e não substitui a orientação de um profissional certificado.');
+  return text;
 }
 
-function analisarResumo(ctx: ContextoFinanceiro): { topicos: string[]; insights: Insight[] } {
-  const topicos: string[] = [];
+function analyzeOverview(ctx: FinancialContext): { topics: string[]; insights: Insight[] } {
+  const topics: string[] = [];
   const insights: Insight[] = [];
-  const entrou = ctx.receitas?.total ?? 0;
-  const saiu = ctx.despesas?.total ?? 0;
-  const sobra = entrou - saiu;
-  const taxa = entrou ? (sobra / entrou) * 100 : 0;
+  const incomeTotal = ctx.income?.total ?? 0;
+  const expensesTotal = ctx.expenses?.total ?? 0;
+  const surplus = incomeTotal - expensesTotal;
+  const savingsRate = incomeTotal ? (surplus / incomeTotal) * 100 : 0;
 
-  topicos.push(
-    entrou || saiu
-      ? `${ctx.mesEmAndamento ? `Até o dia ${ctx.mesEmAndamento.dia}, em` : 'Em'} ${ctx.periodo} entraram **${r(entrou)}** e saíram **${r(saiu)}**. ` +
-          (sobra >= 0
-            ? `Sobraram ${r(sobra)}, ou ${pct(taxa)} da sua renda.`
-            : `Faltaram ${r(-sobra)}: os gastos passaram da renda do mês.`)
-      : `Ainda não há lançamentos em ${ctx.periodo}.`,
+  topics.push(
+    incomeTotal || expensesTotal
+      ? `${ctx.monthInProgress ? `Até o dia ${ctx.monthInProgress.day}, em` : 'Em'} ${ctx.period} entraram **${money(incomeTotal)}** e saíram **${money(expensesTotal)}**. ` +
+          (surplus >= 0
+            ? `Sobraram ${money(surplus)}, ou ${percent(savingsRate)} da sua renda.`
+            : `Faltaram ${money(-surplus)}: os gastos passaram da renda do mês.`)
+      : `Ainda não há lançamentos em ${ctx.period}.`,
   );
 
   insights.push(
-    taxa >= 20
-      ? { tom: 'positivo', titulo: `Você guardou ${pct(taxa)} da renda`, texto: 'Acima dos 20% que costumam ser recomendados.' }
-      : { tom: 'alerta', titulo: `Só ${pct(Math.max(taxa, 0))} da renda sobrou`, texto: 'Tente chegar a 20%: veja em Despesas onde ajustar.' },
+    savingsRate >= 20
+      ? { tone: INSIGHT_TONE.positive, title: `Você guardou ${percent(savingsRate)} da renda`, text: 'Acima dos 20% que costumam ser recomendados.' }
+      : { tone: INSIGHT_TONE.warning, title: `Só ${percent(Math.max(savingsRate, 0))} da renda sobrou`, text: 'Tente chegar a 20%: veja em Despesas onde ajustar.' },
   );
 
-  if (ctx.despesas?.porCategoria.length) {
-    const topo = ctx.despesas.porCategoria[0];
-    let frase = `O maior gasto foi **${topo.categoria}** (${r(topo.valor)}).`;
-    const alta = maiorAlta(ctx.despesas);
-    if (alta && alta.de && alta.para - alta.de > 20) {
-      const v = variacao(alta.para, alta.de);
-      frase += ctx.mesEmAndamento
-        ? ` **${alta.categoria}** já passou do mês passado inteiro, e o mês ainda não acabou.`
-        : ` **${alta.categoria}** subiu ${pct(v)} em relação ao mês passado.`;
+  if (ctx.expenses?.byCategory.length) {
+    const topCategory = ctx.expenses.byCategory[0];
+    let sentence = `O maior gasto foi **${topCategory.category}** (${money(topCategory.amount)}).`;
+    const increase = largestIncrease(ctx.expenses);
+    if (increase && increase.from && increase.to - increase.from > 20) {
+      const v = percentChange(increase.to, increase.from);
+      sentence += ctx.monthInProgress
+        ? ` **${increase.category}** já passou do mês passado inteiro, e o mês ainda não acabou.`
+        : ` **${increase.category}** subiu ${percent(v)} em relação ao mês passado.`;
       insights.push({
-        tom: 'alerta',
-        titulo: `${alta.categoria} ${ctx.mesEmAndamento ? 'já' : ''} subiu ${pct(v)}`.replace('  ', ' '),
-        texto: `De ${r(alta.de)} para ${r(alta.para)}${ctx.mesEmAndamento ? ', com o mês ainda em andamento' : ' no mês'}.`,
+        tone: INSIGHT_TONE.warning,
+        title: `${increase.category} ${ctx.monthInProgress ? 'já' : ''} subiu ${percent(v)}`.replace('  ', ' '),
+        text: `De ${money(increase.from)} para ${money(increase.to)}${ctx.monthInProgress ? ', com o mês ainda em andamento' : ' no mês'}.`,
       });
     }
-    topicos.push(frase);
+    topics.push(sentence);
   }
 
-  if (ctx.metas?.length) {
-    const apertada = metaMaisApertada(ctx.metas);
-    const guardado = ctx.metas.reduce((s, m) => s + m.guardado, 0);
-    const alvo = ctx.metas.reduce((s, m) => s + m.alvo, 0);
-    topicos.push(
-      `Nas metas, você já tem ${r(guardado)} de ${r(alvo)}.` +
-        (apertada ? ` Para manter **${apertada.nome}** no prazo, separe ${r(apertada.porMes)} por mês.` : ''),
+  if (ctx.goals?.length) {
+    const tightest = tightestGoal(ctx.goals);
+    const saved = ctx.goals.reduce((s, m) => s + m.saved, 0);
+    const target = ctx.goals.reduce((s, m) => s + m.target, 0);
+    topics.push(
+      `Nas metas, você já tem ${money(saved)} de ${money(target)}.` +
+        (tightest ? ` Para manter **${tightest.name}** no prazo, separe ${money(tightest.perMonth)} por mês.` : ''),
     );
-    if (apertada) {
-      insights.push({ tom: 'dica', titulo: `${r(apertada.porMes)}/mês para ${apertada.nome}`, texto: `Faltam ${apertada.mesesRestantes} meses para o prazo.` });
+    if (tightest) {
+      insights.push({ tone: INSIGHT_TONE.tip, title: `${money(tightest.perMonth)}/mês para ${tightest.name}`, text: `Faltam ${tightest.monthsLeft} meses para o prazo.` });
     }
   }
 
-  if (ctx.carteira) {
-    const c = ctx.carteira;
-    topicos.push(`Seus investimentos somam ${r(c.patrimonio)} e rendem ${pct(c.rentabilidade, 1)} no total.`);
-    const negativos = c.ativos.filter((a) => a.rendimento < 0);
+  if (ctx.portfolio) {
+    const c = ctx.portfolio;
+    topics.push(`Seus investimentos somam ${money(c.netWorth)} e rendem ${percent(c.returnPercentage, 1)} no total.`);
+    const negatives = c.assets.filter((a) => a.returnPercentage < 0);
     insights.push(
-      negativos.length
-        ? { tom: 'dica', titulo: `${negativos.length} ${negativos.length === 1 ? 'ativo' : 'ativos'} no negativo`, texto: `${juntar(negativos.map((a) => a.nome))}. Veja a análise em Investimentos.` }
-        : { tom: 'positivo', titulo: `Carteira em ${pct(c.rentabilidade, 1)}`, texto: 'Nenhum ativo no negativo.' },
+      negatives.length
+        ? { tone: INSIGHT_TONE.tip, title: `${negatives.length} ${negatives.length === 1 ? 'ativo' : 'ativos'} no negativo`, text: `${joinList(negatives.map((a) => a.name))}. Veja a análise em Investimentos.` }
+        : { tone: INSIGHT_TONE.positive, title: `Carteira em ${percent(c.returnPercentage, 1)}`, text: 'Nenhum ativo no negativo.' },
     );
   }
 
-  return { topicos, insights: insights.slice(0, 4) };
+  return { topics, insights: insights.slice(0, 4) };
 }
 
 /** Gera a análise completa de uma seção. */
-export function analisarSimulado(secao: Secao, ctx: ContextoFinanceiro, agora = new Date()): Analise {
-  const base: Analise = { topicos: [], geradaEm: agora.toISOString(), insights: [], sugestoesDeMetas: [] };
-  switch (secao) {
+export function simulateAnalysis(section: Section, ctx: FinancialContext, now = new Date()): FinancialAnalysis {
+  const base: FinancialAnalysis = { topics: [], generatedAt: now.toISOString(), insights: [], suggestedGoals: [] };
+  switch (section) {
     case 'despesas':
-      return { ...base, topicos: analisarDespesas(ctx) };
+      return { ...base, topics: analyzeExpenses(ctx) };
     case 'receitas':
-      return { ...base, topicos: analisarReceitas(ctx) };
+      return { ...base, topics: analyzeIncome(ctx) };
     case 'metas':
-      return { ...base, topicos: analisarMetas(ctx), sugestoesDeMetas: sugerirMetas(ctx, agora) };
+      return { ...base, topics: analyzeGoals(ctx), suggestedGoals: suggestGoals(ctx, now) };
     case 'investimentos':
-      return { ...base, topicos: analisarInvestimentos(ctx) };
+      return { ...base, topics: analyzeInvestments(ctx) };
     case 'resumo':
-      return { ...base, ...analisarResumo(ctx) };
+      return { ...base, ...analyzeOverview(ctx) };
   }
 }
 
 // ---------- Chat ----------
 
-function listaCategorias(lista: TotalCategoria[], quantas = 3): string {
-  return juntar(lista.slice(0, quantas).map((c) => `${c.categoria} (${r(c.valor)})`));
+function listCategories(list: CategoryTotal[], howMany = 3): string {
+  return joinList(list.slice(0, howMany).map((c) => `${c.category} (${money(c.amount)})`));
 }
 
 /** Responde uma pergunta com o dado mais relacionado que houver no contexto. */
-export function responderSimulado(ctx: ContextoFinanceiro, pergunta: string): string {
-  const p = normalizar(pergunta);
+export function simulateAnswer(ctx: FinancialContext, question: string): string {
+  const p = normalizeText(question);
 
-  if (/cort|econom|reduz|gast|despes/.test(p) && ctx.despesas?.porCategoria.length) {
-    const flexivel = ctx.despesas.porCategoria.find((c) => ehFlexivel(c.categoria));
+  if (/cort|econom|reduz|gast|despes/.test(p) && ctx.expenses?.byCategory.length) {
+    const flexible = ctx.expenses.byCategory.find((c) => isFlexible(c.category));
     return (
-      `Seus maiores gastos em ${ctx.periodo} foram ${listaCategorias(ctx.despesas.porCategoria)}. ` +
-      (flexivel
-        ? `O mais fácil de ajustar é ${flexivel.categoria}: cortar 20% ali economiza cerca de ${r(flexivel.valor * 0.2)}.`
+      `Seus maiores gastos em ${ctx.period} foram ${listCategories(ctx.expenses.byCategory)}. ` +
+      (flexible
+        ? `O mais fácil de ajustar é ${flexible.category}: cortar 20% ali economiza cerca de ${money(flexible.amount * 0.2)}.`
         : 'Quase tudo é gasto fixo; o caminho seria renegociar contratos.')
     );
   }
 
-  if (/meta|guard|poup|objetiv|junt/.test(p) && ctx.metas?.length) {
-    const precisa = necessidadeMensal(ctx.metas);
-    const apertada = metaMaisApertada(ctx.metas);
+  if (/meta|guard|poup|objetiv|junt/.test(p) && ctx.goals?.length) {
+    const needed = monthlyNeed(ctx.goals);
+    const tightest = tightestGoal(ctx.goals);
     return (
-      `Para cumprir todas as metas no prazo, você precisa guardar cerca de ${r(precisa)} por mês.` +
-      (apertada ? ` A que mais pesa é ${apertada.nome}, com ${r(apertada.porMes)} por mês.` : '') +
-      (ctx.sobraMediaMensal !== undefined ? ` Hoje sobram em média ${r(ctx.sobraMediaMensal)} por mês.` : '')
+      `Para cumprir todas as metas no prazo, você precisa guardar cerca de ${money(needed)} por mês.` +
+      (tightest ? ` A que mais pesa é ${tightest.name}, com ${money(tightest.perMonth)} por mês.` : '') +
+      (ctx.averageMonthlySurplus !== undefined ? ` Hoje sobram em média ${money(ctx.averageMonthlySurplus)} por mês.` : '')
     );
   }
 
-  if (/invest|acao|acoes|renda fixa|carteira|fii|ativo|rend/.test(p) && ctx.carteira) {
-    const c = ctx.carteira;
+  if (/invest|acao|acoes|renda fixa|carteira|fii|ativo|rend/.test(p) && ctx.portfolio) {
+    const c = ctx.portfolio;
     return (
-      `Sua carteira está dividida assim: ${juntar(c.classes.map((k) => `${k.classe.toLowerCase()} ${pct(k.percentual)}`))}. ` +
-      `No total rende ${pct(c.rentabilidade, 1)}. Lembrando: é uma análise informativa, não uma recomendação de investimento.`
+      `Sua carteira está dividida assim: ${joinList(c.classes.map((k) => `${k.assetClass.toLowerCase()} ${percent(k.percentage)}`))}. ` +
+      `No total rende ${percent(c.returnPercentage, 1)}. Lembrando: é uma análise informativa, não uma recomendação de investimento.`
     );
   }
 
-  if (/receit|renda|ganh|salari|entr/.test(p) && ctx.receitas?.porCategoria.length) {
-    return `Em ${ctx.periodo} sua renda foi de ${r(ctx.receitas.total)}, vinda de ${listaCategorias(ctx.receitas.porCategoria)}.`;
+  if (/receit|renda|ganh|salari|entr/.test(p) && ctx.income?.byCategory.length) {
+    return `Em ${ctx.period} sua renda foi de ${money(ctx.income.total)}, vinda de ${listCategories(ctx.income.byCategory)}.`;
   }
 
-  if (/como foi|resum|saldo|sobr|balanc|mes/.test(p) && (ctx.receitas || ctx.despesas)) {
-    const entrou = ctx.receitas?.total ?? 0;
-    const saiu = ctx.despesas?.total ?? 0;
+  if (/como foi|resum|saldo|sobr|balanc|mes/.test(p) && (ctx.income || ctx.expenses)) {
+    const incomeTotal = ctx.income?.total ?? 0;
+    const expensesTotal = ctx.expenses?.total ?? 0;
     return (
-      `Em ${ctx.periodo} entraram ${r(entrou)} e saíram ${r(saiu)}, ` +
-      (entrou >= saiu ? `sobrando ${r(entrou - saiu)}.` : `faltando ${r(saiu - entrou)}.`) +
-      (ctx.despesas?.porCategoria.length ? ` O maior gasto foi ${ctx.despesas.porCategoria[0].categoria}.` : '')
+      `Em ${ctx.period} entraram ${money(incomeTotal)} e saíram ${money(expensesTotal)}, ` +
+      (incomeTotal >= expensesTotal ? `sobrando ${money(incomeTotal - expensesTotal)}.` : `faltando ${money(expensesTotal - incomeTotal)}.`) +
+      (ctx.expenses?.byCategory.length ? ` O maior gasto foi ${ctx.expenses.byCategory[0].category}.` : '')
     );
   }
 
-  if (/selic|dolar|ipca|infla|igp|juro/.test(p) && ctx.indicadores) {
-    const i = ctx.indicadores;
-    const partes = [
-      i.selic !== null ? `a Selic está em ${pct(i.selic, 2)}` : null,
-      i.ipca !== null ? `o IPCA de 12 meses em ${pct(i.ipca, 2)}` : null,
-      i.igpm !== null ? `o IGP-M de 12 meses em ${pct(i.igpm, 2)}` : null,
-      i.dolar !== null ? `o dólar em ${r(i.dolar)}` : null,
+  if (/selic|dolar|ipca|infla|igp|juro/.test(p) && ctx.indicators) {
+    const i = ctx.indicators;
+    const parts = [
+      i.selic !== null ? `a Selic está em ${percent(i.selic, 2)}` : null,
+      i.ipca !== null ? `o IPCA de 12 meses em ${percent(i.ipca, 2)}` : null,
+      i.igpm !== null ? `o IGP-M de 12 meses em ${percent(i.igpm, 2)}` : null,
+      i.dollar !== null ? `o dólar em ${money(i.dollar)}` : null,
     ].filter((p): p is string => p !== null);
-    if (partes.length) return `Hoje ${juntar(partes)}.`;
+    if (parts.length) return `Hoje ${joinList(parts)}.`;
   }
 
   return (
@@ -427,14 +437,14 @@ export function responderSimulado(ctx: ContextoFinanceiro, pergunta: string): st
 // despesa, como a IA real faria com a ferramenta propor_lancamento.
 // Nada é gravado aqui: o cartão só chama a API quando a pessoa confirma.
 
-const VERBO_DESPESA = 'gastei|paguei|comprei';
-const VERBO_RECEITA = 'recebi|ganhei|entrou|entraram';
-const LANCAMENTO = new RegExp(
-  `\\b(${VERBO_DESPESA}|${VERBO_RECEITA})\\s+(?:r\\$\\s*)?(\\d+(?:[.,]\\d+)*)\\s*(?:reais|real|conto)?\\s*(?:no|na|nos|nas|de|do|da|em|com|pelo|pela)?\\s*(.*)`,
+const EXPENSE_VERBS = 'gastei|paguei|comprei';
+const INCOME_VERBS = 'recebi|ganhei|entrou|entraram';
+const ENTRY_PATTERN = new RegExp(
+  `\\b(${EXPENSE_VERBS}|${INCOME_VERBS})\\s+(?:r\\$\\s*)?(\\d+(?:[.,]\\d+)*)\\s*(?:reais|real|conto)?\\s*(?:no|na|nos|nas|de|do|da|em|com|pelo|pela)?\\s*(.*)`,
   'i',
 );
 // As regras olham o texto normalizado (minúsculo, sem acento).
-const CATEGORIA_POR_PALAVRA: [RegExp, string][] = [
+const CATEGORY_BY_KEYWORD: [RegExp, string][] = [
   [/ifood|restaurante|lanche|pizza|padaria|cafe|almoco|jantar|mercado|supermercado|feira|acougue/, 'Alimentação'],
   [/uber|\b99\b|taxi|onibus|metro|gasolina|combustivel|estacionamento|pedagio/, 'Transporte'],
   [/cinema|show|\bbar\b|netflix|spotify|streaming|jogo|viagem|passeio/, 'Lazer'],
@@ -447,64 +457,64 @@ const CATEGORIA_POR_PALAVRA: [RegExp, string][] = [
 ];
 
 /** "23,40" → 23.4 · "1.200" → 1200 · "45" → 45 */
-function valorFalado(texto: string): number {
-  const limpo = texto.includes(',') ? texto.replace(/\./g, '').replace(',', '.') : /\.\d{3}$/.test(texto) ? texto.replace(/\./g, '') : texto;
-  return Number(limpo);
+function parseSpokenAmount(text: string): number {
+  const cleaned = text.includes(',') ? text.replace(/\./g, '').replace(',', '.') : /\.\d{3}$/.test(text) ? text.replace(/\./g, '') : text;
+  return Number(cleaned);
 }
 
-function dataFalada(texto: string, hoje: Date): string {
-  const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
-  const dia = texto.match(/\bdia (\d{1,2})\b/);
-  if (/\banteontem\b/.test(texto)) d.setDate(d.getDate() - 2);
-  else if (/\bontem\b/.test(texto)) d.setDate(d.getDate() - 1);
-  else if (dia) {
-    d.setDate(Number(dia[1]));
-    if (d > hoje) d.setMonth(d.getMonth() - 1);
+function parseSpokenDate(text: string, today: Date): string {
+  const d = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const day = text.match(/\bdia (\d{1,2})\b/);
+  if (/\banteontem\b/.test(text)) d.setDate(d.getDate() - 2);
+  else if (/\bontem\b/.test(text)) d.setDate(d.getDate() - 1);
+  else if (day) {
+    d.setDate(Number(day[1]));
+    if (d > today) d.setMonth(d.getMonth() - 1);
   }
-  const iso = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${iso(d.getMonth() + 1)}-${iso(d.getDate())}T12:00:00`;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T12:00:00`;
 }
 
 /** Lê frases de lançamento e devolve propostas de criação (sem gravar). */
-export function proporLancamentosSimulados(pergunta: string, hoje = new Date()): Proposta[] {
+export function simulateEntryProposals(question: string, today = new Date()): Proposal[] {
   // A descrição sai do texto original, com os acentos e maiúsculas que a pessoa usou.
-  const partes = pergunta.split(new RegExp(`\\s*(?:,|;|\\be\\b)\\s*(?=${VERBO_DESPESA}|${VERBO_RECEITA})`, 'i'));
-  const propostas: Proposta[] = [];
-  for (const parte of partes) {
-    const m = parte.match(LANCAMENTO);
+  const parts = question.split(new RegExp(`\\s*(?:,|;|\\be\\b)\\s*(?=${EXPENSE_VERBS}|${INCOME_VERBS})`, 'i'));
+  const proposals: Proposal[] = [];
+  for (const part of parts) {
+    const m = part.match(ENTRY_PATTERN);
     if (!m) continue;
-    const valor = valorFalado(m[2]);
-    if (!(valor > 0)) continue;
-    const receita = new RegExp(`^(${VERBO_RECEITA})$`, 'i').test(m[1]);
-    const resto = m[3]
+    const amount = parseSpokenAmount(m[2]);
+    if (!(amount > 0)) continue;
+    const isIncome = new RegExp(`^(${INCOME_VERBS})$`, 'i').test(m[1]);
+    const rest = m[3]
       .replace(/\b(hoje|ontem|anteontem|dia \d{1,2})\b/gi, '')
       .replace(/[.!?]+\s*$/, '')
       .replace(/\s+/g, ' ')
       .trim();
-    const descricao = !resto
-      ? receita ? 'Receita' : 'Despesa'
-      : /^\p{Ll}\p{Ll}/u.test(resto) ? resto[0].toUpperCase() + resto.slice(1) : resto;
-    const categoria =
-      CATEGORIA_POR_PALAVRA.find(([padrao]) => padrao.test(normalizar(resto)))?.[1] ?? (receita ? 'Outras receitas' : 'Outros');
-    propostas.push({
-      acao: 'criar',
-      entidade: 'transacao',
-      transacao: { descricao, valor, data: dataFalada(normalizar(parte), hoje), tipo: receita ? 1 : 2, categoria },
-      motivo: `Você disse: "${parte.trim()}"`,
-      origem: 'chat',
+    const description = !rest
+      ? isIncome ? 'Receita' : 'Despesa'
+      : /^\p{Ll}\p{Ll}/u.test(rest) ? rest[0].toUpperCase() + rest.slice(1) : rest;
+    const category =
+      CATEGORY_BY_KEYWORD.find(([pattern]) => pattern.test(normalizeText(rest)))?.[1] ?? (isIncome ? 'Outras receitas' : 'Outros');
+    proposals.push({
+      action: PROPOSAL_ACTION.create,
+      entity: PROPOSAL_ENTITY.transaction,
+      transaction: { description, amount, date: parseSpokenDate(normalizeText(part), today), type: isIncome ? 1 : 2, category },
+      reason: `Você disse: "${part.trim()}"`,
+      source: 'chat',
     });
   }
-  return propostas;
+  return proposals;
 }
 
 /** Resposta completa do chat simulado: texto e, se houver, cartões para confirmar. */
-export function conversarSimulado(ctx: ContextoFinanceiro, pergunta: string, hoje = new Date()): { texto: string; propostas: Proposta[] } {
-  const propostas = proporLancamentosSimulados(pergunta, hoje);
-  if (!propostas.length) return { texto: responderSimulado(ctx, pergunta), propostas };
-  const n = propostas.length;
+export function simulateChat(ctx: FinancialContext, question: string, today = new Date()): { text: string; proposals: Proposal[] } {
+  const proposals = simulateEntryProposals(question, today);
+  if (!proposals.length) return { text: simulateAnswer(ctx, question), proposals };
+  const n = proposals.length;
   return {
-    texto: `Preparei ${n === 1 ? 'o lançamento' : `${n} lançamentos`} abaixo. Confira e confirme; nada é gravado antes disso.`,
-    propostas,
+    text: `Preparei ${n === 1 ? 'o lançamento' : `${n} lançamentos`} abaixo. Confira e confirme; nada é gravado antes disso.`,
+    proposals,
   };
 }
 

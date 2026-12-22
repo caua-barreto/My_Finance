@@ -1,27 +1,32 @@
 // =====================================================================
-// CARTÃO DE PROPOSTA
+// PROPOSAL CARD (cartão de proposta)
 //
-// Uma mudança sugerida pela IA no chat ("Adicionar despesa: iFood ...").
-// Nada é gravado até a pessoa clicar em Confirmar.
+// O QUE FAZ: mostra uma mudança sugerida pela IA no chat
+//            ("Adicionar despesa: iFood ..."). Nada é gravado até a pessoa
+//            clicar em Confirmar.
+// USADO POR: analysis-block
 // =====================================================================
 
 import { Component, computed, input, output } from '@angular/core';
-import { descreverProposta } from '../../data/proposals.service';
-import { PropostaNoChat } from '../../../ai/models/ai.model';
+import { describeProposal } from '../../data/proposal-description';
+import { ChatProposal, PROPOSAL_ACTION, PROPOSAL_STATE } from '../../models/proposal.model';
 
 @Component({
   selector: 'app-cartao-proposta',
   templateUrl: './proposal-card.html',
   styleUrl: './proposal-card.css',
 })
-export class CartaoProposta {
-  readonly proposta = input.required<PropostaNoChat>();
+export class ProposalCard {
+  readonly proposal = input.required<ChatProposal>();
   /** true enquanto a gravação está em andamento. */
-  readonly ocupado = input(false);
+  readonly busy = input(false);
 
-  readonly confirmar = output<void>();
-  readonly descartar = output<void>();
+  readonly confirm = output<void>();
+  readonly discard = output<void>();
 
-  protected readonly descricao = computed(() => descreverProposta(this.proposta()));
-  protected readonly perigosa = computed(() => this.proposta().acao === 'excluir');
+  /** Constante disponível no template. */
+  protected readonly STATE = PROPOSAL_STATE;
+
+  protected readonly description = computed(() => describeProposal(this.proposal()));
+  protected readonly isDangerous = computed(() => this.proposal().action === PROPOSAL_ACTION.delete);
 }

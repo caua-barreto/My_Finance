@@ -1,34 +1,37 @@
 // =====================================================================
-// SERVIÇO DE TRANSAÇÕES
+// TRANSACTIONS SERVICE (serviço de transações)
 //
-// Único lugar que conversa com a API sobre transações.
-// Se a rota mudar, só este arquivo precisa ser alterado.
-// Com TRANSACOES_DE_EXEMPLO ligado, devolve dados locais (sem API).
+// O QUE FAZ: único lugar que conversa com a API sobre transações.
+//            Se a rota mudar, só este arquivo precisa ser alterado.
+// USADO POR: transactions-panel, add-transaction, overview, goals, proposals
 //
-// Lançamentos adicionados à mão vão para o banco (POST) e ficam também
-// em "novas", para aparecerem na hora em todas as telas abertas.
+// COMO AS TELAS SE ATUALIZAM SEM BUSCAR TUDO DE NOVO:
+//   lista da API + added (criadas/alteradas agora) − deleted ─► merge()
+//
+// Com USE_SAMPLE_TRANSACTIONS ligado, devolve dados locais (sem API).
 // =====================================================================
 
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, delay, of, tap } from 'rxjs';
-import { TRANSACOES_DE_EXEMPLO, transacoesDeExemplo } from '../../../core/sample-mode';
-import { Transacao } from '../models/transaction.model';
-import { API } from '../../../core/api.config';
+import { API_URL } from '../../../core/api.config';
+import { USE_SAMPLE_TRANSACTIONS } from '../../../core/sample-mode';
+import { Transaction } from '../models/transaction.model';
+import { sampleTransactions } from './transactions.sample';
 
-const ROTA_TRANSACOES = `${API}/transactions`;
+const TRANSACTIONS_URL = `${API_URL}/transactions`;
 
 /** O que o formulário manual informa; o id é o banco que cria. */
-export type NovaTransacao = Omit<Transacao, 'id'>;
+export type NewTransaction = Omit<Transaction, 'id'>;
 
 @Injectable({ providedIn: 'root' }) // uma instância só, compartilhada pelo app todo
-export class TransacoesService {
+export class TransactionsService {
   private readonly http = inject(HttpClient);
 
-  /** Lançamentos criados nesta sessão, para as telas não precisarem buscar tudo de novo. */
-  readonly novas = signal<Transacao[]>([]);
+  /** Lançamentos criados ou alterados nesta sessão. */
+  readonly added = signal<Transaction[]>([]);
   /** Lançamentos excluídos nesta sessão (pelo chat ou pela importação). */
-  readonly excluidas = signal<ReadonlySet<number>>(new Set());
+  readonly deleted = signal<ReadonlySet<number>>(new Set());
 
   constructor() {
     // Antes os lançamentos manuais ficavam só no navegador; agora vão para o banco.
@@ -36,38 +39,38 @@ export class TransacoesService {
   }
 
   /** GET /api/transactions → todas as transações (receitas e despesas). */
-  listar(): Observable<Transacao[]> {
-    if (TRANSACOES_DE_EXEMPLO) return of(transacoesDeExemplo()).pipe(delay(250));
-    return this.http.get<Transacao[]>(ROTA_TRANSACOES);
+  list(): Observable<Transaction[]> {
+    if (USE_SAMPLE_TRANSACTIONS) return of(sampleTransactions()).pipe(delay(250));
+    return this.http.get<Transaction[]>(TRANSACTIONS_URL);
   }
 
   /** POST /api/transactions → grava no banco e devolve a transação com o id criado. */
-  adicionar(nova: NovaTransacao): Observable<Transacao> {
-    const pedido = TRANSACOES_DE_EXEMPLO
-      ? of<Transacao>({ ...nova, id: -Date.now() }).pipe(delay(300))
-      : this.http.post<Transacao>(ROTA_TRANSACOES, nova);
-    return pedido.pipe(tap((criada) => this.novas.update((lista) => [...lista, criada])));
+  add(newTransaction: NewTransaction): Observable<Transaction> {
+    const request = USE_SAMPLE_TRANSACTIONS
+      ? of<Transaction>({ ...newTransaction, id: -Date.now() }).pipe(delay(300))
+      : this.http.post<Transaction>(TRANSACTIONS_URL, newTransaction);
+    return request.pipe(tap((created) => this.added.update((list) => [...list, created])));
   }
 
   /**
-   * Resultado de /api/propostas/aplicar: criadas e alteradas entram em "novas"
+   * Resultado de /api/propostas/aplicar: criadas e alteradas entram em "added"
    * (a versão nova substitui a antiga), excluídas somem de todas as telas.
    */
-  registrar(gravadas: Transacao[], excluidas: number[] = []): void {
-    if (gravadas.length) {
-      const porId = new Map(gravadas.map((t) => [t.id, t]));
-      this.novas.update((lista) => [...lista.filter((t) => !porId.has(t.id)), ...gravadas]);
+  register(saved: Transaction[], deletedIds: number[] = []): void {
+    if (saved.length) {
+      const byId = new Map(saved.map((t) => [t.id, t]));
+      this.added.update((list) => [...list.filter((t) => !byId.has(t.id)), ...saved]);
     }
-    if (excluidas.length) this.excluidas.update((ids) => new Set([...ids, ...excluidas]));
+    if (deletedIds.length) this.deleted.update((ids) => new Set([...ids, ...deletedIds]));
   }
 
   /** Lista buscada + criadas/alteradas nesta sessão − excluídas. */
-  juntar(base: Transacao[]): Transacao[] {
-    const novas = new Map(this.novas().map((t) => [t.id, t]));
-    const excluidas = this.excluidas();
+  merge(base: Transaction[]): Transaction[] {
+    const added = new Map(this.added().map((t) => [t.id, t]));
+    const deleted = this.deleted();
     const ids = new Set(base.map((t) => t.id));
-    return [...base.map((t) => novas.get(t.id) ?? t), ...this.novas().filter((t) => !ids.has(t.id))].filter(
-      (t) => !excluidas.has(t.id),
+    return [...base.map((t) => added.get(t.id) ?? t), ...this.added().filter((t) => !ids.has(t.id))].filter(
+      (t) => !deleted.has(t.id),
     );
   }
 }

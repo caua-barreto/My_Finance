@@ -1,81 +1,83 @@
 // =====================================================================
-// GRÁFICO POR CATEGORIA
+// CATEGORY CHART (gráfico por categoria)
 //
-// Mostra quanto cada categoria pesa no período, em barras (padrão) ou pizza.
-// Feito só com CSS, sem biblioteca de gráficos.
+// O QUE FAZ: mostra quanto cada categoria pesa no período, em barras
+//            (padrão) ou pizza. Feito só com CSS, sem biblioteca.
+// USADO POR: transactions-panel
 //
-// Clicar numa categoria avisa o painel (output "selecionar"), que filtra a
-// tabela por ela. Clicar de novo desfaz.
+// Clicar numa categoria avisa o painel (output "categorySelected"), que
+// filtra a tabela por ela. Clicar de novo desfaz.
 //
-// Uso:  <app-grafico-categorias [totais]="..." [unidade]="..."
-//                               [selecionada]="..." (selecionar)="..." />
+// Uso:  <app-grafico-categorias [totals]="..." [unit]="..."
+//                               [selected]="..." (categorySelected)="..." />
 // =====================================================================
 
 import { Component, computed, input, output, signal } from '@angular/core';
-import { TotalCategoria, Unidade } from '../../models/transaction.model';
-import { exibir, formatarReais } from '../../data/transaction-calculations';
+import { formatCurrency } from '../../../../shared/currency.utils';
+import { displayAmount } from '../../data/transaction-calculations';
+import { CategoryTotal, DisplayUnit } from '../../models/transaction.model';
 
 /** Uma fatia da pizza: a categoria mais a cor que ela recebe. */
-interface Fatia extends TotalCategoria {
-  cor: string;
-  clicavel: boolean; // "Outros" junta várias categorias, então não filtra
+interface Slice extends CategoryTotal {
+  color: string;
+  clickable: boolean; // "Outros" junta várias categorias, então não filtra
 }
 
 /** Quantas categorias a pizza mostra antes de juntar o resto em "Outros". */
-const MAX_FATIAS = 5;
+const MAX_SLICES = 5;
 
 /** Cores da pizza, tiradas da paleta do app (a última é para "Outros"). */
-const CORES_PIZZA = ['#1f7a4d', '#56b483', '#a9dcbd', '#0f4d30', '#86c9a3', '#d3ddd6'];
+const PIE_COLORS = ['#1f7a4d', '#56b483', '#a9dcbd', '#0f4d30', '#86c9a3', '#d3ddd6'];
 
 @Component({
   selector: 'app-grafico-categorias',
   templateUrl: './category-chart.html',
   styleUrl: './category-chart.css',
 })
-export class GraficoCategorias {
+export class CategoryChart {
   // ---------- Entradas ----------
-  readonly totais = input.required<TotalCategoria[]>(); // já vem ordenado do maior para o menor
-  readonly unidade = input<Unidade>('valor');
-  readonly selecionada = input<string | null>(null);
+  readonly totals = input.required<CategoryTotal[]>(); // já vem ordenado do maior para o menor
+  readonly unit = input<DisplayUnit>('amount');
+  readonly selected = input<string | null>(null);
 
   // ---------- Saída ----------
-  readonly selecionar = output<string>();
+  readonly categorySelected = output<string>();
 
   /** Formato escolhido aqui mesmo: só muda o visual, não os dados. */
-  protected readonly formato = signal<'barras' | 'pizza'>('barras');
+  protected readonly format = signal<'bars' | 'pie'>('bars');
 
   /** Funções disponíveis no template. */
-  protected readonly exibir = exibir;
-  protected readonly formatarReais = formatarReais;
+  protected readonly displayAmount = displayAmount;
+  protected readonly formatCurrency = formatCurrency;
 
   /** Soma de todas as categorias: base do %. */
-  protected readonly total = computed(() => this.totais().reduce((s, t) => s + t.valor, 0));
+  protected readonly total = computed(() => this.totals().reduce((s, t) => s + t.amount, 0));
 
   /** Maior categoria: a barra dela ocupa 100% e as outras são proporcionais. */
-  private readonly maior = computed(() => this.totais()[0]?.valor ?? 0);
+  private readonly largest = computed(() => this.totals()[0]?.amount ?? 0);
 
   /** Largura da barra, em %, relativa à maior categoria. */
-  protected larguraDa(valor: number): number {
-    return this.maior() ? (valor / this.maior()) * 100 : 0;
+  protected barWidth(amount: number): number {
+    return this.largest() ? (amount / this.largest()) * 100 : 0;
   }
 
   /** As maiores categorias + "Outros" com o restante. */
-  protected readonly fatias = computed<Fatia[]>(() => {
-    const principais = this.totais().slice(0, MAX_FATIAS);
-    const resto = this.totais().slice(MAX_FATIAS);
+  protected readonly slices = computed<Slice[]>(() => {
+    const mainTotals = this.totals().slice(0, MAX_SLICES);
+    const rest = this.totals().slice(MAX_SLICES);
 
-    const lista: Omit<Fatia, 'cor'>[] = principais.map((t) => ({ ...t, clicavel: true }));
+    const list: Omit<Slice, 'color'>[] = mainTotals.map((t) => ({ ...t, clickable: true }));
 
-    if (resto.length) {
-      lista.push({
-        categoria: `Outros (${resto.length})`,
-        valor: resto.reduce((s, t) => s + t.valor, 0),
-        percentual: resto.reduce((s, t) => s + t.percentual, 0),
-        clicavel: false,
+    if (rest.length) {
+      list.push({
+        category: `Outros (${rest.length})`,
+        amount: rest.reduce((s, t) => s + t.amount, 0),
+        percentage: rest.reduce((s, t) => s + t.percentage, 0),
+        clickable: false,
       });
     }
 
-    return lista.map((fatia, i) => ({ ...fatia, cor: CORES_PIZZA[i] }));
+    return list.map((slice, i) => ({ ...slice, color: PIE_COLORS[i] }));
   });
 
   /**
@@ -83,19 +85,19 @@ export class GraficoCategorias {
    * terminou até o seu próprio fim. Com uma categoria escolhida, as outras
    * ficam apagadas.
    */
-  protected readonly fundoPizza = computed(() => {
-    const escolhida = this.selecionada();
-    let inicio = 0;
+  protected readonly pieBackground = computed(() => {
+    const chosen = this.selected();
+    let start = 0;
 
-    const partes = this.fatias().map((fatia) => {
-      const fim = inicio + fatia.percentual;
-      const apagada = escolhida && fatia.categoria !== escolhida;
-      const cor = apagada ? `color-mix(in srgb, ${fatia.cor} 22%, #ffffff)` : fatia.cor;
-      const trecho = `${cor} ${inicio}% ${fim}%`;
-      inicio = fim;
-      return trecho;
+    const parts = this.slices().map((slice) => {
+      const end = start + slice.percentage;
+      const isDimmed = chosen && slice.category !== chosen;
+      const color = isDimmed ? `color-mix(in srgb, ${slice.color} 22%, #ffffff)` : slice.color;
+      const segment = `${color} ${start}% ${end}%`;
+      start = end;
+      return segment;
     });
 
-    return partes.length ? `conic-gradient(${partes.join(', ')})` : 'var(--cor-broto)';
+    return parts.length ? `conic-gradient(${parts.join(', ')})` : 'var(--cor-broto)';
   });
 }

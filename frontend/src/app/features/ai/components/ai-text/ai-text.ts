@@ -1,34 +1,36 @@
 // =====================================================================
-// TEXTO DA IA
+// AI TEXT (texto da IA)
 //
-// Mostra um texto escrito pela IA com a formatação que ela usa:
-//  - **negrito**  → <strong>
-//  - linhas "- item" → lista
+// O QUE FAZ: mostra um texto escrito pela IA com a formatação que ela usa.
+//              **negrito**      → <strong>
+//              linhas "- item"  → lista
+// USADO POR: analysis-block, overview e goals
+//
 // Sem innerHTML: o texto vira elementos do Angular, então nada que a IA
 // escreva é interpretado como HTML.
 //
-// Uso:  <app-texto-ia [texto]="mensagem.texto" />
-//       <app-texto-ia [texto]="insight.texto" [emLinha]="true" />  (só negrito, sem parágrafos)
+// Uso:  <app-texto-ia [text]="message.text" />
+//       <app-texto-ia [text]="insight.text" [inline]="true" />  (só negrito, sem parágrafos)
 // =====================================================================
 
 import { Component, computed, input } from '@angular/core';
-import { blocosDeTexto, segmentar } from '../../models/ai.model';
+import { parseBold, parseTextBlocks } from './ai-text-format';
 
 @Component({
   selector: 'app-texto-ia',
   template: `
-    @if (emLinha()) {
-      @for (s of trechos(); track $index) {@if (s.forte) {<strong>{{ s.texto }}</strong>} @else {{{ s.texto }}}}
+    @if (inline()) {
+      @for (s of segments(); track $index) {@if (s.bold) {<strong>{{ s.text }}</strong>} @else {{{ s.text }}}}
     } @else {
-      @for (b of blocos(); track $index) {
-        @if (b.tipo === 'lista') {
+      @for (b of blocks(); track $index) {
+        @if (b.type === 'list') {
           <ul>
-            @for (item of b.itens; track $index) {
-              <li>@for (s of item; track $index) {@if (s.forte) {<strong>{{ s.texto }}</strong>} @else {{{ s.texto }}}}</li>
+            @for (item of b.items; track $index) {
+              <li>@for (s of item; track $index) {@if (s.bold) {<strong>{{ s.text }}</strong>} @else {{{ s.text }}}}</li>
             }
           </ul>
         } @else {
-          <p>@for (s of b.trechos; track $index) {@if (s.forte) {<strong>{{ s.texto }}</strong>} @else {{{ s.texto }}}}</p>
+          <p>@for (s of b.segments; track $index) {@if (s.bold) {<strong>{{ s.text }}</strong>} @else {{{ s.text }}}}</p>
         }
       }
     }
@@ -43,11 +45,11 @@ import { blocosDeTexto, segmentar } from '../../models/ai.model';
     strong { font-weight: 650; color: inherit; }
   `,
 })
-export class TextoIa {
-  readonly texto = input.required<string>();
+export class AiText {
+  readonly text = input.required<string>();
   /** true: só o negrito, para títulos e frases curtas dentro de outro elemento. */
-  readonly emLinha = input(false);
+  readonly inline = input(false);
 
-  protected readonly blocos = computed(() => blocosDeTexto(this.texto()));
-  protected readonly trechos = computed(() => segmentar(this.texto().replace(/\s*\n\s*/g, ' ')));
+  protected readonly blocks = computed(() => parseTextBlocks(this.text()));
+  protected readonly segments = computed(() => parseBold(this.text().replace(/\s*\n\s*/g, ' ')));
 }

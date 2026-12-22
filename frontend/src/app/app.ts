@@ -1,10 +1,16 @@
+// =====================================================================
+// APP (componente raiz)
+//
+// Moldura do site: barra do topo, a aba aberta (router-outlet) e o rodapé.
+// =====================================================================
+
 import { Component, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import {BarraCima} from './layout/top-bar/top-bar';
-import { Rodape } from './layout/footer/footer';
+import { Footer } from './layout/footer/footer';
+import { TopBar } from './layout/top-bar/top-bar';
 
 @Component({
-  imports: [RouterOutlet, BarraCima, Rodape],
+  imports: [RouterOutlet, TopBar, Footer],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',

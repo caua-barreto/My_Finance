@@ -1,46 +1,69 @@
 // =====================================================================
-// ARMAZENAMENTO NO NAVEGADOR
+// PERSISTED SIGNAL (signal que se salva sozinho)
 //
-// signalPersistido funciona como um signal comum, mas cada set/update
-// também grava o valor no localStorage. Ao abrir o app de novo, o valor
-// salvo é lido de volta.
+// O QUE FAZ: funciona como um signal comum, mas cada set/update também
+//            grava o valor no localStorage. Ao abrir o app de novo, o
+//            valor salvo é lido de volta.
 //
-// Uso:  readonly metas = signalPersistido<Meta[]>('metas', []);
+// USO:
+//   readonly profile = persistedSignal('perfil', '');
+//   readonly goals   = persistedSignal('metas', sampleGoals(), goalsCodec);
+//
+// FLUXO (com codec):
+//   localStorage (campos em português) ─► fromStorage ─► signal (em inglês)
+//   localStorage (campos em português) ◄── toStorage ◄── set / update
+//
+// LEGENDA:
+//   codec = par de conversões. Existe porque as pessoas já têm dados
+//           salvos com nomes em português: mudar esses nomes apagaria
+//           as metas e as conversas delas.
 // =====================================================================
 
 import { WritableSignal, signal } from '@angular/core';
 
-const PREFIXO = 'myfinance:';
+const PREFIX = 'myfinance:';
+
+/** Converte entre o formato salvo no navegador e o modelo usado no código. */
+export interface StorageCodec<Model, Stored> {
+  fromStorage(stored: Stored): Model;
+  toStorage(model: Model): Stored;
+}
+
+/** Para valores simples (textos, listas de textos): salva do jeito que está. */
+const identityCodec: StorageCodec<unknown, unknown> = {
+  fromStorage: (stored) => stored,
+  toStorage: (model) => model,
+};
 
 /** Lê um valor salvo; se não existir ou estiver corrompido, devolve o inicial. */
-export function lerSalvo<T>(chave: string, inicial: T): T {
+export function readSaved<T>(key: string, initial: T, codec = identityCodec as StorageCodec<T, unknown>): T {
   try {
-    const texto = globalThis.localStorage?.getItem(PREFIXO + chave);
-    return texto === null || texto === undefined ? inicial : (JSON.parse(texto) as T);
+    const text = globalThis.localStorage?.getItem(PREFIX + key);
+    return text === null || text === undefined ? initial : codec.fromStorage(JSON.parse(text));
   } catch {
-    return inicial;
+    return initial;
   }
 }
 
 /** Grava um valor; falhas (modo privado, cota cheia) são ignoradas. */
-export function gravar<T>(chave: string, valor: T): void {
+function save(key: string, value: unknown): void {
   try {
-    globalThis.localStorage?.setItem(PREFIXO + chave, JSON.stringify(valor));
+    globalThis.localStorage?.setItem(PREFIX + key, JSON.stringify(value));
   } catch {
     // sem armazenamento disponível: o app continua funcionando só em memória
   }
 }
 
 /** Signal que se salva sozinho no localStorage a cada mudança. */
-export function signalPersistido<T>(chave: string, inicial: T): WritableSignal<T> {
-  const estado = signal<T>(lerSalvo(chave, inicial));
-  const definir = estado.set.bind(estado);
+export function persistedSignal<T>(key: string, initial: T, codec = identityCodec as StorageCodec<T, any>): WritableSignal<T> {
+  const state = signal<T>(readSaved(key, initial, codec));
+  const setInMemory = state.set.bind(state);
 
-  estado.set = (valor: T) => {
-    definir(valor);
-    gravar(chave, valor);
+  state.set = (value: T) => {
+    setInMemory(value);
+    save(key, codec.toStorage(value));
   };
-  estado.update = (alterar: (atual: T) => T) => estado.set(alterar(estado()));
+  state.update = (change: (current: T) => T) => state.set(change(state()));
 
-  return estado;
+  return state;
 }

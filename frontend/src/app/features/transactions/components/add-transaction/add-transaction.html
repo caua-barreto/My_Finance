@@ -1,8 +1,8 @@
-<dialog #dialogo class="dialogo" [class.extrato]="modo() === 'extrato'" aria-labelledby="titulo-adicionar" (close)="aoFechar()" (click)="cliqueNoFundo($event)">
+<dialog #dialog class="dialogo" [class.extrato]="mode() === 'statement'" aria-labelledby="add-transaction-title" (close)="onClosed()" (click)="onBackdropClick($event)">
   <div class="conteudo">
     <header class="topo">
-      <h2 id="titulo-adicionar">Adicionar {{ tipo() }}</h2>
-      <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">
+      <h2 id="add-transaction-title">Adicionar {{ kind() }}</h2>
+      <button type="button" class="fechar" aria-label="Fechar" (click)="close()">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
           <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
         </svg>
@@ -11,61 +11,61 @@
 
     <!-- ===== Como adicionar ===== -->
     <div class="modos" role="radiogroup" aria-label="Como adicionar">
-      <button type="button" role="radio" class="modo" [attr.aria-checked]="modo() === 'manual'" (click)="modo.set('manual')">
+      <button type="button" role="radio" class="modo" [attr.aria-checked]="mode() === 'manual'" (click)="mode.set('manual')">
         <strong>Manual</strong>
         <span>Você preenche os dados e escolhe a categoria.</span>
       </button>
-      <button type="button" role="radio" class="modo" [attr.aria-checked]="modo() === 'extrato'" (click)="modo.set('extrato')">
+      <button type="button" role="radio" class="modo" [attr.aria-checked]="mode() === 'statement'" (click)="mode.set('statement')">
         <strong>Extrato</strong>
         <span>Envie o extrato ou a fatura e revise os lançamentos antes de adicionar.</span>
       </button>
     </div>
 
-    @if (modo() === 'extrato') {
-      <app-revisao-importacao [tipo]="tipo()" [categorias]="categorias()" (concluida)="aoImportar($event)" (cancelar)="fechar()" />
+    @if (mode() === 'statement') {
+      <app-revisao-importacao [kind]="kind()" [categories]="categories()" (completed)="onImported($event)" (cancel)="close()" />
     } @else {
     <!-- ===== Formulário manual ===== -->
-    <form #formulario class="formulario" (submit)="salvar($event)" novalidate>
+    <form #form class="formulario" (submit)="save($event)" novalidate>
       <label class="campo largo">
         <span>Descrição</span>
-        <input class="campo-texto" name="descricao" placeholder="Ex.: Mercado do mês" autocomplete="off" required />
+        <input class="campo-texto" name="description" placeholder="Ex.: Mercado do mês" autocomplete="off" required />
       </label>
 
       <label class="campo">
         <span>Valor (R$)</span>
-        <input class="campo-texto" name="valor" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0,00" required />
+        <input class="campo-texto" name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0,00" required />
       </label>
 
       <label class="campo">
         <span>Data</span>
-        <input class="campo-texto" name="data" type="date" [attr.value]="hoje()" [max]="hoje()" />
+        <input class="campo-texto" name="date" type="date" [attr.value]="today()" [max]="today()" />
       </label>
 
       <label class="campo largo">
         <span>Categoria</span>
-        <select class="campo-texto" name="categoria" (change)="aoEscolherCategoria($event)" required>
+        <select class="campo-texto" name="category" (change)="onCategoryChosen($event)" required>
           <option value="" disabled selected>Escolha uma categoria</option>
-          @for (c of categorias(); track c) {
+          @for (c of categories(); track c) {
             <option [value]="c">{{ c }}</option>
           }
-          <option [value]="NOVA_CATEGORIA">Nova categoria…</option>
+          <option [value]="NEW_CATEGORY">Nova categoria…</option>
         </select>
       </label>
 
-      @if (categoriaNova()) {
+      @if (creatingCategory()) {
         <label class="campo largo">
           <span>Nome da nova categoria</span>
-          <input class="campo-texto" name="novaCategoria" placeholder="Ex.: Pets" autocomplete="off" />
+          <input class="campo-texto" name="newCategory" placeholder="Ex.: Pets" autocomplete="off" />
         </label>
       }
 
-      @if (erro()) {
-        <p class="erro largo" role="alert">{{ erro() }}</p>
+      @if (error()) {
+        <p class="erro largo" role="alert">{{ error() }}</p>
       }
 
       <div class="acoes largo">
-        <button type="button" class="botao secundario" (click)="fechar()">Cancelar</button>
-        <button type="submit" class="botao" [disabled]="salvando()">{{ salvando() ? 'Salvando…' : 'Adicionar ' + tipo() }}</button>
+        <button type="button" class="botao secundario" (click)="close()">Cancelar</button>
+        <button type="submit" class="botao" [disabled]="saving()">{{ saving() ? 'Salvando…' : 'Adicionar ' + kind() }}</button>
       </div>
     </form>
     }

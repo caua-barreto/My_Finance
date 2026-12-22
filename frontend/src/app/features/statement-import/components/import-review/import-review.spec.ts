@@ -1,11 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { RevisaoImportacao } from './import-review';
-import { API } from '../../../../core/api.config';
+import { API_URL } from '../../../../core/api.config';
+import { ImportReview } from './import-review';
 
 
-const RESULTADO = {
+const RESULT = {
   origem: 'ofx',
   avisos: ['1 lançamento(s) já parecem existir no banco e vieram desmarcados.'],
   propostas: [
@@ -14,7 +14,7 @@ const RESULTADO = {
   ],
 };
 
-describe('RevisaoImportacao', () => {
+describe('ImportReview', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
@@ -23,57 +23,57 @@ describe('RevisaoImportacao', () => {
   });
 
   afterEach(() => {
-    http.match(`${API}/carteira`).forEach((r) => r.flush([]));
+    http.match(`${API_URL}/carteira`).forEach((r) => r.flush([]));
     http.verify();
   });
 
-  async function revisar() {
-    const fixture = TestBed.createComponent(RevisaoImportacao);
-    fixture.componentInstance.ler(new File(['x'], 'extrato.ofx'));
-    http.expectOne(`${API}/importacao`).flush(RESULTADO);
+  async function review() {
+    const fixture = TestBed.createComponent(ImportReview);
+    fixture.componentInstance.readFile(new File(['x'], 'extrato.ofx'));
+    http.expectOne(`${API_URL}/importacao`).flush(RESULT);
     fixture.detectChanges();
     await fixture.whenStable();
     return fixture;
   }
 
   it('mostra a origem e deixa os duplicados desmarcados', async () => {
-    const fixture = await revisar();
+    const fixture = await review();
     const el: HTMLElement = fixture.nativeElement;
 
     expect(el.textContent).toContain('Lido do OFX');
     expect(el.textContent).toContain('já existe');
-    const marcas = [...el.querySelectorAll<HTMLInputElement>('.linha input[type=checkbox]')].map((c) => c.checked);
-    expect(marcas).toEqual([true, false]);
+    const checks = [...el.querySelectorAll<HTMLInputElement>('.linha input[type=checkbox]')].map((c) => c.checked);
+    expect(checks).toEqual([true, false]);
     expect(el.querySelector('.acoes .botao:not(.secundario)')?.textContent).toContain('Adicionar 1 lançamento');
   });
 
   it('envia só os marcados, com a categoria e o tipo editados', async () => {
-    const fixture = await revisar();
+    const fixture = await review();
     const el: HTMLElement = fixture.nativeElement;
-    let concluidas = 0;
-    fixture.componentInstance.concluida.subscribe((n) => (concluidas = n));
+    let completed = 0;
+    fixture.componentInstance.completed.subscribe((n) => (completed = n));
 
-    const categoria = el.querySelector<HTMLInputElement>('.linha input.campo-texto')!;
-    categoria.value = 'Delivery';
-    categoria.dispatchEvent(new Event('change'));
-    const tipo = el.querySelector<HTMLSelectElement>('.linha select')!;
-    tipo.value = '1';
-    tipo.dispatchEvent(new Event('change'));
+    const category = el.querySelector<HTMLInputElement>('.linha input.campo-texto')!;
+    category.value = 'Delivery';
+    category.dispatchEvent(new Event('change'));
+    const type = el.querySelector<HTMLSelectElement>('.linha select')!;
+    type.value = '1';
+    type.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     el.querySelector<HTMLButtonElement>('.acoes .botao:not(.secundario)')!.click();
 
-    const pedido = http.expectOne(`${API}/propostas/aplicar`);
-    const enviadas = pedido.request.body.propostas;
-    expect(enviadas.length).toBe(1);
-    expect(enviadas[0].transacao).toMatchObject({ descricao: 'IFOOD', categoria: 'Delivery', tipo: 1 });
-    pedido.flush({ transacoes: [], transacoesExcluidas: [], investimentos: [], investimentosExcluidos: [] });
-    expect(concluidas).toBe(1);
+    const request = http.expectOne(`${API_URL}/propostas/aplicar`);
+    const sent = request.request.body.propostas;
+    expect(sent.length).toBe(1);
+    expect(sent[0].transacao).toMatchObject({ descricao: 'IFOOD', categoria: 'Delivery', tipo: 1 });
+    request.flush({ transacoes: [], transacoesExcluidas: [], investimentos: [], investimentosExcluidos: [] });
+    expect(completed).toBe(1);
   });
 
   it('mostra o erro da API e volta para escolher outro arquivo', async () => {
-    const fixture = TestBed.createComponent(RevisaoImportacao);
-    fixture.componentInstance.ler(new File(['x'], 'foto.png'));
-    http.expectOne(`${API}/importacao`).flush({ mensagem: 'Para ler imagens e PDFs escaneados, instale o Tesseract' }, { status: 400, statusText: 'Bad Request' });
+    const fixture = TestBed.createComponent(ImportReview);
+    fixture.componentInstance.readFile(new File(['x'], 'foto.png'));
+    http.expectOne(`${API_URL}/importacao`).flush({ mensagem: 'Para ler imagens e PDFs escaneados, instale o Tesseract' }, { status: 400, statusText: 'Bad Request' });
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.erro')?.textContent).toContain('Tesseract');

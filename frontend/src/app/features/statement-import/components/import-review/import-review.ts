@@ -1,166 +1,170 @@
 // =====================================================================
-// IMPORTAR EXTRATO (modo "Extrato" do diálogo de adicionar)
+// IMPORT REVIEW (revisão do extrato importado)
 //
-//   escolher arquivo ─► API lê (OFX/CSV/Excel no C#; PDF/imagem com IA)
-//                    ─► tabela de revisão (marcar, ajustar categoria/tipo)
-//                    ─► "Adicionar N" grava tudo de uma vez
+// O QUE FAZ: o modo "Extrato" do diálogo de adicionar.
+// USADO POR: add-transaction
+//
+// FLUXO (signal "step"):
+//   choose    ─► escolher o arquivo
+//   reading   ─► a API lê (OFX/CSV/Excel no C#; PDF/imagem com IA)
+//   reviewing ─► tabela de revisão (marcar, ajustar categoria/tipo)
+//   saving    ─► "Adicionar N" grava tudo de uma vez
 //
 // Lançamentos que já existem no banco chegam desmarcados.
 // =====================================================================
 
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import {
-  OrigemDaImportacao,
-  PropostasService,
-  Proposta,
-  ROTULO_DA_ORIGEM,
-  formatarData,
-  mensagemDaFalha,
-} from '../../../proposals/data/proposals.service';
-import type { TipoTransacao } from '../../../transactions/models/transaction.model';
+import { batchErrorMessage } from '../../../../core/api-error';
+import { formatCurrency } from '../../../../shared/currency.utils';
+import { formatDate } from '../../../../shared/date.utils';
+import { ProposalsService } from '../../../proposals/data/proposals.service';
+import { Proposal } from '../../../proposals/models/proposal.model';
+import { TransactionKind } from '../../../transactions/models/transaction.model';
+import { StatementImportService } from '../../data/statement-import.service';
+import { SOURCE_LABELS, StatementSource } from '../../models/statement-import.model';
 
-interface Linha {
-  proposta: Proposta;
-  marcada: boolean;
-  categoria: string;
-  tipo: number; // 1 = receita, 2 = despesa
+interface ReviewRow {
+  proposal: Proposal;
+  selected: boolean;
+  category: string;
+  type: number; // 1 = receita, 2 = despesa
 }
 
-const ACEITOS = '.ofx,.csv,.txt,.xlsx,.xlsm,.pdf,.png,.jpg,.jpeg,.webp';
-const PRECISAM_DE_IA = /\.(pdf|png|jpe?g|webp)$/i;
-const reais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const ACCEPTED_FILES = '.ofx,.csv,.txt,.xlsx,.xlsm,.pdf,.png,.jpg,.jpeg,.webp';
+const NEEDS_AI = /\.(pdf|png|jpe?g|webp)$/i;
 
 @Component({
   selector: 'app-revisao-importacao',
   templateUrl: './import-review.html',
   styleUrl: './import-review.css',
 })
-export class RevisaoImportacao {
-  private readonly propostas = inject(PropostasService);
+export class ImportReview {
+  private readonly statementImport = inject(StatementImportService);
+  private readonly proposals = inject(ProposalsService);
 
-  readonly categorias = input<string[]>([]);
+  readonly categories = input<string[]>([]);
   /** Aba de onde a importação foi aberta (muda como valores sem sinal são lidos). */
-  readonly tipo = input<TipoTransacao | undefined>(undefined);
+  readonly kind = input<TransactionKind | undefined>(undefined);
   /** Quantos lançamentos foram gravados. */
-  readonly concluida = output<number>();
-  readonly cancelar = output<void>();
+  readonly completed = output<number>();
+  readonly cancel = output<void>();
 
-  protected readonly ACEITOS = ACEITOS;
-  protected readonly etapa = signal<'escolher' | 'lendo' | 'revisando' | 'gravando'>('escolher');
-  protected readonly arrastando = signal(false);
-  protected readonly erro = signal('');
-  protected readonly nomeDoArquivo = signal('');
-  protected readonly vaiParaIa = signal(false);
-  protected readonly origem = signal<OrigemDaImportacao | null>(null);
-  protected readonly avisos = signal<string[]>([]);
-  protected readonly linhas = signal<Linha[]>([]);
+  protected readonly ACCEPTED_FILES = ACCEPTED_FILES;
+  protected readonly step = signal<'choose' | 'reading' | 'reviewing' | 'saving'>('choose');
+  protected readonly dragging = signal(false);
+  protected readonly error = signal('');
+  protected readonly fileName = signal('');
+  protected readonly usesAi = signal(false);
+  protected readonly source = signal<StatementSource | null>(null);
+  protected readonly warnings = signal<string[]>([]);
+  protected readonly rows = signal<ReviewRow[]>([]);
 
-  protected readonly marcadas = computed(() => this.linhas().filter((l) => l.marcada).length);
-  protected readonly todasMarcadas = computed(() => this.linhas().length > 0 && this.marcadas() === this.linhas().length);
-  protected readonly rotuloDaOrigem = computed(() => (this.origem() ? ROTULO_DA_ORIGEM[this.origem()!] : ''));
-  protected readonly todasAsCategorias = computed(() =>
-    [...new Set([...this.categorias(), ...this.linhas().map((l) => l.categoria)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR')),
+  protected readonly selectedCount = computed(() => this.rows().filter((row) => row.selected).length);
+  protected readonly allSelected = computed(() => this.rows().length > 0 && this.selectedCount() === this.rows().length);
+  protected readonly sourceLabel = computed(() => (this.source() ? SOURCE_LABELS[this.source()!] : ''));
+  protected readonly allCategories = computed(() =>
+    [...new Set([...this.categories(), ...this.rows().map((row) => row.category)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR')),
   );
 
-  protected readonly formatarData = formatarData;
-  protected reais(valor: number | null | undefined): string {
-    return reais.format(valor ?? 0);
+  protected readonly formatDate = formatDate;
+  protected formatAmount(amount: number | null | undefined): string {
+    return formatCurrency(amount ?? 0);
   }
 
   // ---------- escolher ----------
 
-  protected aoEscolher(evento: Event): void {
-    const campo = evento.target as HTMLInputElement;
-    const arquivo = campo.files?.[0];
-    campo.value = '';
-    if (arquivo) this.ler(arquivo);
+  protected onFileChosen(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) this.readFile(file);
   }
 
-  protected aoSoltar(evento: DragEvent): void {
-    evento.preventDefault();
-    this.arrastando.set(false);
-    const arquivo = evento.dataTransfer?.files?.[0];
-    if (arquivo) this.ler(arquivo);
+  protected onDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.dragging.set(false);
+    const file = event.dataTransfer?.files?.[0];
+    if (file) this.readFile(file);
   }
 
-  protected aoArrastar(evento: DragEvent, dentro: boolean): void {
-    evento.preventDefault();
-    this.arrastando.set(dentro);
+  protected onDrag(event: DragEvent, inside: boolean): void {
+    event.preventDefault();
+    this.dragging.set(inside);
   }
 
-  ler(arquivo: File): void {
-    if (arquivo.size > 10 * 1024 * 1024) return this.erro.set('O arquivo passa de 10 MB.');
-    this.erro.set('');
-    this.nomeDoArquivo.set(arquivo.name);
-    this.vaiParaIa.set(PRECISAM_DE_IA.test(arquivo.name));
-    this.etapa.set('lendo');
+  readFile(file: File): void {
+    if (file.size > 10 * 1024 * 1024) return this.error.set('O arquivo passa de 10 MB.');
+    this.error.set('');
+    this.fileName.set(file.name);
+    this.usesAi.set(NEEDS_AI.test(file.name));
+    this.step.set('reading');
 
-    this.propostas.importar(arquivo, this.tipo()).subscribe({
+    this.statementImport.read(file, this.kind()).subscribe({
       next: (r) => {
-        this.origem.set(r.origem);
-        this.avisos.set(r.avisos);
-        this.linhas.set(
-          r.propostas.map((p) => ({
-            proposta: p,
-            marcada: !p.duplicada,
-            categoria: p.transacao?.categoria ?? '',
-            tipo: p.transacao?.tipo ?? 2,
+        this.source.set(r.source);
+        this.warnings.set(r.warnings);
+        this.rows.set(
+          r.proposals.map((p) => ({
+            proposal: p,
+            selected: !p.isDuplicate,
+            category: p.transaction?.category ?? '',
+            type: p.transaction?.type ?? 2,
           })),
         );
-        this.etapa.set(r.propostas.length ? 'revisando' : 'escolher');
-        if (!r.propostas.length) this.erro.set(r.avisos.at(-1) ?? 'Não encontrei lançamentos neste arquivo.');
+        this.step.set(r.proposals.length ? 'reviewing' : 'choose');
+        if (!r.proposals.length) this.error.set(r.warnings.at(-1) ?? 'Não encontrei lançamentos neste arquivo.');
       },
-      error: (falha) => {
-        this.etapa.set('escolher');
-        this.erro.set(mensagemDaFalha(falha, 'Não consegui ler este arquivo.'));
+      error: (failure) => {
+        this.step.set('choose');
+        this.error.set(batchErrorMessage(failure, 'Não consegui ler este arquivo.'));
       },
     });
   }
 
   // ---------- revisar ----------
 
-  protected alternar(indice: number): void {
-    this.linhas.update((ls) => ls.map((l, i) => (i === indice ? { ...l, marcada: !l.marcada } : l)));
+  protected toggle(index: number): void {
+    this.rows.update((current) => current.map((row, i) => (i === index ? { ...row, selected: !row.selected } : row)));
   }
 
-  protected alternarTodas(): void {
-    const marcar = !this.todasMarcadas();
-    this.linhas.update((ls) => ls.map((l) => ({ ...l, marcada: marcar })));
+  protected toggleAll(): void {
+    const select = !this.allSelected();
+    this.rows.update((current) => current.map((row) => ({ ...row, selected: select })));
   }
 
-  protected mudarCategoria(indice: number, evento: Event): void {
-    const categoria = (evento.target as HTMLInputElement).value.trim();
-    this.linhas.update((ls) => ls.map((l, i) => (i === indice ? { ...l, categoria } : l)));
+  protected changeCategory(index: number, event: Event): void {
+    const category = (event.target as HTMLInputElement).value.trim();
+    this.rows.update((current) => current.map((row, i) => (i === index ? { ...row, category } : row)));
   }
 
-  protected mudarTipo(indice: number, evento: Event): void {
-    const tipo = Number((evento.target as HTMLSelectElement).value);
-    this.linhas.update((ls) => ls.map((l, i) => (i === indice ? { ...l, tipo } : l)));
+  protected changeType(index: number, event: Event): void {
+    const type = Number((event.target as HTMLSelectElement).value);
+    this.rows.update((current) => current.map((row, i) => (i === index ? { ...row, type } : row)));
   }
 
-  protected outroArquivo(): void {
-    this.etapa.set('escolher');
-    this.linhas.set([]);
-    this.avisos.set([]);
-    this.erro.set('');
+  protected chooseAnotherFile(): void {
+    this.step.set('choose');
+    this.rows.set([]);
+    this.warnings.set([]);
+    this.error.set('');
   }
 
-  protected adicionar(): void {
-    const escolhidas = this.linhas().filter((l) => l.marcada);
-    if (!escolhidas.length || this.etapa() === 'gravando') return;
-    if (escolhidas.some((l) => !l.categoria)) return this.erro.set('Preencha a categoria dos lançamentos marcados.');
+  protected add(): void {
+    const chosen = this.rows().filter((row) => row.selected);
+    if (!chosen.length || this.step() === 'saving') return;
+    if (chosen.some((row) => !row.category)) return this.error.set('Preencha a categoria dos lançamentos marcados.');
 
-    this.erro.set('');
-    this.etapa.set('gravando');
-    const lote: Proposta[] = escolhidas.map((l) => ({
-      ...l.proposta,
-      transacao: { ...l.proposta.transacao, categoria: l.categoria, tipo: l.tipo },
+    this.error.set('');
+    this.step.set('saving');
+    const batch: Proposal[] = chosen.map((row) => ({
+      ...row.proposal,
+      transaction: { ...row.proposal.transaction, category: row.category, type: row.type },
     }));
-    this.propostas.aplicar(lote).subscribe({
-      next: () => this.concluida.emit(lote.length),
-      error: (falha) => {
-        this.etapa.set('revisando');
-        this.erro.set(mensagemDaFalha(falha, 'Não foi possível salvar. Nada foi gravado; tente de novo.'));
+    this.proposals.apply(batch).subscribe({
+      next: () => this.completed.emit(batch.length),
+      error: (failure) => {
+        this.step.set('reviewing');
+        this.error.set(batchErrorMessage(failure, 'Não foi possível salvar. Nada foi gravado; tente de novo.'));
       },
     });
   }

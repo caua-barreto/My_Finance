@@ -1,98 +1,103 @@
 // =====================================================================
-// ANALISTA (serviço de IA)
+// ANALYST SERVICE (analista: serviço de IA)
 //
-// Único ponto de contato do frontend com a IA. Todas as abas pedem
-// análises e respostas por aqui. Hoje responde com a IA simulada;
-// para usar um modelo de verdade, desligue USAR_IA_SIMULADA e crie no
-// backend as duas rotas abaixo.
+// O QUE FAZ: único ponto de contato do frontend com a IA. Todas as abas
+//            pedem análises e respostas por aqui.
+// USADO POR: analysis-block, overview (insights) e goals (sugestões)
 //
-// Contrato esperado da API:
-//   POST /api/ia/analise   { secao, contexto }                       → Analise
-//   POST /api/ia/conversa  { secao, contexto, historico, pergunta }  → { texto }
+// ROTAS DA API:
+//   POST /api/ia/analise   { secao, contexto }                       → análise
+//   POST /api/ia/conversa  { secao, contexto, historico, pergunta }  → { texto, propostas }
 //
-// "contexto" é o ContextoFinanceiro (ia/contexto.ts). Ele leva dados
-// financeiros do usuário para o modelo: o backend deve tratá-lo como
-// dado sensível (sem logs, sem guardar além do necessário).
+// O "contexto" leva dados financeiros do usuário para o modelo: o backend
+// deve tratá-lo como dado sensível (sem logs, sem guardar além do
+// necessário).
+//
+// Com USE_SIMULATED_AI ligado, responde com a IA simulada (simulated-ai.ts).
+//
+// LEGENDA:
+//   analyses      = última análise de cada aba, salva no navegador
+//   conversations = conversa de cada aba, salva no navegador
 // =====================================================================
 
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, delay, map, of } from 'rxjs';
-import { signalPersistido } from '../../../core/persisted-signal';
-import { USAR_IA_SIMULADA } from '../../../core/sample-mode';
-import { ContextoFinanceiro } from './financial-context';
-import type { Proposta } from '../../proposals/data/proposals.service';
-import { Analise, Mensagem, PropostaNoChat, RespostaDaConversa, Secao } from '../models/ai.model';
-import { analisarSimulado, conversarSimulado } from './simulated-ai';
-import { API } from '../../../core/api.config';
+import { API_URL } from '../../../core/api.config';
+import { persistedSignal } from '../../../core/persisted-signal';
+import { USE_SIMULATED_AI } from '../../../core/sample-mode';
+import { ChatProposal, PROPOSAL_STATE, Proposal } from '../../proposals/models/proposal.model';
+import { FinancialAnalysis, Section } from '../models/analysis.model';
+import { ChatMessage, ChatReply, MessageAuthor } from '../models/chat.model';
+import { FinancialContext } from '../models/financial-context.model';
+import { FinancialAnalysisDto } from './analysis.dto';
+import { SavedAnalyses, savedAnalysesCodec, toAnalysis } from './analysis.mapper';
+import { ChatReplyDto } from './chat.dto';
+import { Conversations, conversationsCodec, toChatReply, toHistoryItemDto } from './chat.mapper';
+import { contextKeyOf, toFinancialContextDto } from './financial-context.mapper';
+import { simulateAnalysis, simulateChat } from './simulated-ai';
 
-const ROTA_IA = `${API}/ia`;
-
-/** Análise guardada junto com a "assinatura" dos dados que a geraram. */
-export interface AnaliseSalva {
-  analise: Analise;
-  chave: string;
-}
-
-/** Assinatura do contexto: muda sempre que algum dado analisado muda. */
-export function chaveDoContexto(contexto: ContextoFinanceiro): string {
-  return JSON.stringify(contexto);
-}
+const AI_URL = `${API_URL}/ia`;
 
 @Injectable({ providedIn: 'root' })
-export class AnalistaService {
+export class AnalystService {
   private readonly http = inject(HttpClient);
 
-  readonly simulada = USAR_IA_SIMULADA;
+  readonly simulated = USE_SIMULATED_AI;
 
   /** Última análise de cada seção, para não gerar de novo a cada visita. */
-  readonly analises = signalPersistido<Partial<Record<Secao, AnaliseSalva>>>('analises', {});
+  readonly analyses = persistedSignal<SavedAnalyses>('analises', {}, savedAnalysesCodec);
 
   /** Conversa de cada seção. */
-  readonly conversas = signalPersistido<Partial<Record<Secao, Mensagem[]>>>('conversas', {});
+  readonly conversations = persistedSignal<Conversations>('conversas', {}, conversationsCodec);
 
   // ---------- Chamadas à IA ----------
 
-  analisar(secao: Secao, contexto: ContextoFinanceiro): Observable<Analise> {
-    if (this.simulada) return of(analisarSimulado(secao, contexto)).pipe(delay(1100));
-    return this.http.post<Analise>(`${ROTA_IA}/analise`, { secao, contexto });
+  analyze(section: Section, context: FinancialContext): Observable<FinancialAnalysis> {
+    if (this.simulated) return of(simulateAnalysis(section, context)).pipe(delay(1100));
+    return this.http
+      .post<FinancialAnalysisDto>(`${AI_URL}/analise`, { secao: section, contexto: toFinancialContextDto(context) })
+      .pipe(map(toAnalysis));
   }
 
   /** Resposta do chat. Pode trazer propostas de mudança (cartões para confirmar). */
-  perguntar(secao: Secao, contexto: ContextoFinanceiro, historico: Mensagem[], pergunta: string): Observable<RespostaDaConversa> {
-    if (this.simulada) return of(conversarSimulado(contexto, pergunta)).pipe(delay(800));
-    // Só autor e texto vão para o modelo; os cartões ficam no navegador.
-    const enviado = historico.map(({ autor, texto, em }) => ({ autor, texto, em }));
+  ask(section: Section, context: FinancialContext, history: ChatMessage[], question: string): Observable<ChatReply> {
+    if (this.simulated) return of(simulateChat(context, question)).pipe(delay(800));
     return this.http
-      .post<Partial<RespostaDaConversa>>(`${ROTA_IA}/conversa`, { secao, contexto, historico: enviado, pergunta })
-      .pipe(map((r) => ({ texto: r.texto ?? '', propostas: r.propostas ?? [] })));
+      .post<ChatReplyDto>(`${AI_URL}/conversa`, {
+        secao: section,
+        contexto: toFinancialContextDto(context),
+        historico: history.map(toHistoryItemDto),
+        pergunta: question,
+      })
+      .pipe(map(toChatReply));
   }
 
   // ---------- Estado salvo ----------
 
-  salvarAnalise(secao: Secao, analise: Analise, contexto: ContextoFinanceiro): void {
-    this.analises.update((todas) => ({ ...todas, [secao]: { analise, chave: chaveDoContexto(contexto) } }));
+  saveAnalysis(section: Section, analysis: FinancialAnalysis, context: FinancialContext): void {
+    this.analyses.update((all) => ({ ...all, [section]: { analysis, contextKey: contextKeyOf(context) } }));
   }
 
-  adicionarMensagem(secao: Secao, autor: Mensagem['autor'], texto: string, propostas: Proposta[] = []): void {
-    const mensagem: Mensagem = { autor, texto, em: new Date().toISOString() };
-    if (propostas.length) mensagem.propostas = propostas.map((p) => ({ ...p, estado: 'pendente' as const }));
-    this.conversas.update((todas) => ({ ...todas, [secao]: [...(todas[secao] ?? []), mensagem] }));
+  addMessage(section: Section, author: MessageAuthor, text: string, proposals: Proposal[] = []): void {
+    const message: ChatMessage = { author, text, at: new Date().toISOString() };
+    if (proposals.length) message.proposals = proposals.map((p) => ({ ...p, state: PROPOSAL_STATE.pending }));
+    this.conversations.update((all) => ({ ...all, [section]: [...(all[section] ?? []), message] }));
   }
 
   /** Registra o que a pessoa decidiu sobre um cartão (fica salvo com a conversa). */
-  decidirProposta(secao: Secao, em: string, indice: number, mudanca: Pick<PropostaNoChat, 'estado'> & { erro?: string }): void {
-    this.conversas.update((todas) => ({
-      ...todas,
-      [secao]: (todas[secao] ?? []).map((m) =>
-        m.em !== em || !m.propostas
+  decideProposal(section: Section, at: string, index: number, change: Pick<ChatProposal, 'state'> & { error?: string }): void {
+    this.conversations.update((all) => ({
+      ...all,
+      [section]: (all[section] ?? []).map((m) =>
+        m.at !== at || !m.proposals
           ? m
-          : { ...m, propostas: m.propostas.map((p, i) => (i === indice ? { ...p, ...mudanca } : p)) },
+          : { ...m, proposals: m.proposals.map((p, i) => (i === index ? { ...p, ...change } : p)) },
       ),
     }));
   }
 
-  limparConversa(secao: Secao): void {
-    this.conversas.update((todas) => ({ ...todas, [secao]: [] }));
+  clearConversation(section: Section): void {
+    this.conversations.update((all) => ({ ...all, [section]: [] }));
   }
 }

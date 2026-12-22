@@ -14,18 +14,18 @@
 
     <!-- No celular este menu vira uma barra fixa no rodapé da tela -->
     <nav class="menu" aria-label="Seções">
-      @for (aba of abas; track aba.rota) {
+      @for (tab of tabs; track tab.route) {
         <a
           class="aba"
-          [routerLink]="aba.rota"
+          [routerLink]="tab.route"
           routerLinkActive="ativa"
           ariaCurrentWhenActive="page"
         >
           <svg class="icone" viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
-            <path [attr.d]="aba.icone" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+            <path [attr.d]="tab.icon" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
-          <span class="nome-longo">{{ aba.nome }}</span>
-          <span class="nome-curto">{{ aba.curto ?? aba.nome }}</span>
+          <span class="nome-longo">{{ tab.name }}</span>
+          <span class="nome-curto">{{ tab.shortName ?? tab.name }}</span>
         </a>
       }
     </nav>

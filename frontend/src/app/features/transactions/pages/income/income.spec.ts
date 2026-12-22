@@ -1,23 +1,23 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Receitas } from './income';
+import { Income } from './income';
 
-describe('Receitas', () => {
-  let fixture: ComponentFixture<Receitas>;
+describe('Income', () => {
+  let fixture: ComponentFixture<Income>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Receitas],
+      imports: [Income],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(Receitas);
+    fixture = TestBed.createComponent(Income);
     await fixture.whenStable();
   });
 
   it('mostra o botão para adicionar receita', () => {
-    const botoes = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].map((b) => b.textContent ?? '');
-    expect(botoes.some((t) => /adicionar receita/i.test(t))).toBe(true);
+    const buttons = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].map((b) => b.textContent ?? '');
+    expect(buttons.some((t) => /adicionar receita/i.test(t))).toBe(true);
   });
 });

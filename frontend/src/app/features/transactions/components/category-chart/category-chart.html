@@ -3,30 +3,30 @@
 
   <!-- Troca só o visual; os dados são os mesmos -->
   <div class="alternador" role="group" aria-label="Formato do gráfico">
-    <button type="button" [attr.aria-pressed]="formato() === 'barras'" (click)="formato.set('barras')">Barras</button>
-    <button type="button" [attr.aria-pressed]="formato() === 'pizza'" (click)="formato.set('pizza')">Pizza</button>
+    <button type="button" [attr.aria-pressed]="format() === 'bars'" (click)="format.set('bars')">Barras</button>
+    <button type="button" [attr.aria-pressed]="format() === 'pie'" (click)="format.set('pie')">Pizza</button>
   </div>
 </div>
 
-@if (totais().length === 0) {
+@if (totals().length === 0) {
   <p class="vazio">Nenhum lançamento neste período.</p>
-} @else if (formato() === 'barras') {
+} @else if (format() === 'bars') {
   <!-- ===== Barras horizontais: uma linha por categoria ===== -->
-  <ul class="barras" [class.com-selecao]="selecionada() !== null">
-    @for (item of totais(); track item.categoria) {
+  <ul class="barras" [class.com-selecao]="selected() !== null">
+    @for (item of totals(); track item.category) {
       <li>
         <button
           type="button"
           class="linha"
-          [class.ativa]="item.categoria === selecionada()"
-          [attr.aria-pressed]="item.categoria === selecionada()"
-          (click)="selecionar.emit(item.categoria)"
+          [class.ativa]="item.category === selected()"
+          [attr.aria-pressed]="item.category === selected()"
+          (click)="categorySelected.emit(item.category)"
         >
-          <span class="nome">{{ item.categoria }}</span>
+          <span class="nome">{{ item.category }}</span>
           <span class="trilho">
-            <span class="barra" [style.width.%]="larguraDa(item.valor)"></span>
+            <span class="barra" [style.width.%]="barWidth(item.amount)"></span>
           </span>
-          <span class="valor">{{ exibir(item.valor, total(), unidade()) }}</span>
+          <span class="valor">{{ displayAmount(item.amount, total(), unit()) }}</span>
         </button>
       </li>
     }
@@ -34,29 +34,29 @@
 } @else {
   <!-- ===== Pizza (rosca): maiores categorias + "Outros" ===== -->
   <div class="pizza-area">
-    <div class="pizza" [style.background]="fundoPizza()" role="img"
-         [attr.aria-label]="'Distribuição por categoria, total de ' + formatarReais(total())">
+    <div class="pizza" [style.background]="pieBackground()" role="img"
+         [attr.aria-label]="'Distribuição por categoria, total de ' + formatCurrency(total())">
       <div class="centro">
-        <strong>{{ formatarReais(total()) }}</strong>
+        <strong>{{ formatCurrency(total()) }}</strong>
         <span>no período</span>
       </div>
     </div>
 
     <ul class="legenda">
-      @for (fatia of fatias(); track fatia.categoria) {
+      @for (slice of slices(); track slice.category) {
         <li>
           <button
             type="button"
             class="item-legenda"
-            [class.ativa]="fatia.categoria === selecionada()"
-            [class.apagada]="selecionada() !== null && fatia.categoria !== selecionada()"
-            [disabled]="!fatia.clicavel"
-            [attr.aria-pressed]="fatia.categoria === selecionada()"
-            (click)="selecionar.emit(fatia.categoria)"
+            [class.ativa]="slice.category === selected()"
+            [class.apagada]="selected() !== null && slice.category !== selected()"
+            [disabled]="!slice.clickable"
+            [attr.aria-pressed]="slice.category === selected()"
+            (click)="categorySelected.emit(slice.category)"
           >
-            <span class="cor" [style.background]="fatia.cor"></span>
-            <span class="nome">{{ fatia.categoria }}</span>
-            <span class="valor">{{ exibir(fatia.valor, total(), unidade()) }}</span>
+            <span class="cor" [style.background]="slice.color"></span>
+            <span class="nome">{{ slice.category }}</span>
+            <span class="valor">{{ displayAmount(slice.amount, total(), unit()) }}</span>
           </button>
         </li>
       }
@@ -64,6 +64,6 @@
   </div>
 }
 
-@if (selecionada()) {
-  <p class="dica">Clique de novo em <strong>{{ selecionada() }}</strong> para ver todas as categorias.</p>
+@if (selected()) {
+  <p class="dica">Clique de novo em <strong>{{ selected() }}</strong> para ver todas as categorias.</p>
 }

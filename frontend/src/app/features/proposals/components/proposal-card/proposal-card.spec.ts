@@ -1,41 +1,41 @@
 import { TestBed } from '@angular/core/testing';
-import { PropostaNoChat } from '../../../ai/models/ai.model';
-import { CartaoProposta } from './proposal-card';
+import { ChatProposal } from '../../models/proposal.model';
+import { ProposalCard } from './proposal-card';
 
-function montar(proposta: PropostaNoChat) {
-  const fixture = TestBed.createComponent(CartaoProposta);
-  fixture.componentRef.setInput('proposta', proposta);
+function render(proposal: ChatProposal) {
+  const fixture = TestBed.createComponent(ProposalCard);
+  fixture.componentRef.setInput('proposal', proposal);
   fixture.detectChanges();
   return fixture;
 }
 
-describe('CartaoProposta', () => {
-  const nova: PropostaNoChat = {
-    acao: 'criar', entidade: 'transacao', estado: 'pendente', motivo: 'Você disse que gastou ontem',
-    transacao: { descricao: 'iFood', valor: 45, data: '2026-12-18T00:00:00', tipo: 2, categoria: 'Alimentação fora' },
+describe('ProposalCard', () => {
+  const newProposal: ChatProposal = {
+    action: 'criar', entity: 'transacao', state: 'pendente', reason: 'Você disse que gastou ontem',
+    transaction: { description: 'iFood', amount: 45, date: '2026-12-18T00:00:00', type: 2, category: 'Alimentação fora' },
   };
 
   it('mostra a proposta e avisa quando a pessoa confirma ou descarta', () => {
-    const fixture = montar(nova);
+    const fixture = render(newProposal);
     const el: HTMLElement = fixture.nativeElement;
-    const eventos: string[] = [];
-    fixture.componentInstance.confirmar.subscribe(() => eventos.push('confirmar'));
-    fixture.componentInstance.descartar.subscribe(() => eventos.push('descartar'));
+    const events: string[] = [];
+    fixture.componentInstance.confirm.subscribe(() => events.push('confirm'));
+    fixture.componentInstance.discard.subscribe(() => events.push('discard'));
 
     expect(el.querySelector('.titulo')?.textContent).toContain('Adicionar despesa');
     expect(el.querySelector('.detalhe')?.textContent?.replace(/\s/g, ' ')).toContain('R$ 45,00');
-    const [descartar, confirmar] = el.querySelectorAll('button');
-    confirmar.click();
-    descartar.click();
-    expect(eventos).toEqual(['confirmar', 'descartar']);
+    const [discard, confirm] = el.querySelectorAll('button');
+    confirm.click();
+    discard.click();
+    expect(events).toEqual(['confirm', 'discard']);
   });
 
   it('exclusão usa o botão de perigo e, depois de confirmada, não mostra botões', () => {
-    const exclusao = montar({ acao: 'excluir', entidade: 'transacao', id: 7, estado: 'pendente', transacao: { descricao: 'iFood' } });
-    expect(exclusao.nativeElement.querySelector('.botao.perigo')?.textContent).toContain('Excluir');
+    const deletion = render({ action: 'excluir', entity: 'transacao', id: 7, state: 'pendente', transaction: { description: 'iFood' } });
+    expect(deletion.nativeElement.querySelector('.botao.perigo')?.textContent).toContain('Excluir');
 
-    const feita = montar({ ...nova, estado: 'confirmada' });
-    expect(feita.nativeElement.querySelector('button')).toBeNull();
-    expect(feita.nativeElement.textContent).toContain('Salvo');
+    const done = render({ ...newProposal, state: 'confirmada' });
+    expect(done.nativeElement.querySelector('button')).toBeNull();
+    expect(done.nativeElement.textContent).toContain('Salvo');
   });
 });

@@ -3,10 +3,10 @@
 
   <!-- ===== Indicadores ===== -->
   <div class="indicadores">
-    <p class="data">{{ dataDeHoje }}</p>
-    @if (indicadores(); as ind) {
+    <p class="data">{{ todayLabel }}</p>
+    @if (indicators(); as ind) {
       <dl>
-        <div><dt>Dólar</dt><dd class="num">{{ ind.dolar === null ? '—' : 'R$ ' + decimal(ind.dolar) }}</dd></div>
+        <div><dt>Dólar</dt><dd class="num">{{ ind.dollar === null ? '—' : 'R$ ' + decimal(ind.dollar) }}</dd></div>
         <div><dt>Selic</dt><dd class="num">{{ decimal(ind.selic) }}{{ ind.selic === null ? '' : '%' }}</dd></div>
         <div><dt><abbr title="IPCA acumulado em 12 meses">IPCA 12m</abbr></dt><dd class="num">{{ decimal(ind.ipca) }}{{ ind.ipca === null ? '' : '%' }}</dd></div>
         <div><dt><abbr title="IGP-M acumulado em 12 meses">IGP-M 12m</abbr></dt><dd class="num">{{ decimal(ind.igpm) }}{{ ind.igpm === null ? '' : '%' }}</dd></div>
@@ -17,32 +17,32 @@
   </div>
 
   <!-- ===== Análise do mês ===== -->
-  @if (estado() === 'erro') {
+  @if (state() === 'error') {
     <div class="aviso-erro" role="alert">
       <span>Não foi possível carregar as transações. Confira se a API está rodando.</span>
-      <button type="button" class="botao secundario pequeno" (click)="carregar()">Tentar de novo</button>
+      <button type="button" class="botao secundario pequeno" (click)="load()">Tentar de novo</button>
     </div>
   } @else {
-    <app-bloco-analise secao="resumo" titulo="Como está seu mês" [contexto]="contexto()" [destaque]="true" />
+    <app-bloco-analise section="resumo" title="Como está seu mês" [context]="context()" [highlighted]="true" />
   }
 
   <!-- ===== Insights ===== -->
   @if (insights().length) {
-    <section aria-labelledby="titulo-insights">
-      <h2 id="titulo-insights" class="titulo-secao">Em destaque</h2>
+    <section aria-labelledby="insights-title">
+      <h2 id="insights-title" class="titulo-secao">Em destaque</h2>
       <ul class="insights">
-        @for (i of insights(); track i.titulo) {
-          <li [class]="i.tom">
+        @for (i of insights(); track i.title) {
+          <li [class]="i.tone">
             <span class="icone" aria-hidden="true">
-              @switch (i.tom) {
-                @case ('alerta') { ! }
-                @case ('positivo') { ✓ }
+              @switch (i.tone) {
+                @case (TONE.warning) { ! }
+                @case (TONE.positive) { ✓ }
                 @default { i }
               }
             </span>
-            <span class="sr-only">{{ i.tom === 'alerta' ? 'Atenção:' : i.tom === 'positivo' ? 'Boa notícia:' : 'Sugestão:' }}</span>
-            <strong><app-texto-ia [texto]="i.titulo" [emLinha]="true" /></strong>
-            <p><app-texto-ia [texto]="i.texto" [emLinha]="true" /></p>
+            <span class="sr-only">{{ i.tone === TONE.warning ? 'Atenção:' : i.tone === TONE.positive ? 'Boa notícia:' : 'Sugestão:' }}</span>
+            <strong><app-texto-ia [text]="i.title" [inline]="true" /></strong>
+            <p><app-texto-ia [text]="i.text" [inline]="true" /></p>
           </li>
         }
       </ul>

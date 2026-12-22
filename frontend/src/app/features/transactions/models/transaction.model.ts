@@ -1,22 +1,31 @@
 // =====================================================================
-// MODELOS DE TRANSAÇÕES
+// TRANSACTION MODEL (modelos de transações)
 //
-// Tipos usados por todos os componentes da pasta "transacoes".
+// Tipos usados por todos os componentes da feature "transactions".
 // Os mesmos componentes servem para Receitas e Despesas: a página só
-// informa o tipo ('receita' ou 'despesa') e o resto é igual.
+// informa o lado ('receita' ou 'despesa') e o resto é igual.
+//
+// LEGENDA:
+//   kind = lado do dinheiro, como texto ('receita' | 'despesa')
+//   type = o mesmo lado, como número (1 | 2): é o que o banco guarda
 // =====================================================================
 
-/** Qual lado do dinheiro a página mostra. */
-export type TipoTransacao = 'receita' | 'despesa';
+/**
+ * Qual lado do dinheiro a página mostra. Os valores ficam em português porque
+ * aparecem na tela ("Adicionar despesa") e vão para a API (?aba=despesa).
+ */
+export type TransactionKind = 'receita' | 'despesa';
 
-/** Número que o backend usa para cada tipo (enum TransactionType do C#). */
-export const CODIGO_API: Record<TipoTransacao, number> = {
+export const TRANSACTION_KIND = { income: 'receita', expense: 'despesa' } as const;
+
+/** Número que o backend usa para cada lado (enum TransactionType do C#). */
+export const TRANSACTION_TYPE_CODE: Record<TransactionKind, number> = {
   receita: 1,
   despesa: 2,
 };
 
 /** Uma transação exatamente como a API devolve em GET /api/transactions. */
-export interface Transacao {
+export interface Transaction {
   id: number;
   description: string | null;
   amount: number;
@@ -26,32 +35,32 @@ export interface Transacao {
 }
 
 /** Como os valores aparecem: em reais ou em % do total do período. */
-export type Unidade = 'valor' | 'percentual';
+export type DisplayUnit = 'amount' | 'percentage';
 
 /**
  * Filtros escolhidos pelo usuário. Ficam no painel e valem
  * ao mesmo tempo para o gráfico e para a tabela.
  *
- * periodo pode ser:
+ * period pode ser:
  *  - 'AAAA-MM'       → um mês específico (ex.: '2026-12')
- *  - 'ultimos-3'     → mês atual e os dois anteriores
- *  - 'tudo'          → sem filtro de data
- *  - 'personalizado' → usa as datas "de" e "ate"
+ *  - 'last-3-months' → mês atual e os dois anteriores
+ *  - 'all'           → sem filtro de data
+ *  - 'custom'        → usa as datas "from" e "to"
  */
-export interface Filtros {
-  periodo: string;
-  de: string; // 'AAAA-MM-DD', só no período personalizado
-  ate: string; // 'AAAA-MM-DD', só no período personalizado
-  categoria: string | null; // null = todas as categorias
-  unidade: Unidade;
+export interface FilterState {
+  period: string;
+  from: string; // 'AAAA-MM-DD', só no período personalizado
+  to: string; // 'AAAA-MM-DD', só no período personalizado
+  category: string | null; // null = todas as categorias
+  unit: DisplayUnit;
 }
 
-/** Soma de uma categoria dentro do período (usada pelo gráfico). */
-export interface TotalCategoria {
-  categoria: string;
-  valor: number;
-  percentual: number; // de 0 a 100
+/** Soma de uma categoria dentro do período (usada pelo gráfico e pela IA). */
+export interface CategoryTotal {
+  category: string;
+  amount: number;
+  percentage: number; // de 0 a 100
 }
 
 /** Nome exibido quando a transação não tem categoria. */
-export const SEM_CATEGORIA = 'Sem categoria';
+export const NO_CATEGORY = 'Sem categoria';

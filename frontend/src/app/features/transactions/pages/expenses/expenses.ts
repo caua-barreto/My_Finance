@@ -1,11 +1,16 @@
-import { Component } from '@angular/core';
-import { PainelTransacoes } from '../../components/transactions-panel/transactions-panel';
+// =====================================================================
+// EXPENSES PAGE (aba Despesas)
+//
+// A página só escolhe o lado: toda a lógica está no TransactionsPanel.
+// =====================================================================
 
-// A página só escolhe o tipo: toda a lógica está no PainelTransacoes.
+import { Component } from '@angular/core';
+import { TransactionsPanel } from '../../components/transactions-panel/transactions-panel';
+
 @Component({
-  imports: [PainelTransacoes],
+  imports: [TransactionsPanel],
   selector: 'app-despesas',
   styleUrl: './expenses.css',
   templateUrl: './expenses.html',
 })
-export class Despesas {}
+export class Expenses {}

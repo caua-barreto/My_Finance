@@ -1,15 +1,15 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Transacao } from '../models/transaction.model';
-import { NovaTransacao, TransacoesService } from './transactions.service';
-import { API } from '../../../core/api.config';
+import { API_URL } from '../../../core/api.config';
+import { Transaction } from '../models/transaction.model';
+import { NewTransaction, TransactionsService } from './transactions.service';
 
-describe('TransacoesService', () => {
-  let service: TransacoesService;
+describe('TransactionsService', () => {
+  let service: TransactionsService;
   let http: HttpTestingController;
 
-  const nova: NovaTransacao = {
+  const newTransaction: NewTransaction = {
     description: 'Ração',
     amount: 189.9,
     date: '2026-12-19T12:00:00',
@@ -19,29 +19,29 @@ describe('TransacoesService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
-    service = TestBed.inject(TransacoesService);
+    service = TestBed.inject(TransactionsService);
     http = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => http.verify());
 
   it('grava no banco com POST e guarda a transação criada', () => {
-    let criada: Transacao | undefined;
-    service.adicionar(nova).subscribe((t) => (criada = t));
+    let created: Transaction | undefined;
+    service.add(newTransaction).subscribe((t) => (created = t));
 
-    const pedido = http.expectOne(`${API}/transactions`);
-    expect(pedido.request.method).toBe('POST');
-    expect(pedido.request.body).toEqual(nova);
-    pedido.flush({ ...nova, id: 165 });
+    const request = http.expectOne(`${API_URL}/transactions`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(newTransaction);
+    request.flush({ ...newTransaction, id: 165 });
 
-    expect(criada?.id).toBe(165);
-    expect(service.novas().map((t) => t.id)).toEqual([165]);
+    expect(created?.id).toBe(165);
+    expect(service.added().map((t) => t.id)).toEqual([165]);
   });
 
   it('junta as criadas na sessão sem repetir as que a lista já tem', () => {
-    service.novas.set([{ ...nova, id: 165 }, { ...nova, id: 166 }]);
-    const base: Transacao[] = [{ ...nova, id: 1 }, { ...nova, id: 165 }];
+    service.added.set([{ ...newTransaction, id: 165 }, { ...newTransaction, id: 166 }]);
+    const base: Transaction[] = [{ ...newTransaction, id: 1 }, { ...newTransaction, id: 165 }];
 
-    expect(service.juntar(base).map((t) => t.id)).toEqual([1, 165, 166]);
+    expect(service.merge(base).map((t) => t.id)).toEqual([1, 165, 166]);
   });
 });

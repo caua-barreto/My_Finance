@@ -2,12 +2,12 @@
 <div class="barra-superior">
   <label class="busca">
     <span class="sr-only">Buscar pelo nome</span>
-    <input class="campo-texto" type="search" placeholder="Buscar pelo nome" [value]="busca()" (input)="aoBuscar($event)" />
+    <input class="campo-texto" type="search" placeholder="Buscar pelo nome" [value]="search()" (input)="onSearch($event)" />
   </label>
 
   <p class="resumo">
-    <span>{{ linhas().length }} {{ linhas().length === 1 ? 'lançamento' : 'lançamentos' }}</span>
-    <strong>{{ exibir(totalLinhas(), totalPeriodo(), unidade()) }}</strong>
+    <span>{{ rows().length }} {{ rows().length === 1 ? 'lançamento' : 'lançamentos' }}</span>
+    <strong>{{ displayAmount(rowsTotal(), periodTotal(), unit()) }}</strong>
   </p>
 </div>
 
@@ -16,10 +16,10 @@
   <table>
     <thead>
       <tr>
-        @for (coluna of colunas; track coluna.id) {
-          <th scope="col" [class.numero]="coluna.id === 'valor'" [attr.aria-sort]="ariaSort(coluna.id)">
-            <button type="button" (click)="ordenarPor(coluna.id)">
-              {{ coluna.rotulo }}<span class="seta" aria-hidden="true">{{ seta(coluna.id) }}</span>
+        @for (column of columns; track column.id) {
+          <th scope="col" [class.numero]="column.id === 'amount'" [attr.aria-sort]="ariaSort(column.id)">
+            <button type="button" (click)="sortBy(column.id)">
+              {{ column.label }}<span class="seta" aria-hidden="true">{{ sortArrow(column.id) }}</span>
             </button>
           </th>
         }
@@ -27,12 +27,12 @@
     </thead>
 
     <tbody>
-      @for (transacao of linhas(); track transacao.id) {
+      @for (transaction of rows(); track transaction.id) {
         <tr>
-          <td class="data">{{ transacao.date | date: 'dd/MM/yy' }}</td>
-          <td class="nome">{{ transacao.description || '—' }}</td>
-          <td class="cat"><span class="etiqueta">{{ categoriaDe(transacao) }}</span></td>
-          <td class="numero">{{ exibir(transacao.amount, totalPeriodo(), unidade()) }}</td>
+          <td class="data">{{ transaction.date | date: 'dd/MM/yy' }}</td>
+          <td class="nome">{{ transaction.description || '—' }}</td>
+          <td class="cat"><span class="etiqueta">{{ categoryOf(transaction) }}</span></td>
+          <td class="numero">{{ displayAmount(transaction.amount, periodTotal(), unit()) }}</td>
         </tr>
       } @empty {
         <tr>

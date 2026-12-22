@@ -1,34 +1,34 @@
-<article class="cartao" [class.perigosa]="perigosa()" [attr.data-estado]="proposta().estado" [attr.aria-busy]="ocupado()">
+<article class="cartao" [class.perigosa]="isDangerous()" [attr.data-estado]="proposal().state" [attr.aria-busy]="busy()">
   <div class="texto">
-    <p class="titulo">{{ descricao().titulo }}</p>
-    @if (descricao().detalhe) {
-      <p class="detalhe">{{ descricao().detalhe }}</p>
+    <p class="titulo">{{ description().title }}</p>
+    @if (description().detail) {
+      <p class="detalhe">{{ description().detail }}</p>
     }
-    @if (proposta().motivo) {
-      <p class="motivo">{{ proposta().motivo }}</p>
+    @if (proposal().reason) {
+      <p class="motivo">{{ proposal().reason }}</p>
     }
-    @if (proposta().erro) {
-      <p class="erro" role="alert">{{ proposta().erro }}</p>
+    @if (proposal().error) {
+      <p class="erro" role="alert">{{ proposal().error }}</p>
     }
   </div>
 
-  @switch (proposta().estado) {
-    @case ('confirmada') {
+  @switch (proposal().state) {
+    @case (STATE.confirmed) {
       <p class="estado feito">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
           <path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
-        {{ perigosa() ? 'Excluído' : 'Salvo' }}
+        {{ isDangerous() ? 'Excluído' : 'Salvo' }}
       </p>
     }
-    @case ('descartada') {
+    @case (STATE.discarded) {
       <p class="estado">Descartado</p>
     }
     @default {
       <div class="acoes">
-        <button type="button" class="botao secundario pequeno" (click)="descartar.emit()" [disabled]="ocupado()">Descartar</button>
-        <button type="button" class="botao pequeno" [class.perigo]="perigosa()" (click)="confirmar.emit()" [disabled]="ocupado()">
-          {{ ocupado() ? 'Salvando…' : perigosa() ? 'Excluir' : 'Confirmar' }}
+        <button type="button" class="botao secundario pequeno" (click)="discard.emit()" [disabled]="busy()">Descartar</button>
+        <button type="button" class="botao pequeno" [class.perigo]="isDangerous()" (click)="confirm.emit()" [disabled]="busy()">
+          {{ busy() ? 'Salvando…' : isDangerous() ? 'Excluir' : 'Confirmar' }}
         </button>
       </div>
     }

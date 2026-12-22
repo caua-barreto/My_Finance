@@ -17,11 +17,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Despesas } from './features/transactions/pages/expenses/expenses';
-import { Metas } from './features/goals/goals';
-import { Relatorio } from './features/overview/overview';
+import { Goals } from './features/goals/goals';
+import { Overview } from './features/overview/overview';
+import { Expenses } from './features/transactions/pages/expenses/expenses';
 
-const API = 'http://localhost:5036/api';
+const API_URL = 'http://localhost:5036/api';
 
 const TRANSACTIONS = [
   { id: 1, description: 'Salário', amount: 1000, date: '2026-12-05T12:00:00', type: 1, category: 'Salário' },
@@ -103,15 +103,15 @@ describe('contrato do frontend (API e localStorage)', () => {
   async function open(page: Type<unknown>): Promise<void> {
     fixture = TestBed.createComponent(page);
     await fixture.whenStable();
-    http.match(`${API}/transactions`).forEach((r) => r.flush(TRANSACTIONS));
-    http.match(`${API}/carteira`).forEach((r) => r.flush(PORTFOLIO));
-    http.match(`${API}/indicadores`).forEach((r) => r.flush(INDICATORS));
+    http.match(`${API_URL}/transactions`).forEach((r) => r.flush(TRANSACTIONS));
+    http.match(`${API_URL}/carteira`).forEach((r) => r.flush(PORTFOLIO));
+    http.match(`${API_URL}/indicadores`).forEach((r) => r.flush(INDICATORS));
     await fixture.whenStable();
   }
 
   it('resumo: corpo da análise e formato em que ela é salva', async () => {
-    await open(Relatorio);
-    const request = http.expectOne(`${API}/ia/analise`);
+    await open(Overview);
+    const request = http.expectOne(`${API_URL}/ia/analise`);
     expect(bodyOf(request)).toBe(`{"secao":"resumo","contexto":${OVERVIEW_CONTEXT}}`);
 
     request.flush(JSON.parse(ANALYSIS));
@@ -121,9 +121,9 @@ describe('contrato do frontend (API e localStorage)', () => {
 
   it('análise já salva abre sem chamar a IA e sem dizer que os dados mudaram', async () => {
     localStorage.setItem('myfinance:analises', savedAnalysis('resumo', ANALYSIS, OVERVIEW_CONTEXT));
-    await open(Relatorio);
+    await open(Overview);
 
-    http.expectNone(`${API}/ia/analise`);
+    http.expectNone(`${API_URL}/ia/analise`);
     expect(text()).toContain('tudo certo');
     expect(text()).toContain('Atenção ao mercado');
     expect(text()).not.toContain('Os dados mudaram');
@@ -131,38 +131,40 @@ describe('contrato do frontend (API e localStorage)', () => {
 
   it('análise salva com outro contexto avisa que os dados mudaram', async () => {
     localStorage.setItem('myfinance:analises', savedAnalysis('resumo', ANALYSIS, '{"periodo":"nov/26"}'));
-    await open(Relatorio);
+    await open(Overview);
     expect(text()).toContain('Os dados mudaram');
   });
 
   it('análise no formato antigo ("paragrafos") conta como inexistente', async () => {
     localStorage.setItem('myfinance:analises', savedAnalysis('resumo', '{"paragrafos":["x"],"geradaEm":"2026-01-01"}', 'x'));
-    await open(Relatorio);
-    http.expectOne(`${API}/ia/analise`);
+    await open(Overview);
+    http.expectOne(`${API_URL}/ia/analise`);
   });
 
   it('metas: corpo da análise, sugestões salvas e formato da lista de metas', async () => {
-    await open(Metas);
-    const request = http.expectOne(`${API}/ia/analise`);
+    await open(Goals);
+    const request = http.expectOne(`${API_URL}/ia/analise`);
     expect(bodyOf(request)).toBe(`{"secao":"metas","contexto":${GOALS_CONTEXT}}`);
     request.flush(JSON.parse(ANALYSIS));
     await fixture.whenStable();
 
     expect(text()).toContain('Sugerida pela IA'); // a origem "ia" da meta salva foi entendida
     button('Adicionar').click(); // aceita a meta sugerida
-    expect(saved('metas')).toBe(
-      SAVED_GOALS.replace(']', `,{"guardado":0,"nome":"Curso","alvo":3000,"prazo":"2027-12","origem":"ia","id":${Date.now()}}]`),
-    );
+    // Aqui a ordem dos campos não importa: metas nunca são comparadas como texto.
+    expect(JSON.parse(saved('metas')!)).toEqual([
+      ...JSON.parse(SAVED_GOALS),
+      { id: Date.now(), nome: 'Curso', alvo: 3000, guardado: 0, prazo: '2027-12', origem: 'ia' },
+    ]);
   });
 
   it('chat: cartão salvo é confirmado com o mesmo JSON, e a conversa continua no mesmo formato', async () => {
     localStorage.setItem('myfinance:analises', savedAnalysis('despesas', ANALYSIS, EXPENSES_CONTEXT));
     localStorage.setItem('myfinance:conversas', savedConversation('pendente'));
-    await open(Despesas);
+    await open(Expenses);
     expect(text()).not.toContain('Os dados mudaram');
 
     button('Confirmar').click();
-    const apply = http.expectOne(`${API}/propostas/aplicar`);
+    const apply = http.expectOne(`${API_URL}/propostas/aplicar`);
     expect(bodyOf(apply)).toBe(`{"propostas":[${PROPOSAL}]}`);
     apply.flush({ transacoes: [], transacoesExcluidas: [], investimentos: [], investimentosExcluidos: [] });
     await fixture.whenStable();
@@ -171,7 +173,7 @@ describe('contrato do frontend (API e localStorage)', () => {
     const input = element().querySelector<HTMLInputElement>('input[placeholder="Pergunte sobre isso"]')!;
     input.value = 'e agora?';
     input.form!.dispatchEvent(new Event('submit', { cancelable: true }));
-    const ask = http.expectOne(`${API}/ia/conversa`);
+    const ask = http.expectOne(`${API_URL}/ia/conversa`);
     expect(bodyOf(ask)).toBe(
       `{"secao":"despesas","contexto":${EXPENSES_CONTEXT},"historico":[${QUESTION},` +
         '{"autor":"ia","texto":"Confira:","em":"2026-12-22T14:00:01.000Z"}],"pergunta":"e agora?"}',

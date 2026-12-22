@@ -1,122 +1,123 @@
 // =====================================================================
-// ADICIONAR TRANSAÇÃO (diálogo)
+// ADD TRANSACTION (diálogo de adicionar transação)
 //
-// Duas formas de adicionar:
-//  - Manual: o usuário preenche descrição, valor, data e categoria.
-//  - Extrato: envia OFX, CSV, Excel, PDF ou imagem; os lançamentos lidos
-//    aparecem numa tabela de revisão antes de serem gravados.
+// O QUE FAZ: duas formas de adicionar.
+//   - manual:    o usuário preenche descrição, valor, data e categoria.
+//   - statement: envia OFX, CSV, Excel, PDF ou imagem; os lançamentos lidos
+//                aparecem numa tabela de revisão antes de serem gravados.
+// USADO POR: transactions-panel
 //
-// Uso:  <app-adicionar-transacao #dialogo tipo="despesa" [categorias]="..."
-//                                (adicionada)="..." />
-//       dialogo.abrir()
+// Uso:  <app-adicionar-transacao #dialog kind="despesa" [categories]="..."
+//                                (added)="..." />
+//       dialog.open()
 // =====================================================================
 
 import { Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
-import { RevisaoImportacao } from '../../../statement-import/components/import-review/import-review';
-import { CODIGO_API, TipoTransacao, Transacao } from '../../models/transaction.model';
-import { TransacoesService } from '../../data/transactions.service';
+import { ImportReview } from '../../../statement-import/components/import-review/import-review';
+import { TransactionsService } from '../../data/transactions.service';
+import { Transaction, TRANSACTION_TYPE_CODE, TransactionKind } from '../../models/transaction.model';
 
 /** Valor especial do <select> que abre o campo de nova categoria. */
-const NOVA_CATEGORIA = '__nova__';
+const NEW_CATEGORY = '__new__';
 
 @Component({
   selector: 'app-adicionar-transacao',
   templateUrl: './add-transaction.html',
   styleUrl: './add-transaction.css',
-  imports: [RevisaoImportacao],
+  imports: [ImportReview],
 })
-export class AdicionarTransacao {
-  private readonly service = inject(TransacoesService);
+export class AddTransaction {
+  private readonly service = inject(TransactionsService);
 
-  readonly tipo = input.required<TipoTransacao>();
-  readonly categorias = input<string[]>([]);
-  readonly adicionada = output<Transacao>();
+  readonly kind = input.required<TransactionKind>();
+  readonly categories = input<string[]>([]);
+  readonly added = output<Transaction>();
   /** Quantos lançamentos vieram de um extrato importado. */
-  readonly importadas = output<number>();
+  readonly imported = output<number>();
 
-  protected readonly NOVA_CATEGORIA = NOVA_CATEGORIA;
-  protected readonly modo = signal<'manual' | 'extrato'>('manual');
-  protected readonly categoriaNova = signal(false);
-  protected readonly erro = signal('');
-  protected readonly salvando = signal(false);
+  protected readonly NEW_CATEGORY = NEW_CATEGORY;
+  protected readonly mode = signal<'manual' | 'statement'>('manual');
+  protected readonly creatingCategory = signal(false);
+  protected readonly error = signal('');
+  protected readonly saving = signal(false);
 
-  private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
-  private readonly formulario = viewChild<ElementRef<HTMLFormElement>>('formulario');
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly form = viewChild<ElementRef<HTMLFormElement>>('form');
   /** Quem abriu o diálogo recebe o foco de volta ao fechar. */
-  private origem: HTMLElement | null = null;
+  private opener: HTMLElement | null = null;
 
   /** Data de hoje no formato do <input type="date">. */
-  protected hoje(): string {
+  protected today(): string {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  abrir(): void {
-    this.origem = document.activeElement as HTMLElement | null;
-    this.modo.set('manual');
-    this.categoriaNova.set(false);
-    this.erro.set('');
-    this.salvando.set(false);
-    this.formulario()?.nativeElement.reset();
-    this.dialogo().nativeElement.showModal();
+  open(): void {
+    this.opener = document.activeElement as HTMLElement | null;
+    this.mode.set('manual');
+    this.creatingCategory.set(false);
+    this.error.set('');
+    this.saving.set(false);
+    this.form()?.nativeElement.reset();
+    this.dialog().nativeElement.showModal();
   }
 
-  protected fechar(): void {
-    this.dialogo().nativeElement.close();
+  protected close(): void {
+    this.dialog().nativeElement.close();
   }
 
   /** Evento "close" do <dialog> (Esc, botão Cancelar ou depois de salvar). */
-  protected aoFechar(): void {
-    this.origem?.focus();
+  protected onClosed(): void {
+    this.opener?.focus();
   }
 
   /** Clique no fundo escuro fecha o diálogo. */
-  protected cliqueNoFundo(evento: MouseEvent): void {
-    if (evento.target === this.dialogo().nativeElement) this.fechar();
+  protected onBackdropClick(event: MouseEvent): void {
+    if (event.target === this.dialog().nativeElement) this.close();
   }
 
-  protected aoImportar(quantidade: number): void {
-    this.importadas.emit(quantidade);
-    this.fechar();
+  protected onImported(count: number): void {
+    this.imported.emit(count);
+    this.close();
   }
 
-  protected aoEscolherCategoria(evento: Event): void {
-    this.categoriaNova.set((evento.target as HTMLSelectElement).value === NOVA_CATEGORIA);
+  protected onCategoryChosen(event: Event): void {
+    this.creatingCategory.set((event.target as HTMLSelectElement).value === NEW_CATEGORY);
   }
 
-  protected salvar(evento: SubmitEvent): void {
-    evento.preventDefault();
-    const dados = new FormData(evento.target as HTMLFormElement);
-    const descricao = String(dados.get('descricao') ?? '').trim();
-    const valor = Number(dados.get('valor'));
-    const data = String(dados.get('data') ?? '') || this.hoje();
-    const escolhida = String(dados.get('categoria') ?? '');
-    const categoria = (escolhida === NOVA_CATEGORIA ? String(dados.get('novaCategoria') ?? '') : escolhida).trim();
+  protected save(event: SubmitEvent): void {
+    event.preventDefault();
+    const formData = new FormData(event.target as HTMLFormElement);
+    const description = String(formData.get('description') ?? '').trim();
+    const amount = Number(formData.get('amount'));
+    const date = String(formData.get('date') ?? '') || this.today();
+    const chosen = String(formData.get('category') ?? '');
+    const category = (chosen === NEW_CATEGORY ? String(formData.get('newCategory') ?? '') : chosen).trim();
 
-    if (!descricao) return this.erro.set('Informe uma descrição.');
-    if (!(valor > 0)) return this.erro.set('Informe um valor maior que zero.');
-    if (!categoria) return this.erro.set('Escolha ou crie uma categoria.');
-    if (this.salvando()) return;
+    if (!description) return this.error.set('Informe uma descrição.');
+    if (!(amount > 0)) return this.error.set('Informe um valor maior que zero.');
+    if (!category) return this.error.set('Escolha ou crie uma categoria.');
+    if (this.saving()) return;
 
-    this.erro.set('');
-    this.salvando.set(true);
+    this.error.set('');
+    this.saving.set(true);
     this.service
-      .adicionar({
-        description: descricao,
-        amount: Math.round(valor * 100) / 100,
-        date: `${data}T12:00:00`,
-        type: CODIGO_API[this.tipo()],
-        category: categoria,
+      .add({
+        description: description,
+        amount: Math.round(amount * 100) / 100,
+        date: `${date}T12:00:00`,
+        type: TRANSACTION_TYPE_CODE[this.kind()],
+        category: category,
       })
       .subscribe({
-        next: (transacao) => {
-          this.salvando.set(false);
-          this.adicionada.emit(transacao);
-          this.fechar();
+        next: (transaction) => {
+          this.saving.set(false);
+          this.added.emit(transaction);
+          this.close();
         },
         error: () => {
-          this.salvando.set(false);
-          this.erro.set('Não foi possível salvar. Verifique se a API está rodando e tente de novo.');
+          this.saving.set(false);
+          this.error.set('Não foi possível salvar. Verifique se a API está rodando e tente de novo.');
         },
       });
   }

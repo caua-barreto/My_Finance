@@ -1,102 +1,79 @@
-// Carteira de investimentos: ativos e totais derivados.
-// Vem de GET /api/carteira, que junta o banco com as cotações (brapi e Yahoo).
-// Com CARTEIRA_DE_EXEMPLO = true, usa os dados de exemplo.
+// =====================================================================
+// PORTFOLIO SERVICE (serviço da carteira)
+//
+// O QUE FAZ: guarda os ativos e calcula os totais da carteira.
+// USADO POR: investments, overview e proposals (recarrega ao confirmar
+//            uma mudança em investimento).
+//
+// De onde vêm os dados: GET /api/carteira, que junta o banco com as
+// cotações (brapi e Yahoo). Com USE_SAMPLE_PORTFOLIO = true, usa os
+// dados de portfolio.sample.ts.
+//
+// LEGENDA:
+//   netWorth         = patrimônio: quanto a carteira vale hoje
+//   invested         = quanto foi aplicado
+//   returnPercentage = rentabilidade: ganho sobre o aplicado, em %
+// =====================================================================
 
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { ATIVOS_DE_EXEMPLO, CARTEIRA_DE_EXEMPLO } from '../../../core/sample-mode';
-import { Ativo, CLASSES_DE_ATIVO, ClasseAtivo } from '../../../core/models';
-import { API } from '../../../core/api.config';
+import { API_URL } from '../../../core/api.config';
+import { USE_SAMPLE_PORTFOLIO } from '../../../core/sample-mode';
+import { Asset, AssetClass, AssetClassTotal } from '../models/asset.model';
+import { PortfolioItemDto } from './portfolio.dto';
+import { toAsset } from './portfolio.mapper';
+import { SAMPLE_ASSETS } from './portfolio.sample';
 
-const ROTA_CARTEIRA = `${API}/carteira`;
-
-/** Um item de GET /api/carteira. */
-interface ItemDaCarteira {
-  id: number;
-  nome: string;
-  ticker: string | null;
-  classe: string;
-  investido: number;
-  precoAtual: number | null;
-  atual: number;
-  fonte: string;
-  horario: string | null;
-  desatualizada: boolean;
-}
-
-export interface TotalClasse {
-  classe: ClasseAtivo;
-  valor: number;
-  percentual: number; // de 0 a 100
-}
-
-/** Rentabilidade de um ativo, em %. */
-export function rendimentoDe(ativo: Ativo): number {
-  return ativo.investido ? ((ativo.atual - ativo.investido) / ativo.investido) * 100 : 0;
-}
-
-/** Converte o item da API no Ativo usado pelas telas. */
-export function ativoDaApi(item: ItemDaCarteira): Ativo {
-  const classe = (CLASSES_DE_ATIVO as string[]).includes(item.classe) ? (item.classe as ClasseAtivo) : 'Ações';
-  return {
-    nome: item.nome,
-    classe,
-    investido: item.investido,
-    atual: item.atual,
-    ticker: item.ticker,
-    precoAtual: item.precoAtual,
-    fonte: item.fonte,
-    horario: item.horario,
-    desatualizada: item.desatualizada,
-  };
-}
+const PORTFOLIO_URL = `${API_URL}/carteira`;
 
 @Injectable({ providedIn: 'root' })
-export class CarteiraService {
+export class PortfolioService {
   private readonly http = inject(HttpClient);
 
-  readonly ativos = signal<Ativo[]>(CARTEIRA_DE_EXEMPLO ? ATIVOS_DE_EXEMPLO : []);
-  readonly carregando = signal(!CARTEIRA_DE_EXEMPLO);
+  readonly assets = signal<Asset[]>(USE_SAMPLE_PORTFOLIO ? SAMPLE_ASSETS : []);
+  readonly loading = signal(!USE_SAMPLE_PORTFOLIO);
   /** Mensagem pronta para a tela, ou null. */
-  readonly erro = signal<string | null>(null);
+  readonly error = signal<string | null>(null);
 
-  readonly patrimonio = computed(() => this.ativos().reduce((s, a) => s + a.atual, 0));
-  readonly investido = computed(() => this.ativos().reduce((s, a) => s + a.investido, 0));
-  readonly ganho = computed(() => this.patrimonio() - this.investido());
-  readonly rentabilidade = computed(() =>
-    this.investido() ? (this.ganho() / this.investido()) * 100 : 0,
+  readonly netWorth = computed(() => this.assets().reduce((sum, asset) => sum + asset.currentValue, 0));
+  readonly invested = computed(() => this.assets().reduce((sum, asset) => sum + asset.invested, 0));
+  readonly gain = computed(() => this.netWorth() - this.invested());
+  readonly returnPercentage = computed(() =>
+    this.invested() ? (this.gain() / this.invested()) * 100 : 0,
   );
 
   /** Total por classe, da maior para a menor. */
-  readonly classes = computed<TotalClasse[]>(() => {
-    const somas = new Map<ClasseAtivo, number>();
-    for (const a of this.ativos()) somas.set(a.classe, (somas.get(a.classe) ?? 0) + a.atual);
-    const total = this.patrimonio();
-    return [...somas]
-      .map(([classe, valor]) => ({ classe, valor, percentual: total ? (valor / total) * 100 : 0 }))
-      .sort((a, b) => b.valor - a.valor);
+  readonly classes = computed<AssetClassTotal[]>(() => {
+    const sums = new Map<AssetClass, number>();
+    for (const asset of this.assets()) {
+      sums.set(asset.assetClass, (sums.get(asset.assetClass) ?? 0) + asset.currentValue);
+    }
+    const total = this.netWorth();
+    return [...sums]
+      .map(([assetClass, amount]) => ({ assetClass, amount, percentage: total ? (amount / total) * 100 : 0 }))
+      .sort((a, b) => b.amount - a.amount);
   });
 
   constructor() {
-    if (!CARTEIRA_DE_EXEMPLO) this.carregar();
+    if (!USE_SAMPLE_PORTFOLIO) this.load();
   }
 
   /** Busca a carteira com as cotações do momento (o backend guarda cada preço por 30 min). */
-  carregar(): void {
-    this.carregando.set(true);
-    this.erro.set(null);
-    this.http.get<ItemDaCarteira[]>(ROTA_CARTEIRA).subscribe({
-      next: (itens) => {
-        this.ativos.set(itens.map(ativoDaApi));
-        this.carregando.set(false);
+  load(): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.http.get<PortfolioItemDto[]>(PORTFOLIO_URL).subscribe({
+      next: (items) => {
+        this.assets.set(items.map(toAsset));
+        this.loading.set(false);
       },
-      error: (e: HttpErrorResponse) => {
-        this.erro.set(
-          e.status === 0
+      error: (failure: HttpErrorResponse) => {
+        this.error.set(
+          failure.status === 0
             ? 'Não foi possível falar com a API. Confira se o backend está rodando.'
             : 'Não foi possível carregar a carteira agora.',
         );
-        this.carregando.set(false);
+        this.loading.set(false);
       },
     });
   }

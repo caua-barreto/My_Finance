@@ -1,20 +1,22 @@
 // =====================================================================
-// INVESTIMENTOS
+// INVESTMENTS PAGE (aba Investimentos)
 //
-// Carteira: patrimônio, alocação por classe, análise da IA e lista de ativos.
-// Clicar numa classe filtra a lista; clicar de novo mostra todas.
+// O QUE FAZ: patrimônio, alocação por classe, análise da IA e lista de
+//            ativos. Clicar numa classe filtra a lista; clicar de novo
+//            mostra todas.
 // =====================================================================
 
 import { Component, computed, inject, signal } from '@angular/core';
-import { CarteiraService, rendimentoDe } from './data/portfolio.service';
-import { IndicadoresService } from '../indicators/data/indicators.service';
-import { Ativo, ClasseAtivo } from '../../core/models';
-import { BlocoAnalise } from '../ai/components/analysis-block/analysis-block';
-import { ContextoFinanceiro, carteiraNoContexto } from '../ai/data/financial-context';
-import { formatarReais } from '../transactions/data/transaction-calculations';
+import { formatCurrency } from '../../shared/currency.utils';
+import { AnalysisBlock } from '../ai/components/analysis-block/analysis-block';
+import { summarizePortfolio } from '../ai/data/financial-context';
+import { FinancialContext } from '../ai/models/financial-context.model';
+import { IndicatorsService } from '../indicators/data/indicators.service';
+import { PortfolioService } from './data/portfolio.service';
+import { Asset, AssetClass, assetReturn } from './models/asset.model';
 
 /** Cor de cada classe, do verde mais forte ao mais claro. */
-const CORES: Record<ClasseAtivo, string> = {
+const CLASS_COLORS: Record<AssetClass, string> = {
   'Renda fixa': '#1f7a4d',
   'Ações': '#56b483',
   'Fundos imobiliários': '#a9dcbd',
@@ -24,36 +26,36 @@ const CORES: Record<ClasseAtivo, string> = {
 
 @Component({
   selector: 'app-investimentos',
-  imports: [BlocoAnalise],
+  imports: [AnalysisBlock],
   styleUrl: './investments.css',
   templateUrl: './investments.html',
 })
-export class Investimentos {
-  private readonly carteira = inject(CarteiraService);
-  private readonly servicoDeIndicadores = inject(IndicadoresService);
+export class Investments {
+  private readonly portfolio = inject(PortfolioService);
+  private readonly indicatorsService = inject(IndicatorsService);
 
-  protected readonly formatarReais = formatarReais;
-  protected readonly classeEscolhida = signal<ClasseAtivo | null>(null);
+  protected readonly formatCurrency = formatCurrency;
+  protected readonly selectedClass = signal<AssetClass | null>(null);
 
-  protected readonly patrimonio = this.carteira.patrimonio;
-  protected readonly investido = this.carteira.investido;
-  protected readonly ganho = this.carteira.ganho;
-  protected readonly rentabilidade = this.carteira.rentabilidade;
-  protected readonly carregando = this.carteira.carregando;
-  protected readonly erro = this.carteira.erro;
+  protected readonly netWorth = this.portfolio.netWorth;
+  protected readonly invested = this.portfolio.invested;
+  protected readonly gain = this.portfolio.gain;
+  protected readonly returnPercentage = this.portfolio.returnPercentage;
+  protected readonly loading = this.portfolio.loading;
+  protected readonly error = this.portfolio.error;
 
   /** Classes com a cor de cada uma. */
   protected readonly classes = computed(() =>
-    this.carteira.classes().map((c) => ({ ...c, cor: CORES[c.classe] })),
+    this.portfolio.classes().map((c) => ({ ...c, color: CLASS_COLORS[c.assetClass] })),
   );
 
   /** Ativos visíveis, do maior para o menor. */
-  protected readonly lista = computed(() => {
-    const classe = this.classeEscolhida();
-    return this.carteira
-      .ativos()
-      .filter((a) => !classe || a.classe === classe)
-      .sort((a, b) => b.atual - a.atual);
+  protected readonly visibleAssets = computed(() => {
+    const assetClass = this.selectedClass();
+    return this.portfolio
+      .assets()
+      .filter((a) => !assetClass || a.assetClass === assetClass)
+      .sort((a, b) => b.currentValue - a.currentValue);
   });
 
   /**
@@ -61,51 +63,51 @@ export class Investimentos {
    * null (nada vai para a IA) enquanto a carteira carrega, se ela falhou ou
    * enquanto os indicadores não chegaram: antes a IA analisava R$ 0,00.
    */
-  protected readonly contexto = computed<ContextoFinanceiro | null>(() => {
-    const c = this.carteira;
-    if (c.carregando() || c.erro() || !this.servicoDeIndicadores.pronto()) return null;
+  protected readonly context = computed<FinancialContext | null>(() => {
+    const c = this.portfolio;
+    if (c.loading() || c.error() || !this.indicatorsService.ready()) return null;
     return {
-      periodo: 'a carteira atual',
-      carteira: carteiraNoContexto(c.ativos(), c.classes(), c.patrimonio(), c.investido(), c.rentabilidade()),
-      indicadores: this.servicoDeIndicadores.valores(),
+      period: 'a carteira atual',
+      portfolio: summarizePortfolio(c.assets(), c.classes(), c.netWorth(), c.invested(), c.returnPercentage()),
+      indicators: this.indicatorsService.values(),
     };
   });
 
-  protected rendimento(a: Ativo): number {
-    return rendimentoDe(a);
+  protected returnOf(a: Asset): number {
+    return assetReturn(a);
   }
 
   /** Linha discreta sob o nome: 'Ações · R$ 40,69 · brapi · 18/12 18:00' ou 'Renda fixa · valor aplicado'. */
-  protected detalhe(a: Ativo): string {
-    const partes: string[] = [a.classe];
-    if (a.precoAtual != null) partes.push(formatarReais(a.precoAtual));
-    if (a.fonte) partes.push(a.fonte);
-    if (a.horario) {
-      const d = new Date(a.horario);
-      partes.push(
+  protected detail(a: Asset): string {
+    const parts: string[] = [a.assetClass];
+    if (a.currentPrice != null) parts.push(formatCurrency(a.currentPrice));
+    if (a.source) parts.push(a.source);
+    if (a.quotedAt) {
+      const d = new Date(a.quotedAt);
+      parts.push(
         d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) +
           ' ' +
           d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
       );
     }
-    return partes.join(' · ');
+    return parts.join(' · ');
   }
 
-  protected tentarDeNovo(): void {
-    this.carteira.carregar();
+  protected retry(): void {
+    this.portfolio.load();
   }
 
-  protected corDa(classe: ClasseAtivo): string {
-    return CORES[classe];
+  protected colorOf(assetClass: AssetClass): string {
+    return CLASS_COLORS[assetClass];
   }
 
-  protected escolher(classe: ClasseAtivo): void {
-    this.classeEscolhida.update((atual) => (atual === classe ? null : classe));
+  protected toggleClass(assetClass: AssetClass): void {
+    this.selectedClass.update((current) => (current === assetClass ? null : assetClass));
   }
 
   /** '+12,4%' / '−3,1%' */
-  protected sinal(valor: number): string {
-    const texto = Math.abs(valor).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    return `${valor >= 0 ? '+' : '−'}${texto}%`;
+  protected formatSigned(value: number): string {
+    const text = Math.abs(value).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    return `${value >= 0 ? '+' : '−'}${text}%`;
   }
 }
