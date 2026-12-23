@@ -634,31 +634,24 @@ Mudar o prompt ou o modelo invalida as análises em cache, para não aparecer te
 
 ## Limitações e próximos passos
 
-Hoje o MyFinance é feito para **uma pessoa, no próprio computador**: não tem login nem está publicado. Na primeira visita, a aba Metas vem com quatro metas de exemplo, que você pode remover. As análises são informativas e não substituem um profissional.
+Hoje o MyFinance é feito para **uma pessoa, no próprio computador**: não tem login nem está publicado. Nesse sentido, acredito que ainda há próximos passos a se adotar pra tornar o projeto num MVP escalável
 
 **Dados**
 - [ ] Salvar metas, "Sobre você", análises e conversas no SQLite, para não depender do navegador
-- [ ] Editar e excluir transações direto na lista (hoje só pelo chat ou pela API)
 - [ ] Usar a renda cadastrada (`/api/income`), que o frontend ainda não lê
 
 **Investimentos**
 - [ ] Cadastrar e editar investimentos pela tela (hoje só pela API), com busca de tickers
-- [ ] Cripto (CoinGecko)
 - [ ] Valor atualizado da renda fixa, calculado pela taxa contratada e pelo histórico do CDI e do IPCA
 
 **IA**
-- [ ] Ler imagens com um modelo com visão, como alternativa ao OCR para prints difíceis
 - [ ] Importar investimentos a partir da nota de corretagem
-- [ ] Conferir se todo número escrito pela IA existe nos fatos calculados e tentar de novo se não existir
-- [ ] Encurtar os textos da IA simulada para o novo formato em tópicos
 - [ ] Cancelar a chamada da IA quando você sai da aba antes da resposta chegar
 - [ ] Testar outros provedores (por exemplo, Claude) atrás da mesma interface `IAiProvider`
 
 **Produto e infraestrutura**
-- [ ] Login e dados separados por usuário
-- [ ] Aviso de privacidade no app, antes da primeira análise
+- [ ] Login e dados separados por usuárioe
 - [ ] Docker para subir API e frontend juntos
-- [ ] CI rodando build e testes a cada push
 - [ ] Origem do CORS configurável, para publicar fora do `localhost`
 - [ ] Deploy
 
