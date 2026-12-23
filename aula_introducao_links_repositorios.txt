@@ -1,5 +1,0 @@
-Link do repositório do template:
-https://github.com/Develop4Us-Company/dotnet-template
-
-Link do repositório do projeto de estoque que criamos:
-https://github.com/Develop4Us-Company/dotnet-sample-inventory
