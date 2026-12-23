@@ -18,56 +18,79 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/resumo.png" alt="Aba Resumo: indicadores econômicos, análise do mês em tópicos e cartões de destaque" width="900">
+  <a href="docs/video/demo.mp4"><img src="docs/video/demo.gif" alt="Demonstração: registrar um gasto pelo chat, confirmar e importar um extrato" width="900"></a>
+</p>
+
+<p align="center">
+  <a href="docs/video/demo.mp4"><strong>▶ Assistir ao vídeo completo (1 min)</strong></a><br>
+  <sub>O vídeo e os prints usam dados fictícios e a IA simulada do projeto.</sub>
 </p>
 
 ## Sumário
 
-- [A ideia](#a-ideia)
-- [As telas](#as-telas)
-- [Como a IA funciona](#como-a-ia-funciona)
+- [Sobre o projeto](#sobre-o-projeto)
+- [Funcionalidades](#funcionalidades)
 - [Tecnologias](#tecnologias)
+- [Arquitetura](#arquitetura)
+- [Backend](#backend)
+- [Frontend](#frontend)
+- [Como a IA funciona](#como-a-ia-funciona)
+- [Decisões de engenharia](#decisões-de-engenharia)
+- [Uso de IA no desenvolvimento](#uso-de-ia-no-desenvolvimento)
 - [Como rodar](#como-rodar)
 - [Configurando a IA sem mexer no código](#configurando-a-ia-sem-mexer-no-código)
 - [Rotas da API](#rotas-da-api)
 - [Onde os dados ficam](#onde-os-dados-ficam)
-- [Estrutura](#estrutura)
-- [O que falta fazer](#o-que-falta-fazer)
+- [Limitações e próximos passos](#limitações-e-próximos-passos)
 
-## A ideia
+## Sobre o projeto
 
-O MyFinance não é um app de banco nem uma planilha com gráficos. O centro de cada tela é um **bloco de análise escrito por IA**: alguns tópicos curtos com o que mudou, o que pesa e onde dá para agir. Quando você quer mais detalhe, pergunta no chat que fica dentro do próprio bloco.
+Este é o meu **primeiro projeto fullstack com IA**. Eu queria aprender a colocar agentes de IA dentro de um produto de verdade: com banco de dados, serviços externos que falham, custo por chamada e números que não podem ser inventados.
 
-É um projeto de estudo de desenvolvimento fullstack com **C#/.NET** e **Angular**, feito para aprender a integrar agentes de IA num produto real, com cuidado para a IA não inventar números.
+O MyFinance não é um app de banco nem uma planilha com gráficos. O centro de cada tela é um **bloco de análise escrito por IA**, com poucos tópicos sobre o que mudou, o que pesa e onde dá para agir. Para saber mais, você pergunta no chat que fica dentro do próprio bloco.
 
-## As telas
+Duas regras guiam o sistema inteiro:
 
-> Os prints usam os **dados de exemplo** e a **IA simulada** do próprio projeto. Nenhum dado real aparece aqui.
+1. **A IA não faz conta.** O código calcula tudo e entrega os números prontos. A IA só escreve sobre eles.
+2. **A IA não grava nada sozinha.** Ela propõe, e você confirma.
 
-### Resumo
+## Funcionalidades
 
-Indicadores econômicos no topo (dólar, Selic, IPCA, IGP-M), a análise geral do mês e cartões curtos de destaque. A análise do Resumo junta o que os outros quatro especialistas encontraram (veja [fan-in](#como-a-ia-funciona)).
+### Resumo do mês
 
-### Receitas e Despesas
+Indicadores econômicos no topo (dólar, Selic, IPCA e IGP-M), a análise geral do mês e cartões curtos de destaque.
 
-O total do período, filtros por mês e categoria, a análise da IA, o gráfico por categoria (barras ou pizza, em R$ ou %) e a lista de lançamentos com busca.
+<p align="center">
+  <img src="docs/img/resumo.png" alt="Aba Resumo: indicadores econômicos, análise do mês em tópicos e cartões de destaque" width="900">
+</p>
+
+### Receitas e despesas
+
+Total do período, filtros por mês e categoria, análise da IA, gráfico em barras ou pizza e a lista de lançamentos com busca. Clicar numa categoria do gráfico filtra a lista.
 
 <p align="center">
   <img src="docs/img/despesas.png" alt="Aba Despesas: total do mês, análise da IA, gráfico por categoria e tabela de lançamentos" width="900">
 </p>
 
-O botão **Adicionar despesa** abre uma janela com dois caminhos:
+### Chat que registra lançamentos
 
-- **Manual:** você preenche descrição, valor, data e categoria.
-- **Extrato:** você envia um OFX, CSV, Excel (.xlsx), PDF ou imagem. Os lançamentos aparecem numa tabela de revisão, com a categoria sugerida e os que já existem no banco desmarcados. Você ajusta o que quiser e clica em **Adicionar N lançamentos**.
+Diga "gastei 45 no iFood ontem" e a IA prepara o lançamento num cartão. Ele só vai para o banco quando você confirma. O chat também responde perguntas e propõe correções e exclusões.
 
 <p align="center">
-  <img src="docs/img/nova-despesa.png" alt="Janela para adicionar despesa, com as opções Manual e Extrato" width="480">
+  <img src="docs/img/chat-propostas.png" alt="Chat com dois cartões de lançamento esperando confirmação" width="760">
+</p>
+
+### Importação de extratos
+
+Envie um OFX, CSV, Excel, PDF ou imagem. Os lançamentos aparecem numa tabela de revisão, com a categoria sugerida e os que já existem desmarcados.
+
+<p align="center">
+  <img src="docs/img/importacao.png" alt="Revisão de um extrato OFX, com um lançamento repetido desmarcado" width="760">
 </p>
 
 ### Metas
 
-Um campo **Sobre você** para contar seu momento de vida, a análise das metas, **metas sugeridas pela IA** (que só são criadas se você clicar em Adicionar) e os cartões de cada meta, com progresso, quanto guardar por mês, Guardar valor e Remover.
+Você conta seu momento de vida, e a IA analisa e sugere metas. Cada meta mostra o progresso e quanto guardar por mês.
 
 <p align="center">
   <img src="docs/img/metas.png" alt="Aba Metas: campo Sobre você, análise, meta sugerida e cartões de metas" width="900">
@@ -75,31 +98,190 @@ Um campo **Sobre você** para contar seu momento de vida, a análise das metas, 
 
 ### Investimentos
 
-O patrimônio investido, a alocação por classe (clique numa classe para filtrar), a análise da carteira e a lista de ativos com a rentabilidade de cada um.
+Patrimônio, alocação por classe, análise da carteira e o rendimento de cada ativo pelo preço atual.
 
 <p align="center">
   <img src="docs/img/investimentos.png" alt="Aba Investimentos: patrimônio, alocação por classe, análise da carteira e lista de ativos" width="900">
 </p>
 
-### Chat e celular
+### No celular
 
-Cada análise tem um chat com perguntas prontas. O chat também **corrige e adiciona dados**: diga "gastei 45 no iFood ontem" ou "o PETR4 são 400 cotas" e a IA consulta o banco e responde com um cartão para você confirmar ou descartar. Nada é gravado sem o seu clique.
+As abas viram uma barra fixa embaixo, como num aplicativo.
 
-No celular, as abas viram uma barra fixa embaixo, como num aplicativo.
+<p align="center">
+  <img src="docs/img/celular.png" alt="Aba Resumo no celular, com a barra de abas embaixo" width="300">
+</p>
 
-<table>
-  <tr>
-    <td width="68%"><img src="docs/img/chat.png" alt="Chat dentro do bloco de análise: pergunta e resposta da IA"></td>
-    <td width="32%"><img src="docs/img/celular.png" alt="Aba Resumo no celular, com a barra de abas embaixo"></td>
-  </tr>
-</table>
+## Tecnologias
+
+| Camada | Tecnologia |
+| --- | --- |
+| Frontend | Angular 22: signals, componentes standalone, View Transitions |
+| Visual | CSS próprio com tokens (cores, raios, movimento), fonte Instrument Sans, responsivo até 375 px |
+| Backend | ASP.NET Core Minimal API (.NET 10) |
+| Banco de dados | SQLite com Entity Framework Core |
+| IA | DeepSeek (API compatível com OpenAI), chamado direto do C# por `HttpClient` |
+| Documentação da API | OpenAPI + Scalar |
+| Cotações | brapi (B3) com Yahoo Finance como reserva; Yahoo para EUA e moedas |
+| Importação | ClosedXML (Excel), PdfPig (PDF), Tesseract + Poppler (OCR local) |
+| Testes | xUnit no backend (116 testes) e Vitest no frontend (63 testes) |
+
+## Arquitetura
+
+O frontend e o backend são projetos separados, que conversam por uma API HTTP em JSON.
+
+```
+┌──────────────────┐        ┌───────────────────────────────┐        ┌──────────────────────────┐
+│ frontend/        │  HTTP  │ backend/                      │  HTTP  │ DeepSeek (IA)            │
+│ Angular          │ ─────► │ ASP.NET Core                  │ ─────► │ brapi e Yahoo (cotações) │
+│                  │  JSON  │ Api · Application             │        │ AwesomeAPI (dólar)       │
+│ metas e conversas│ ◄───── │ Domain · Infrastructure       │        │ Banco Central (índices)  │
+│ no localStorage  │        │        │                      │        └──────────────────────────┘
+└──────────────────┘        │        ▼                      │
+                            │ SQLite        Tesseract (OCR) │
+                            └───────────────────────────────┘
+```
+
+O site nunca fala direto com a IA nem com as cotações. As chaves ficam só no backend.
+
+```
+MyFinance/
+├── configs.json                       # configuração da IA e das cotações
+├── system_prompt.json                 # prompts da IA
+├── backend/
+│   ├── src/
+│   │   ├── MyFinance.Domain/          # o que existe: transações, investimentos, rendas
+│   │   ├── MyFinance.Application/     # o que o sistema faz: serviços, DTOs e interfaces
+│   │   ├── MyFinance.Infrastructure/  # como falar com o que está fora: banco, IA, cotações, OCR
+│   │   └── MyFinance.Api/             # por onde se entra: rotas HTTP
+│   └── tests/MyFinance.Tests/
+├── frontend/src/app/
+│   ├── core/  layout/  shared/        # base do app, barra do topo e funções comuns
+│   └── features/                      # uma pasta por assunto
+├── docs/                              # prints, vídeo e extrato de demonstração
+└── scripts/demo/                      # gera os prints e o vídeo com dados fictícios
+```
+
+### O caminho de um pedido
+
+O que acontece quando você confirma um cartão do chat:
+
+```
+ProposalCard        você clica em Confirmar
+   ▼
+AnalysisBlock       marca o cartão como "salvando"
+   ▼
+ProposalsService    POST /api/propostas/aplicar
+   ▼  ───────────── rede ─────────────
+ProposalEndpoints   Api: recebe o pedido
+   ▼
+ProposalApplier     Application: valida tudo; um erro cancela o lote inteiro
+   ▼
+AppDbContext        Infrastructure: grava no SQLite numa transação só
+   ▼  ───────────── rede ─────────────
+TransactionsService atualiza o signal, e as telas se redesenham sozinhas
+```
+
+## Backend
+
+O backend segue a **Clean Architecture**: quatro projetos, em que cada um só enxerga os das setas. Se a Application tentar usar uma classe da Infrastructure, o código não compila.
+
+```
+        Api ──────────► Application ──────────► Domain
+         │                   ▲
+         └─► Infrastructure ─┘
+```
+
+| Camada | O que mora aqui | O que não pode ter |
+| --- | --- | --- |
+| **Domain** | Entidades e regras puras (`Transaction`, `Investment`, `TransactionFingerprint`) | Banco, HTTP, JSON |
+| **Application** | Uma pasta por assunto, com serviços, `Dtos/` e as interfaces do que ela precisa (`IAiProvider`, `IQuoteSource`) | SQLite, chamadas HTTP, leitores de Excel e PDF |
+| **Infrastructure** | As classes que cumprem essas interfaces (`DeepSeekProvider`, `BrapiQuoteSource`, `AppDbContext`) | Regras de negócio |
+| **Api** | `Endpoints/`, um arquivo por assunto: recebe, chama o serviço e responde | Consultas ao banco e regras |
+
+### Features
+
+| Pasta em `Application/` | O que faz |
+| --- | --- |
+| `Transactions`, `Incomes`, `Investments` | Cadastro de cada assunto |
+| `Quotes` | Preço atual, com cache e fonte reserva |
+| `Portfolio` | Junta investimentos e preços e calcula o rendimento |
+| `Indicators` | Dólar, Selic, IPCA e IGP-M |
+| `StatementImport` | Lê extratos e devolve propostas |
+| `Proposals` | Valida e grava o que você confirmou |
+| `Ai` | Análises, chat, cálculos e prompts |
+
+### Serviços externos
+
+| Serviço | Para quê | Se falhar |
+| --- | --- | --- |
+| DeepSeek | Análises, chat e leitura de PDF e imagens | A tela mostra o erro; o resto do app continua |
+| brapi | Preço e classe dos ativos da B3 | Usa o Yahoo |
+| Yahoo Finance | Reserva da brapi, ativos dos EUA e moedas | Usa o último preço (até 7 dias), marcado como antigo |
+| AwesomeAPI e Banco Central | Dólar, Selic, IPCA e IGP-M | Usa o último valor válido; um não derruba os outros |
+
+### Importação de extratos
+
+| Formato | Como é lido | Vai para a IA? |
+| --- | --- | --- |
+| OFX | Leitor próprio, resultado exato | Não |
+| CSV, Excel (.xlsx) | Colunas reconhecidas pelo nome (data, descrição, valor ou entrada/saída) | Só o cabeçalho e 3 linhas, se as colunas não forem reconhecidas |
+| PDF com texto | PdfPig extrai o texto de cada página | Sim, o texto de cada página |
+| Imagem ou PDF escaneado | OCR local com Tesseract (a imagem não sai do computador) | Sim, o texto reconhecido |
+
+Cada lançamento recebe uma **impressão** (data + valor + descrição normalizada). Importar o mesmo extrato de novo, ou um lançamento com o mesmo valor a até 1 dia de distância de outro, chega marcado como "já existe". A categoria vem do seu histórico (a mesma descrição já categorizada antes), de regras por palavra-chave ou fica "Outros". O arquivo é lido da memória e descartado; o log registra só o formato e a quantidade.
+
+## Frontend
+
+O frontend é **orientado a componentes**: cada parte da tela é uma classe TypeScript com seu próprio HTML e CSS, e as telas são montadas juntando essas partes.
+
+```
+App
+├── TopBar
+├── Overview ─────────────► AnalysisBlock
+├── Expenses / Income ────► TransactionsPanel
+│                             ├── TransactionFilters
+│                             ├── AnalysisBlock
+│                             ├── CategoryChart
+│                             ├── TransactionTable
+│                             └── AddTransaction ──► ImportReview
+├── Goals ────────────────► AnalysisBlock
+├── Investments ──────────► AnalysisBlock
+└── Footer
+
+AnalysisBlock ──► AiText (texto formatado) + ProposalCard (cartão do chat)
+```
+
+**Componentes reaproveitados.** O `AnalysisBlock` é o coração do app e aparece nas cinco abas. Muda só o que ele recebe:
+
+```html
+<app-analysis-block section="metas" title="Análise das suas metas" [context]="context()" />
+```
+
+Receitas e Despesas são a mesma tela, o `TransactionsPanel`. A página de Despesas inteira é uma linha:
+
+```html
+<app-transactions-panel kind="despesa" title="Despesas" [canAdd]="true" />
+```
+
+**Dados descem, avisos sobem.** O componente pai busca os dados e guarda os filtros. Os filhos recebem por `input()` e avisam o que você fez por `output()`. Quando você clica numa categoria do gráfico, ele só avisa o painel, e é o painel que filtra a tabela.
+
+**Estado com signals.** Totais, listas e percentuais são `computed()`: quando um filtro ou um lançamento muda, o que depende dele se recalcula. Metas e conversas usam um `persistedSignal`, um signal que também se salva no navegador.
+
+**Tela separada dos dados.** Componentes não chamam a API. Isso fica nos serviços de cada feature, e um conversor traduz os campos do JSON para os modelos usados no código:
+
+```
+API ou localStorage ─► *.dto.ts ─► *.mapper.ts ─► *.model.ts ─► componente
+```
+
+Os gráficos e o visual são CSS próprio, sem biblioteca de componentes. Mais detalhes no [README do frontend](frontend/README.md).
 
 ## Como a IA funciona
 
 ```
 Angular ── POST /api/ia/analise { secao, contexto } ──► ASP.NET
                                                           │
-                     1. FactSheetBuilder: o C# faz todas as contas
+                     1. FactSheetBuilder: calcula variações, projeção e percentuais
                                                           │
                      2. SpecialistPrompts: monta o prompt da aba (system_prompt.json)
                                                           │
@@ -110,13 +292,13 @@ Angular ── POST /api/ia/analise { secao, contexto } ──► ASP.NET
 Angular ◄────────────── análise em tópicos ── 5. cache de 1 hora
 ```
 
-**Princípios**
+### Princípios
 
-- **A IA não faz conta.** Variações, projeção do mês, percentuais e quanto guardar por meta saem do C#, já formatados em pt-BR. O modelo só escreve sobre esses fatos.
+- **A IA não faz conta.** O site soma os totais por categoria; variações, projeção do mês, percentuais e quanto guardar por meta saem do C#, já formatados em pt-BR. O modelo só escreve sobre esses fatos.
 - **A IA nunca grava nada sozinha.** Metas sugeridas só entram com o seu clique. Mudanças pedidas no chat e lançamentos lidos de um extrato viram **propostas**: só depois da sua confirmação a tela as envia para `POST /api/propostas/aplicar`, que valida e grava o lote inteiro numa transação do banco (ou nada, se algo estiver errado).
 - **Texto curto e limpo.** De 3 a 5 tópicos, com 1 ou 2 números cada. Detalhes ficam para o chat. O backend troca travessões por vírgulas e remove negrito quebrado, mesmo que o modelo erre.
 
-**Os agentes**
+### Os agentes
 
 | Especialista | O que analisa |
 | --- | --- |
@@ -128,7 +310,7 @@ Angular ◄────────────── análise em tópicos ─�
 
 **Fan-in do Resumo:** o pedido do Resumo é dividido em quatro contextos, os quatro especialistas rodam **em paralelo** (`Task.WhenAll`) e o Resumo escreve por cima dos resultados. Se uma área falhar, o Resumo sai assim mesmo e avisa o que ficou de fora.
 
-**Chat com ferramentas**
+### Chat com ferramentas
 
 ```
 pergunta ─► DeepSeek ─┬─► texto ────────────────────────────────► resposta + cartões
@@ -144,36 +326,38 @@ pergunta ─► DeepSeek ─┬─► texto ────────────
 
 As ferramentas de proposta não gravam nada: o C# confere os campos, devolve um erro ao modelo quando falta algo (para ele perguntar a você) e guarda a proposta para virar um cartão.
 
-**Importação de extratos**
-
-| Formato | Como é lido | Vai para a IA? |
-| --- | --- | --- |
-| OFX | Leitor próprio, resultado exato | Não |
-| CSV, Excel (.xlsx) | Colunas reconhecidas pelo nome (data, descrição, valor ou entrada/saída) | Só o cabeçalho e 3 linhas, se as colunas não forem reconhecidas |
-| PDF com texto | PdfPig extrai o texto de cada página | Sim, o texto de cada página |
-| Imagem ou PDF escaneado | OCR local com Tesseract (a imagem não sai do computador) | Sim, o texto reconhecido |
-
-Cada lançamento recebe uma **impressão** (data + valor + descrição normalizada). Importar o mesmo extrato de novo, ou um lançamento com o mesmo valor a até 1 dia de distância de outro, chega marcado como "já existe". A categoria vem do seu histórico (a mesma descrição já categorizada antes), de regras por palavra-chave ou fica "Outros". O arquivo é lido da memória e descartado; o log registra só o formato e a quantidade.
-
-**Custo e concorrência**
+### Custo e concorrência
 
 - Análises iguais são servidas do **cache**. Se as quatro abas já foram abertas, o Resumo custa 1 chamada em vez de 5.
 - Pedidos iguais feitos **ao mesmo tempo** viram uma única chamada ao modelo.
 - No máximo **3 chamadas** ao DeepSeek rodam ao mesmo tempo; as outras esperam a vez.
 
-## Tecnologias
+## Decisões de engenharia
 
-| Camada | Tecnologia |
-| --- | --- |
-| Frontend | Angular 22: signals, componentes standalone, View Transitions |
-| Visual | CSS próprio com tokens (cores, raios, movimento), fonte Instrument Sans, responsivo até 375 px |
-| Backend | ASP.NET Core Minimal API (.NET 10) |
-| Banco de dados | SQLite com Entity Framework Core |
-| IA | DeepSeek (API compatível com OpenAI), chamado direto do C# por `HttpClient` |
-| Documentação da API | OpenAPI + Scalar |
-| Cotações | brapi (B3) com Yahoo Finance como reserva; Yahoo para EUA e moedas |
-| Importação | ClosedXML (Excel), PdfPig (PDF), Tesseract + Poppler (OCR local) |
-| Testes | xUnit no backend (116 testes) e Vitest no frontend (63 testes) |
+Toda escolha tem um custo. Estas são as principais, com o motivo e o que perdi em troca:
+
+| Decisão | Por quê | O custo |
+| --- | --- | --- |
+| **O código calcula, a IA só escreve** | Modelos de linguagem erram contas, e um número errado sobre dinheiro destrói a confiança | Cada análise nova exige programar os fatos que ela vai usar |
+| **Mudanças viram propostas** | Um erro da IA não chega ao banco sem alguém ver | Um clique a mais em cada lançamento |
+| **Tudo ou nada ao gravar** | Evita um extrato importado pela metade | Um item inválido segura o lote inteiro |
+| **Quatro projetos em vez de pastas** | O compilador garante a separação das camadas | Mais arquivos e interfaces do que um projeto pequeno exigiria |
+| **`IAppDbContext` em vez de repositórios** | Menos código repetido, porque o EF Core já faz esse papel | A Application conhece o EF Core, embora não conheça o SQLite |
+| **SQLite** | Roda sem instalar nada; o banco é um arquivo | Teria de ser trocado para atender muitos usuários |
+| **Especialistas em paralelo no Resumo** | Cada um recebe só os dados da sua área, e a espera é menor | Até 5 chamadas no primeiro Resumo; o cache reduz as seguintes |
+| **brapi com Yahoo de reserva** | O plano grátis tem limite de pedidos e pode falhar | Dois formatos de resposta para manter |
+| **OCR no próprio computador** | A imagem do extrato não sai da máquina | É preciso instalar o Tesseract |
+| **Prompts e limites em JSON** | Dá para ajustar a IA sem recompilar | Um valor errado só aparece ao rodar, por isso há validação |
+| **Código em inglês, rotas e JSON em português** | O código ficou num idioma só sem quebrar o banco e os dados já salvos | Precisa de conversão entre os dois |
+| **Metas no `localStorage`** | Foi o jeito mais simples de começar | Elas se perdem ao trocar de navegador; levar para o banco é o próximo passo |
+
+**Testes.** São 116 no backend e 63 no frontend. Parte deles congela o contrato entre os dois (nomes dos campos do JSON e formato dos dados salvos), para uma refatoração não quebrar o que já existe. Nenhum chama a IA ou outro serviço de verdade.
+
+## Uso de IA no desenvolvimento
+
+Além de ter IA no produto, usei IA para construí-lo: o código foi escrito com a ajuda do **Claude Code**, inclusive na reorganização para a arquitetura atual, nos testes e nesta documentação.
+
+Por isso os arquivos com lógica começam com um cabeçalho em português que diz o que fazem, quem os usa e, quando ajuda, o fluxo. O objetivo é que eu, ou qualquer pessoa, consiga entender e explicar cada parte sem depender da ferramenta que ajudou a escrevê-la.
 
 ## Como rodar
 
@@ -250,7 +434,8 @@ cd backend && dotnet test
 cd frontend && npx ng test --watch=false
 ```
 
-### Problemas comuns
+<details>
+<summary><strong>Problemas comuns</strong></summary>
 
 | Sintoma | Causa e solução |
 | --- | --- |
@@ -260,6 +445,8 @@ cd frontend && npx ng test --watch=false
 | 400 ao criar transação pelo Scalar | JSON inválido, geralmente uma vírgula faltando. Use `type` 1 para receita e 2 para despesa |
 | "instale o Tesseract" ao importar imagem | Rode `sudo apt install tesseract-ocr tesseract-ocr-por` |
 | "Não reconheci as colunas" no CSV | Renomeie o cabeçalho para Data, Descrição e Valor, ou configure a chave do DeepSeek para a IA identificar as colunas |
+
+</details>
 
 ## Configurando a IA sem mexer no código
 
@@ -319,90 +506,9 @@ O que fica no `localStorage` sobrevive a fechar o site, mas se perde ao limpar o
 
 **Privacidade:** para gerar as análises, um resumo das suas finanças é enviado ao DeepSeek, que tem servidores na China. No chat, os lançamentos que a IA busca também vão para o modelo. Na importação, OFX, CSV e Excel ficam no seu computador; de PDF e imagens, só o texto vai para o DeepSeek (a imagem passa por OCR local antes). A API não grava em log os contextos, as perguntas, as respostas nem o conteúdo dos arquivos.
 
-## Estrutura
+## Limitações e próximos passos
 
-```
-MyFinance/
-├── configs.json                    # configuração da IA e das cotações
-├── system_prompt.json              # prompts da IA
-├── docs/                           # prints deste README e arquivo de demonstração
-├── scripts/demo/                   # gera os prints com dados fictícios
-├── backend/
-│   ├── MyFinance.sln
-│   ├── src/
-│   │   ├── MyFinance.Domain/          # o que o sistema é: transações, investimentos, rendas
-│   │   ├── MyFinance.Application/     # o que o sistema faz: casos de uso, DTOs e interfaces
-│   │   ├── MyFinance.Infrastructure/  # como ele fala com o mundo: banco, DeepSeek, brapi, OCR
-│   │   └── MyFinance.Api/             # por onde se entra: rotas HTTP e Program.cs
-│   └── tests/MyFinance.Tests/
-└── frontend/src/
-    ├── styles.css                  # tokens de cor, forma e movimento
-    └── app/
-        ├── core/                   # endereço da API, dados salvos no navegador, modo de exemplo
-        ├── layout/                 # barra do topo e rodapé
-        ├── shared/                 # funções de data, moeda e texto
-        └── features/               # uma pasta por assunto
-```
-
-### As camadas do backend
-
-Cada camada é um projeto separado, e uma só enxerga as que estão nas setas. Se a Application tentar usar uma classe da Infrastructure, por exemplo, o projeto não compila.
-
-```
-        Api ──────────► Application ──────────► Domain
-         │                   ▲
-         └─► Infrastructure ─┘
-```
-
-| Camada | O que mora aqui | O que não pode ter |
-| --- | --- | --- |
-| **Domain** | Entidades e regras que não dependem de nada (`Transaction`, `Investment`, `TransactionFingerprint`) | Banco, HTTP, JSON |
-| **Application** | Uma pasta por assunto, com os serviços e uma pasta `Dtos/`. As interfaces dizem do que ela precisa (`IAppDbContext`, `IAiProvider`, `IQuoteSource`) | SQLite, chamadas HTTP, leitores de Excel e PDF |
-| **Infrastructure** | Quem cumpre essas interfaces: `Data/` (EF Core e migrations), `Ai/`, `Quotes/`, `Indicators/`, `StatementImport/` | Regras de negócio |
-| **Api** | `Endpoints/`, com um arquivo por assunto. Recebe o pedido, chama o serviço e devolve a resposta | Consultas ao banco e regras |
-
-### As features
-
-Backend e frontend usam os mesmos nomes:
-
-| Assunto | Backend (`Application/`) | Frontend (`features/`) |
-| --- | --- | --- |
-| Resumo | | `overview` |
-| Receitas e despesas | `Transactions`, `Incomes` | `transactions` |
-| Metas | | `goals` (salvas no navegador) |
-| Investimentos e cotações | `Investments`, `Portfolio`, `Quotes` | `investments` |
-| Indicadores econômicos | `Indicators` | `indicators` |
-| Propostas de mudança | `Proposals` | `proposals` |
-| Importação de extratos | `StatementImport` | `statement-import` |
-| Análises e chat | `Ai` | `ai` |
-
-### Código em inglês, contrato em português
-
-O código está em inglês e os comentários em português. Rotas, campos do JSON, `configs.json`, colunas do banco e dados salvos no navegador continuam com os nomes em português, para nada que já existe parar de funcionar. A tradução acontece em poucos lugares:
-
-- **Backend:** `[JsonPropertyName("secao")]` nos DTOs, `[ConfigurationKeyName("Modelo")]` nas opções e `HasColumnName("Origem")` no mapeamento do banco.
-- **Frontend:** os arquivos `*.dto.ts` têm os campos como a API manda, e os `*.mapper.ts` convertem para os modelos em inglês.
-
-Cada arquivo com lógica começa com um cabeçalho que diz o que ele faz, quem o usa e, quando ajuda, o fluxo e uma legenda dos termos.
-
-## O que falta fazer
-
-### Já feito
-
-- [x] Visual claro e responsivo nas cinco abas, com transições suaves
-- [x] Transações lidas e gravadas no banco
-- [x] Indicadores econômicos de APIs públicas
-- [x] Cotações de ações, FIIs, ETFs, ativos dos EUA e moedas (brapi + Yahoo), com cache e troca automática de fonte
-- [x] Aba Investimentos lendo a carteira do banco
-- [x] Cinco especialistas de IA com DeepSeek, fan-in no Resumo, cache e deduplicação
-- [x] Chat dentro de cada análise, que busca no banco e propõe inclusões, correções e exclusões com cartões de confirmação
-- [x] Importação de OFX, CSV, Excel, PDF e imagem, com tabela de revisão e detecção de duplicados
-- [x] Corrigir e excluir transações e investimentos pela API
-- [x] Configuração e prompts da IA em arquivos JSON, com validação
-- [x] Documentação da API no Scalar
-- [x] Testes no backend e no frontend
-
-### Próximos passos
+Hoje o MyFinance é feito para **uma pessoa, no próprio computador**: não tem login nem está publicado. As análises são informativas e não substituem um profissional.
 
 **Dados**
 - [ ] Salvar metas, "Sobre você", análises e conversas no SQLite, para não depender do navegador
