@@ -52,7 +52,7 @@ try {
   const question = block.getByPlaceholder('Pergunte sobre isso');
   await question.fill('Onde dá para cortar gastos?');
   await question.press('Enter');
-  await block.locator('.messages li').nth(1).waitFor();
+  await block.locator('.messages .from-ai:not(.typing)').waitFor(); // a resposta, não os três pontinhos
   await settle(page);
   await saveScreenshot(block, 'chat.png');
 

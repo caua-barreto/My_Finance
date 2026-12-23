@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "screenshots": "node screenshots.mjs",
-    "video": "node gravar-video.mjs"
+    "video": "node record-video.mjs"
   },
   "devDependencies": {
     "ffmpeg-static": "^5.2.0",
